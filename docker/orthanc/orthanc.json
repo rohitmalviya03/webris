@@ -15,15 +15,12 @@
   "AllowedHosts": [
     "0.0.0.0"
   ],
-  "Plugins": [],
   "StorageCompression": false,
   "MaximumStorageSize": 0,
   "MaximumPatientCount": 0,
   "StableAge": 60,
   "LuaScriptsAtStartup": [],
-  "JobsEngineThreadsCount": 2,
   "MetricsEnabled": true,
-  "HttpsCACertificates": "",
   "OHIF": {
     "ShowStudyList": false
   },

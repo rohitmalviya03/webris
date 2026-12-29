@@ -156,7 +156,7 @@ function parseExcel(file: File): Promise<ImportRow[]> {
             preparationInstructions: mapped.preparationInstructions || '',
           }
 
-          return { ...partial, errors: validateRow(partial), status: 'pending' }
+          return { ...partial, errors: validateRow(partial), status: 'pending' as const }
         }).filter(r => r.testName.trim() || r.shortName.trim()) // skip entirely blank rows
 
         resolve(rows)

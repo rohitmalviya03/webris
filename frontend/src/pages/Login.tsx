@@ -77,13 +77,6 @@ export default function Login() {
               {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Signing in...</> : 'Sign In'}
             </button>
           </form>
-
-          <div className="mt-6 p-4 bg-gray-50 rounded-lg text-xs text-gray-500 space-y-1">
-            <p className="font-semibold text-gray-600 mb-2">Demo Credentials</p>
-            <p>Center Admin: <strong>centeradmin@abcdiag.com</strong> / <strong>password</strong></p>
-            <p>Radiologist: <strong>dramit@ris.com</strong> / <strong>password</strong></p>
-            <p>Super Admin: <strong>admin@ris.com</strong> / <strong>password</strong></p>
-          </div>
         </div>
       </div>
     </div>

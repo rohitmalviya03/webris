@@ -12,6 +12,7 @@ import com.webris.ris.repository.BillingRepository;
 import com.webris.ris.repository.StudyRepository;
 import com.webris.ris.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,9 +65,13 @@ public class BillingService {
         return toResponse(billing);
     }
 
-    public BillingResponse getBillingByStudy(Long studyId) {
+    public BillingResponse getBillingByStudy(Long studyId, Long callerCenterId) {
         Billing billing = billingRepository.findByStudyId(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing", "studyId", studyId));
+        if (callerCenterId == null || billing.getStudy().getCenter() == null
+                || !billing.getStudy().getCenter().getId().equals(callerCenterId)) {
+            throw new AccessDeniedException("Billing does not belong to your center");
+        }
         return toResponse(billing);
     }
 

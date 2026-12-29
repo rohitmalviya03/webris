@@ -7,6 +7,7 @@ import com.webris.ris.service.BillingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,7 +26,10 @@ public class BillingController {
     }
 
     @GetMapping("/study/{studyId}")
-    public ResponseEntity<BillingResponse> getBillingByStudy(@PathVariable Long studyId) {
-        return ResponseEntity.ok(billingService.getBillingByStudy(studyId));
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+    public ResponseEntity<BillingResponse> getBillingByStudy(
+            @PathVariable Long studyId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(billingService.getBillingByStudy(studyId, currentUser.getCenterId()));
     }
 }

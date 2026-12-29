@@ -98,9 +98,11 @@ public class StudyService {
     }
 
     @Transactional
-    public StudyResponse linkOrthancStudy(String accessionNumber, String orthancStudyId, String studyInstanceUid) {
+    public StudyResponse linkOrthancStudy(String accessionNumber, String orthancStudyId, String studyInstanceUid,
+                                          Long callerCenterId) {
         Study study = studyRepository.findByAccessionNumber(accessionNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "accessionNumber", accessionNumber));
+        assertCenterAccess(study, callerCenterId);
         study.setOrthancStudyId(orthancStudyId);
         study.setStudyInstanceUid(studyInstanceUid);
         study.setStatus(StudyStatus.IMAGE_AVAILABLE);

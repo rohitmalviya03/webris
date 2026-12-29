@@ -5,10 +5,6 @@
   "HttpServerEnabled": true,
   "DicomServerEnabled": true,
   "AuthenticationEnabled": true,
-  "RegisteredUsers": {
-    "admin": "admin",
-    "ris": "ris123"
-  },
   "DicomAet": "ORTHANC",
   "DicomCheckCalledAet": false,
   "RemoteAccessAllowed": true,

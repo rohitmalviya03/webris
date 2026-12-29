@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -64,11 +65,16 @@ public class StudyController {
     }
 
     @PostMapping("/orthanc-link")
-    public ResponseEntity<StudyResponse> linkOrthanc(@RequestBody Map<String, String> body) {
+    @PreAuthorize("hasRole('SUPER_ADMIN') or " +
+            "(hasAnyRole('CENTER_ADMIN', 'TECHNICIAN') and principal.centerId != null)")
+    public ResponseEntity<StudyResponse> linkOrthanc(
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(studyService.linkOrthancStudy(
                 body.get("accessionNumber"),
                 body.get("orthancStudyId"),
-                body.get("studyInstanceUid")
+                body.get("studyInstanceUid"),
+                currentUser.getCenterId()
         ));
     }
 

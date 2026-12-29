@@ -17,6 +17,7 @@ import com.webris.ris.entity.Report;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.ReportRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.awt.Color;
@@ -29,9 +30,13 @@ public class PdfReportService {
 
     private final ReportRepository reportRepository;
 
-    public byte[] generateReportPdf(Long reportId) {
+    public byte[] generateReportPdf(Long reportId, Long callerCenterId) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        if (callerCenterId == null || report.getStudy().getCenter() == null
+                || !report.getStudy().getCenter().getId().equals(callerCenterId)) {
+            throw new AccessDeniedException("Report does not belong to your center");
+        }
 
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4, 50, 50, 50, 50);

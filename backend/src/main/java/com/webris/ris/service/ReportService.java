@@ -8,6 +8,7 @@ import com.webris.ris.enums.StudyStatus;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,9 +25,10 @@ public class ReportService {
     private final UserRepository userRepository;
 
     @Transactional
-    public ReportResponse saveReport(Long studyId, ReportRequest request, Long doctorUserId) {
+    public ReportResponse saveReport(Long studyId, ReportRequest request, Long doctorUserId, Long callerCenterId) {
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", studyId));
+        assertCenterAccess(study, callerCenterId);
         Doctor doctor = doctorRepository.findByUserId(doctorUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", "userId", doctorUserId));
 
@@ -63,9 +65,10 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportResponse approveReport(Long reportId, Long approverId) {
+    public ReportResponse approveReport(Long reportId, Long approverId, Long callerCenterId) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        assertCenterAccess(report.getStudy(), callerCenterId);
         User approver = userRepository.findById(approverId).orElse(null);
 
         report.setStatus(ReportStatus.APPROVED);
@@ -78,9 +81,10 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportResponse rejectReport(Long reportId, String reason, Long approverId) {
+    public ReportResponse rejectReport(Long reportId, String reason, Long approverId, Long callerCenterId) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        assertCenterAccess(report.getStudy(), callerCenterId);
 
         report.setStatus(ReportStatus.REJECTED);
         report.setRejectionReason(reason);
@@ -90,9 +94,10 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportResponse requestModification(Long reportId) {
+    public ReportResponse requestModification(Long reportId, Long callerCenterId) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        assertCenterAccess(report.getStudy(), callerCenterId);
 
         report.setStatus(ReportStatus.DRAFT);
         report.setApprovedBy(null);
@@ -103,9 +108,10 @@ public class ReportService {
         return toResponse(reportRepository.save(report));
     }
 
-    public ReportResponse getReportByStudy(Long studyId) {
+    public ReportResponse getReportByStudy(Long studyId, Long callerCenterId) {
         Report report = reportRepository.findByStudyId(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "studyId", studyId));
+        assertCenterAccess(report.getStudy(), callerCenterId);
         return toResponse(report);
     }
 
@@ -123,6 +129,14 @@ public class ReportService {
     public List<ReportResponse> getApprovedReports(Long centerId) {
         return reportRepository.findByStudyCenterIdAndStatus(centerId, ReportStatus.APPROVED)
                 .stream().map(this::toResponse).toList();
+    }
+
+    // A caller without a center is denied, never treated as "all centers"
+    private void assertCenterAccess(Study study, Long callerCenterId) {
+        if (callerCenterId == null || study.getCenter() == null
+                || !study.getCenter().getId().equals(callerCenterId)) {
+            throw new AccessDeniedException("Report does not belong to your center");
+        }
     }
 
     public ReportResponse toResponse(Report r) {

@@ -4,9 +4,12 @@ import com.webris.ris.dto.request.StudyRequest;
 import com.webris.ris.dto.response.BillingResponse;
 import com.webris.ris.dto.response.StudyResponse;
 import com.webris.ris.entity.*;
+import com.webris.ris.enums.Role;
 import com.webris.ris.enums.StudyStatus;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.*;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,11 +35,15 @@ public class StudyService {
     private final UserRepository userRepository;
     private final BillingRepository billingRepository;
     private final OrthancService orthancService;
+    private final StudyAccessGuard accessGuard;
 
     @Transactional
     public StudyResponse createStudy(StudyRequest request, Long centerId, Long userId) {
         Patient patient = patientRepository.findById(request.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient", "id", request.getPatientId()));
+        if (patient.getCenter() == null || !patient.getCenter().getId().equals(centerId)) {
+            throw new AccessDeniedException("Patient does not belong to your center");
+        }
         Center center = centerRepository.findById(centerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", centerId));
         User createdBy = userRepository.findById(userId).orElse(null);
@@ -74,35 +81,38 @@ public class StudyService {
         return page.map(s -> toResponseWithBilling(s, billingMap.get(s.getId())));
     }
 
-    public StudyResponse getStudy(Long id, Long callerCenterId) {
+    public StudyResponse getStudy(Long id, UserPrincipal caller) {
         Study study = studyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", id));
-        assertCenterAccess(study, callerCenterId);
+        accessGuard.check(study, caller);
         return toResponse(study);
     }
 
-    public StudyResponse getStudyByLabNo(String labNo, Long callerCenterId) {
+    public StudyResponse getStudyByLabNo(String labNo, UserPrincipal caller) {
         Study study = studyRepository.findByLabNo(labNo)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "labNo", labNo));
-        assertCenterAccess(study, callerCenterId);
+        accessGuard.check(study, caller);
         return toResponse(study);
     }
 
     @Transactional
-    public StudyResponse updateStatus(Long id, StudyStatus status, Long callerCenterId) {
+    public StudyResponse updateStatus(Long id, StudyStatus status, UserPrincipal caller) {
         Study study = studyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", id));
-        assertCenterAccess(study, callerCenterId);
+        accessGuard.check(study, caller);
         study.setStatus(status);
         return toResponse(studyRepository.save(study));
     }
 
     @Transactional
     public StudyResponse linkOrthancStudy(String accessionNumber, String orthancStudyId, String studyInstanceUid,
-                                          Long callerCenterId) {
+                                          UserPrincipal caller) {
         Study study = studyRepository.findByAccessionNumber(accessionNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "accessionNumber", accessionNumber));
-        assertCenterAccess(study, callerCenterId);
+        // Integration endpoint: the only study call SUPER_ADMIN may make across centers
+        if (!Role.SUPER_ADMIN.name().equals(caller.getRole())) {
+            accessGuard.check(study, caller);
+        }
         study.setOrthancStudyId(orthancStudyId);
         study.setStudyInstanceUid(studyInstanceUid);
         study.setStatus(StudyStatus.IMAGE_AVAILABLE);
@@ -110,10 +120,10 @@ public class StudyService {
     }
 
     @Transactional
-    public StudyResponse syncWithOrthanc(Long studyId, Long callerCenterId) {
+    public StudyResponse syncWithOrthanc(Long studyId, UserPrincipal caller) {
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", studyId));
-        assertCenterAccess(study, callerCenterId);
+        accessGuard.check(study, caller);
 
         var result = orthancService.findStudyByAccessionNumber(study.getAccessionNumber());
         if (result.isEmpty()) {
@@ -128,13 +138,6 @@ public class StudyService {
             study.setStatus(StudyStatus.IMAGE_AVAILABLE);
         }
         return toResponse(studyRepository.save(study));
-    }
-
-    // SUPER_ADMIN has null centerId and bypasses isolation
-    private void assertCenterAccess(Study study, Long callerCenterId) {
-        if (callerCenterId != null && !study.getCenter().getId().equals(callerCenterId)) {
-            throw new AccessDeniedException("Study does not belong to your center");
-        }
     }
 
     private String generateLabNo(Long centerId) {

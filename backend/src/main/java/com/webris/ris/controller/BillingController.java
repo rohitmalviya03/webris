@@ -19,10 +19,11 @@ public class BillingController {
     private final BillingService billingService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<BillingResponse> createBilling(
             @Valid @RequestBody BillingRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(billingService.createBilling(request, currentUser.getId()));
+        return ResponseEntity.ok(billingService.createBilling(request, currentUser));
     }
 
     @GetMapping("/study/{studyId}")
@@ -30,6 +31,6 @@ public class BillingController {
     public ResponseEntity<BillingResponse> getBillingByStudy(
             @PathVariable Long studyId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(billingService.getBillingByStudy(studyId, currentUser.getCenterId()));
+        return ResponseEntity.ok(billingService.getBillingByStudy(studyId, currentUser));
     }
 }

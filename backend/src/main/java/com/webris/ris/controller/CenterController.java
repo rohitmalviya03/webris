@@ -34,6 +34,7 @@ public class CenterController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Center> getCenter(@PathVariable Long id) {
         return ResponseEntity.ok(centerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", id)));

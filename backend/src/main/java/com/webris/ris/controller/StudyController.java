@@ -25,6 +25,7 @@ public class StudyController {
     private final StudyService studyService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<StudyResponse> createStudy(
             @Valid @RequestBody StudyRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -32,6 +33,7 @@ public class StudyController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER')")
     public ResponseEntity<Page<StudyResponse>> getStudies(
             @RequestParam(required = false) StudyStatus status,
             @RequestParam(defaultValue = "0") int page,
@@ -42,31 +44,33 @@ public class StudyController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
     public ResponseEntity<StudyResponse> getStudy(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(studyService.getStudy(id, currentUser.getCenterId()));
+        return ResponseEntity.ok(studyService.getStudy(id, currentUser));
     }
 
     @GetMapping("/lab/{labNo}")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
     public ResponseEntity<StudyResponse> getStudyByLabNo(
             @PathVariable String labNo,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(studyService.getStudyByLabNo(labNo, currentUser.getCenterId()));
+        return ResponseEntity.ok(studyService.getStudyByLabNo(labNo, currentUser));
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'TECHNICIAN')")
     public ResponseEntity<StudyResponse> updateStatus(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserPrincipal currentUser) {
         StudyStatus status = StudyStatus.valueOf(body.get("status"));
-        return ResponseEntity.ok(studyService.updateStatus(id, status, currentUser.getCenterId()));
+        return ResponseEntity.ok(studyService.updateStatus(id, status, currentUser));
     }
 
     @PostMapping("/orthanc-link")
-    @PreAuthorize("hasRole('SUPER_ADMIN') or " +
-            "(hasAnyRole('CENTER_ADMIN', 'TECHNICIAN') and principal.centerId != null)")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN', 'TECHNICIAN')")
     public ResponseEntity<StudyResponse> linkOrthanc(
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -74,14 +78,15 @@ public class StudyController {
                 body.get("accessionNumber"),
                 body.get("orthancStudyId"),
                 body.get("studyInstanceUid"),
-                currentUser.getCenterId()
+                currentUser
         ));
     }
 
     @PostMapping("/{id}/sync-pacs")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'TECHNICIAN', 'RADIOLOGIST')")
     public ResponseEntity<StudyResponse> syncWithPacs(
             @PathVariable Long id,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(studyService.syncWithOrthanc(id, currentUser.getCenterId()));
+        return ResponseEntity.ok(studyService.syncWithOrthanc(id, currentUser));
     }
 }

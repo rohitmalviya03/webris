@@ -64,7 +64,7 @@ public class AuthController {
      * SUPER_ADMIN can create any non-SUPER_ADMIN role for any center.
      */
     @PostMapping("/users")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or (hasRole('CENTER_ADMIN') and principal.centerId != null)")
     public ResponseEntity<UserCreatedResponse> createUser(
             @Valid @RequestBody UserCreateRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {

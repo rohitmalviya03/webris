@@ -31,7 +31,7 @@ public class ReportController {
             @RequestBody ReportRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(reportService.saveReport(
-                studyId, request, currentUser.getId(), currentUser.getCenterId()));
+                studyId, request, currentUser));
     }
 
     @GetMapping("/study/{studyId}")
@@ -39,10 +39,11 @@ public class ReportController {
     public ResponseEntity<ReportResponse> getReportByStudy(
             @PathVariable Long studyId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.getReportByStudy(studyId, currentUser.getCenterId()));
+        return ResponseEntity.ok(reportService.getReportByStudy(studyId, currentUser));
     }
 
     @GetMapping("/my-reports")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<List<ReportResponse>> getMyReports(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(reportService.getReportsByDoctor(currentUser.getId()));
@@ -67,7 +68,7 @@ public class ReportController {
     public ResponseEntity<ReportResponse> requestModification(
             @PathVariable Long reportId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.requestModification(reportId, currentUser.getCenterId()));
+        return ResponseEntity.ok(reportService.requestModification(reportId, currentUser));
     }
 
     @PostMapping("/{reportId}/approve")
@@ -75,8 +76,7 @@ public class ReportController {
     public ResponseEntity<ReportResponse> approveReport(
             @PathVariable Long reportId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.approveReport(
-                reportId, currentUser.getId(), currentUser.getCenterId()));
+        return ResponseEntity.ok(reportService.approveReport(reportId, currentUser));
     }
 
     @PostMapping("/{reportId}/reject")
@@ -85,8 +85,7 @@ public class ReportController {
             @PathVariable Long reportId,
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.rejectReport(
-                reportId, body.get("reason"), currentUser.getId(), currentUser.getCenterId()));
+        return ResponseEntity.ok(reportService.rejectReport(reportId, body.get("reason"), currentUser));
     }
 
     @GetMapping("/{reportId}/pdf")
@@ -94,7 +93,7 @@ public class ReportController {
     public ResponseEntity<byte[]> downloadPdf(
             @PathVariable Long reportId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        byte[] pdf = pdfReportService.generateReportPdf(reportId, currentUser.getCenterId());
+        byte[] pdf = pdfReportService.generateReportPdf(reportId, currentUser);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report_" + reportId + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)

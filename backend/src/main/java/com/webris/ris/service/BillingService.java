@@ -11,8 +11,9 @@ import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.BillingRepository;
 import com.webris.ris.repository.StudyRepository;
 import com.webris.ris.repository.UserRepository;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,17 +28,19 @@ public class BillingService {
     private final BillingRepository billingRepository;
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
+    private final StudyAccessGuard accessGuard;
 
     @Transactional
-    public BillingResponse createBilling(BillingRequest request, Long userId) {
+    public BillingResponse createBilling(BillingRequest request, UserPrincipal caller) {
         Study study = studyRepository.findById(request.getStudyId())
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", request.getStudyId()));
+        accessGuard.check(study, caller);
 
         if (billingRepository.findByStudyId(study.getId()).isPresent()) {
             throw new IllegalArgumentException("Billing already exists for this study");
         }
 
-        User createdBy = userRepository.findById(userId).orElse(null);
+        User createdBy = userRepository.findById(caller.getId()).orElse(null);
         BigDecimal discount = request.getDiscount() != null ? request.getDiscount() : BigDecimal.ZERO;
         BigDecimal tax = request.getTax() != null ? request.getTax() : BigDecimal.ZERO;
         BigDecimal netAmount = request.getAmount().subtract(discount).add(tax);
@@ -65,13 +68,10 @@ public class BillingService {
         return toResponse(billing);
     }
 
-    public BillingResponse getBillingByStudy(Long studyId, Long callerCenterId) {
+    public BillingResponse getBillingByStudy(Long studyId, UserPrincipal caller) {
         Billing billing = billingRepository.findByStudyId(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing", "studyId", studyId));
-        if (callerCenterId == null || billing.getStudy().getCenter() == null
-                || !billing.getStudy().getCenter().getId().equals(callerCenterId)) {
-            throw new AccessDeniedException("Billing does not belong to your center");
-        }
+        accessGuard.check(billing.getStudy(), caller);
         return toResponse(billing);
     }
 

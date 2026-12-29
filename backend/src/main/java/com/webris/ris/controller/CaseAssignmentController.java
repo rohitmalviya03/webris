@@ -8,6 +8,7 @@ import com.webris.ris.service.CaseAssignmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,19 +22,22 @@ public class CaseAssignmentController {
     private final CaseAssignmentService caseAssignmentService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<StudyResponse> assignStudy(
             @Valid @RequestBody AssignStudyRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(caseAssignmentService.assignStudy(request, currentUser.getCenterId()));
+        return ResponseEntity.ok(caseAssignmentService.assignStudy(request, currentUser));
     }
 
     @GetMapping("/doctors")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<List<DoctorResponse>> getAvailableDoctors(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(caseAssignmentService.getAvailableDoctors(currentUser.getCenterId()));
     }
 
     @GetMapping("/my-cases")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<List<StudyResponse>> getMyCases(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(caseAssignmentService.getDoctorCases(currentUser.getId()));

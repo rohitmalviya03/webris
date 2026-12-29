@@ -16,8 +16,9 @@ import com.lowagie.text.pdf.draw.LineSeparator;
 import com.webris.ris.entity.Report;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.ReportRepository;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.awt.Color;
@@ -29,14 +30,12 @@ import java.time.format.DateTimeFormatter;
 public class PdfReportService {
 
     private final ReportRepository reportRepository;
+    private final StudyAccessGuard accessGuard;
 
-    public byte[] generateReportPdf(Long reportId, Long callerCenterId) {
+    public byte[] generateReportPdf(Long reportId, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
-        if (callerCenterId == null || report.getStudy().getCenter() == null
-                || !report.getStudy().getCenter().getId().equals(callerCenterId)) {
-            throw new AccessDeniedException("Report does not belong to your center");
-        }
+        accessGuard.check(report.getStudy(), caller);
 
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4, 50, 50, 50, 50);

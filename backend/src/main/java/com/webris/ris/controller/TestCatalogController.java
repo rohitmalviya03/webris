@@ -7,6 +7,7 @@ import com.webris.ris.service.TestCatalogService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,11 +17,13 @@ import java.util.Map;
 @RestController
 @RequestMapping("/test-catalog")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('CENTER_ADMIN')")
 public class TestCatalogController {
 
     private final TestCatalogService testCatalogService;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<List<TestCatalogResponse>> getTests(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(testCatalogService.getTests(currentUser.getCenterId()));

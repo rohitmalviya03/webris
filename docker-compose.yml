@@ -37,6 +37,7 @@ services:
       ORTHANC__NAME: "RIS Orthanc PACS"
       ORTHANC__AUTHENTICATION_ENABLED: "true"
       OHIF__SHOW_STUDY_LIST: "false"
+      ORTHANC__REGISTERED_USERS: '{"admin": "${ORTHANC_PASSWORD:?set it in .env}", "ris": "${ORTHANC_RIS_PASSWORD:?set it in .env}"}'
 
   backend:
     build:
@@ -51,8 +52,11 @@ services:
       SPRING_DATASOURCE_PASSWORD: rispassword
       ORTHANC_URL: http://orthanc:8042
       ORTHANC_USERNAME: admin
-      ORTHANC_PASSWORD: admin
-      JWT_SECRET: risSecretKey2024ThisIsAVeryLongSecretKeyForJWTTokenGeneration
+      ORTHANC_PASSWORD: ${ORTHANC_PASSWORD:?set it in .env}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      SEED_SUPERADMIN_PASSWORD: ${SEED_SUPERADMIN_PASSWORD:-}
+      SEED_CENTERADMIN_PASSWORD: ${SEED_CENTERADMIN_PASSWORD:-}
+      SEED_RADIOLOGIST_PASSWORD: ${SEED_RADIOLOGIST_PASSWORD:-}
       JWT_EXPIRATION: 86400000
       SPRING_PROFILES_ACTIVE: docker
     depends_on:

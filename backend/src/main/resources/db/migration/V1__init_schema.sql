@@ -159,28 +159,8 @@ CREATE INDEX idx_studies_doctor   ON studies(assigned_doctor_id);
 CREATE INDEX idx_audit_user       ON audit_logs(user_id);
 CREATE INDEX idx_audit_created    ON audit_logs(created_at);
 
--- Seed: default super admin (password = 'password')
-INSERT INTO users (username, email, password, full_name, role, is_active)
-VALUES ('superadmin', 'admin@ris.com',
-        '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-        'Super Admin', 'SUPER_ADMIN', 1);
-
 -- Seed: default center
 INSERT INTO centers (name, address, phone, email)
 VALUES ('ABC Diagnostic Center', '123 Medical Street, City', '+91-9876543210', 'contact@abcdiag.com');
 
--- Seed: center admin
-INSERT INTO users (username, email, password, full_name, role, center_id, is_active)
-VALUES ('centeradmin', 'centeradmin@abcdiag.com',
-        '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-        'Center Admin', 'CENTER_ADMIN', 1, 1);
-
--- Seed: radiologist user
-INSERT INTO users (username, email, password, full_name, role, is_active)
-VALUES ('drAmit', 'dramit@ris.com',
-        '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
-        'Dr. Amit Kumar', 'RADIOLOGIST', 1);
-
--- Seed: doctor profile
-INSERT INTO doctors (user_id, name, specialization, qualification, email)
-VALUES (3, 'Dr. Amit Kumar', 'MRI', 'MBBS, MD Radiology', 'dramit@ris.com');
+-- Users are created by DataInitializer from the SEED_*_PASSWORD env vars

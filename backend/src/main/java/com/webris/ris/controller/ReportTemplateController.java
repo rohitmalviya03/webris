@@ -2,15 +2,13 @@ package com.webris.ris.controller;
 
 import com.webris.ris.dto.request.ReportTemplateRequest;
 import com.webris.ris.dto.response.ReportTemplateResponse;
-import com.webris.ris.entity.Study;
-import com.webris.ris.exception.ResourceNotFoundException;
-import com.webris.ris.repository.StudyRepository;
 import com.webris.ris.security.UserPrincipal;
 import com.webris.ris.service.ReportTemplateService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,10 +20,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/templates")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('CENTER_ADMIN')")
 public class ReportTemplateController {
 
     private final ReportTemplateService templateService;
-    private final StudyRepository studyRepository;
 
     @GetMapping
     public ResponseEntity<List<ReportTemplateResponse>> getTemplates(
@@ -41,9 +39,11 @@ public class ReportTemplateController {
      * even if a radiologist is shared across centers in future.
      */
     @GetMapping("/for-study/{studyId}")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<List<ReportTemplateResponse>> getTemplatesForStudy(
-            @PathVariable Long studyId) {
-        return ResponseEntity.ok(templateService.getTemplatesForStudy(studyId));
+            @PathVariable Long studyId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(templateService.getTemplatesForStudy(studyId, currentUser));
     }
 
     @PostMapping
@@ -87,18 +87,12 @@ public class ReportTemplateController {
      * Resolves centerId from the study itself so doctors can use it.
      */
     @GetMapping("/match")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<?> matchTemplate(
             @RequestParam Long studyId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
 
-        Long centerId = currentUser.getCenterId();
-        if (centerId == null) {
-            Study study = studyRepository.findById(studyId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Study", "id", studyId));
-            centerId = study.getCenter().getId();
-        }
-
-        return templateService.findMatchingTemplate(studyId, centerId)
+        return templateService.findMatchingTemplate(studyId, currentUser)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.noContent().build());
     }

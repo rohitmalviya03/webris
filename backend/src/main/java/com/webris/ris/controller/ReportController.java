@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,59 +25,75 @@ public class ReportController {
     private final PdfReportService pdfReportService;
 
     @PostMapping("/study/{studyId}")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<ReportResponse> saveReport(
             @PathVariable Long studyId,
             @RequestBody ReportRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.saveReport(studyId, request, currentUser.getId()));
+        return ResponseEntity.ok(reportService.saveReport(
+                studyId, request, currentUser));
     }
 
     @GetMapping("/study/{studyId}")
-    public ResponseEntity<ReportResponse> getReportByStudy(@PathVariable Long studyId) {
-        return ResponseEntity.ok(reportService.getReportByStudy(studyId));
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    public ResponseEntity<ReportResponse> getReportByStudy(
+            @PathVariable Long studyId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(reportService.getReportByStudy(studyId, currentUser));
     }
 
     @GetMapping("/my-reports")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<List<ReportResponse>> getMyReports(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(reportService.getReportsByDoctor(currentUser.getId()));
     }
 
     @GetMapping("/pending-approvals")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<List<ReportResponse>> getPendingApprovals(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(reportService.getPendingApprovals(currentUser.getCenterId()));
     }
 
     @GetMapping("/approved")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<List<ReportResponse>> getApprovedReports(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(reportService.getApprovedReports(currentUser.getCenterId()));
     }
 
     @PostMapping("/{reportId}/request-modification")
-    public ResponseEntity<ReportResponse> requestModification(@PathVariable Long reportId) {
-        return ResponseEntity.ok(reportService.requestModification(reportId));
+    @PreAuthorize("hasRole('RADIOLOGIST')")
+    public ResponseEntity<ReportResponse> requestModification(
+            @PathVariable Long reportId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(reportService.requestModification(reportId, currentUser));
     }
 
     @PostMapping("/{reportId}/approve")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<ReportResponse> approveReport(
             @PathVariable Long reportId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.approveReport(reportId, currentUser.getId()));
+        return ResponseEntity.ok(reportService.approveReport(reportId, currentUser));
     }
 
     @PostMapping("/{reportId}/reject")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<ReportResponse> rejectReport(
             @PathVariable Long reportId,
             @RequestBody Map<String, String> body,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.rejectReport(reportId, body.get("reason"), currentUser.getId()));
+        return ResponseEntity.ok(reportService.rejectReport(reportId, body.get("reason"), currentUser));
     }
 
     @GetMapping("/{reportId}/pdf")
-    public ResponseEntity<byte[]> downloadPdf(@PathVariable Long reportId) {
-        byte[] pdf = pdfReportService.generateReportPdf(reportId);
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    public ResponseEntity<byte[]> downloadPdf(
+            @PathVariable Long reportId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        byte[] pdf = pdfReportService.generateReportPdf(reportId, currentUser);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report_" + reportId + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)

@@ -9,6 +9,8 @@ import com.webris.ris.enums.StudyStatus;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.DoctorRepository;
 import com.webris.ris.repository.StudyRepository;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -24,16 +26,14 @@ public class CaseAssignmentService {
     private final StudyRepository studyRepository;
     private final DoctorRepository doctorRepository;
     private final StudyService studyService;
+    private final StudyAccessGuard accessGuard;
 
     @Transactional
-    public StudyResponse assignStudy(AssignStudyRequest request, Long callerCenterId) {
+    public StudyResponse assignStudy(AssignStudyRequest request, UserPrincipal caller) {
         Study study = studyRepository.findById(request.getStudyId())
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", request.getStudyId()));
 
-        // SUPER_ADMIN (callerCenterId == null) may assign cross-center; everyone else must own the study
-        if (callerCenterId != null && !study.getCenter().getId().equals(callerCenterId)) {
-            throw new AccessDeniedException("Study does not belong to your center");
-        }
+        accessGuard.check(study, caller);
 
         Doctor doctor = doctorRepository.findById(request.getDoctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", "id", request.getDoctorId()));
@@ -51,10 +51,7 @@ public class CaseAssignmentService {
     }
 
     public List<DoctorResponse> getAvailableDoctors(Long centerId) {
-        List<Doctor> doctors = centerId != null
-                ? doctorRepository.findByCenterIdAndIsActiveTrue(centerId)
-                : doctorRepository.findByIsActiveTrue();
-        return doctors.stream().map(this::toDoctorResponse).toList();
+        return doctorRepository.findByCenterIdAndIsActiveTrue(centerId).stream().map(this::toDoctorResponse).toList();
     }
 
     public List<StudyResponse> getDoctorCases(Long userId) {

@@ -29,6 +29,7 @@ webris/
 # Clone and start all services
 git clone <repo>
 cd webris
+cp .env.example .env   # then fill in the values
 docker-compose up --build
 
 # Services will be available at:
@@ -38,15 +39,9 @@ docker-compose up --build
 # Nginx proxy: http://localhost:80
 ```
 
-## Default Credentials
+## First-run Accounts
 
-| Role | Username | Password |
-|------|----------|----------|
-| Super Admin | `superadmin` | `password` |
-| Center Admin | `centeradmin` | `password` |
-| Radiologist | `drAmit` | `password` |
-
-> **Note:** The default password hash in SQL is for `password`. Change all passwords in production.
+Copy `.env.example` to `.env` and fill it in before starting. `superadmin`, `centeradmin` and `drAmit` are created on first run with the `SEED_*_PASSWORD` values; an account with a blank value is not created.
 
 ## Workflow
 
@@ -86,6 +81,7 @@ cd backend
 # Start PostgreSQL first (or use Docker)
 docker run -d -p 5432:5432 -e POSTGRES_DB=risdb -e POSTGRES_USER=risuser -e POSTGRES_PASSWORD=rispassword postgres:15
 
+export JWT_SECRET=... ORTHANC_PASSWORD=... SEED_SUPERADMIN_PASSWORD=...
 mvn spring-boot:run
 # API available at http://localhost:8080/api
 ```
@@ -141,8 +137,8 @@ npm run dev
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://postgres:5432/risdb` | DB URL |
-| `JWT_SECRET` | (change in prod!) | JWT signing secret |
+| `JWT_SECRET` | (required) | JWT signing secret |
 | `JWT_EXPIRATION` | `86400000` (24h) | Token expiry in ms |
 | `ORTHANC_URL` | `http://orthanc:8042` | Orthanc URL |
 | `ORTHANC_USERNAME` | `admin` | Orthanc basic auth |
-| `ORTHANC_PASSWORD` | `admin` | Orthanc basic auth |
+| `ORTHANC_PASSWORD` | (required) | Orthanc basic auth |

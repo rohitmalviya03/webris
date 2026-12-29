@@ -9,6 +9,8 @@ import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.CenterRepository;
 import com.webris.ris.repository.ReportTemplateRepository;
 import com.webris.ris.repository.StudyRepository;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ public class ReportTemplateService {
     private final ReportTemplateRepository templateRepository;
     private final CenterRepository centerRepository;
     private final StudyRepository studyRepository;
+    private final StudyAccessGuard accessGuard;
 
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
@@ -45,9 +48,10 @@ public class ReportTemplateService {
      * Used by the doctor's workstation dropdown so they always see only the
      * formats that belong to the center whose case they are reporting on.
      */
-    public List<ReportTemplateResponse> getTemplatesForStudy(Long studyId) {
+    public List<ReportTemplateResponse> getTemplatesForStudy(Long studyId, UserPrincipal caller) {
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", studyId));
+        accessGuard.check(study, caller);
         Long centerId = study.getCenter().getId();
         return templateRepository
                 .findByCenterIdAndIsActiveTrueOrderByTemplateNameAsc(centerId)
@@ -124,9 +128,11 @@ public class ReportTemplateService {
      * Find best matching template for a study.
      * Priority: study description match > modality match
      */
-    public Optional<ReportTemplateResponse> findMatchingTemplate(Long studyId, Long centerId) {
+    public Optional<ReportTemplateResponse> findMatchingTemplate(Long studyId, UserPrincipal caller) {
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", studyId));
+        accessGuard.check(study, caller);
+        Long centerId = study.getCenter().getId();
 
         // 1. Try study description match
         List<ReportTemplate> byDesc = templateRepository

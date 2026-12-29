@@ -7,6 +7,8 @@ import com.webris.ris.enums.ReportStatus;
 import com.webris.ris.enums.StudyStatus;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.*;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,13 +24,15 @@ public class ReportService {
     private final StudyRepository studyRepository;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
+    private final StudyAccessGuard accessGuard;
 
     @Transactional
-    public ReportResponse saveReport(Long studyId, ReportRequest request, Long doctorUserId) {
+    public ReportResponse saveReport(Long studyId, ReportRequest request, UserPrincipal caller) {
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", studyId));
-        Doctor doctor = doctorRepository.findByUserId(doctorUserId)
-                .orElseThrow(() -> new ResourceNotFoundException("Doctor", "userId", doctorUserId));
+        accessGuard.check(study, caller);
+        Doctor doctor = doctorRepository.findByUserId(caller.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor", "userId", caller.getId()));
 
         Report report = reportRepository.findByStudyId(studyId).orElse(
                 Report.builder().study(study).doctor(doctor).build()
@@ -63,10 +67,11 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportResponse approveReport(Long reportId, Long approverId) {
+    public ReportResponse approveReport(Long reportId, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
-        User approver = userRepository.findById(approverId).orElse(null);
+        accessGuard.check(report.getStudy(), caller);
+        User approver = userRepository.findById(caller.getId()).orElse(null);
 
         report.setStatus(ReportStatus.APPROVED);
         report.setApprovedBy(approver);
@@ -78,9 +83,10 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportResponse rejectReport(Long reportId, String reason, Long approverId) {
+    public ReportResponse rejectReport(Long reportId, String reason, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        accessGuard.check(report.getStudy(), caller);
 
         report.setStatus(ReportStatus.REJECTED);
         report.setRejectionReason(reason);
@@ -90,9 +96,10 @@ public class ReportService {
     }
 
     @Transactional
-    public ReportResponse requestModification(Long reportId) {
+    public ReportResponse requestModification(Long reportId, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        accessGuard.check(report.getStudy(), caller);
 
         report.setStatus(ReportStatus.DRAFT);
         report.setApprovedBy(null);
@@ -103,9 +110,10 @@ public class ReportService {
         return toResponse(reportRepository.save(report));
     }
 
-    public ReportResponse getReportByStudy(Long studyId) {
+    public ReportResponse getReportByStudy(Long studyId, UserPrincipal caller) {
         Report report = reportRepository.findByStudyId(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "studyId", studyId));
+        accessGuard.check(report.getStudy(), caller);
         return toResponse(report);
     }
 

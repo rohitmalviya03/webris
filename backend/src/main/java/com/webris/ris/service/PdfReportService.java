@@ -16,6 +16,8 @@ import com.lowagie.text.pdf.draw.LineSeparator;
 import com.webris.ris.entity.Report;
 import com.webris.ris.exception.ResourceNotFoundException;
 import com.webris.ris.repository.ReportRepository;
+import com.webris.ris.security.StudyAccessGuard;
+import com.webris.ris.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,10 +30,12 @@ import java.time.format.DateTimeFormatter;
 public class PdfReportService {
 
     private final ReportRepository reportRepository;
+    private final StudyAccessGuard accessGuard;
 
-    public byte[] generateReportPdf(Long reportId) {
+    public byte[] generateReportPdf(Long reportId, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+        accessGuard.check(report.getStudy(), caller);
 
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4, 50, 50, 50, 50);

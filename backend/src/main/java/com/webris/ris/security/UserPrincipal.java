@@ -1,6 +1,7 @@
 package com.webris.ris.security;
 
 import com.webris.ris.entity.User;
+import com.webris.ris.service.PlanService;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -61,7 +62,7 @@ public class UserPrincipal implements UserDetails {
                 user.getPassword(),
                 user.getRole().name(),
                 user.getCenter() != null ? user.getCenter().getId() : null,
-                Boolean.TRUE.equals(user.getIsActive()),
+                Boolean.TRUE.equals(user.getIsActive()) && !PlanService.isBlocked(user.getCenter()),
                 !locked,
                 authorities);
     }

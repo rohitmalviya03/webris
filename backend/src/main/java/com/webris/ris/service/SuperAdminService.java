@@ -95,6 +95,7 @@ public class SuperAdminService {
                 .planEndDate(req.getPlanEndDate())
                 .maxStudiesPerMonth(req.getMaxStudiesPerMonth() != null ? req.getMaxStudiesPerMonth() : 100)
                 .build();
+        PlanService.applyDefaultDates(center);
         center = centerRepository.save(center);
 
         // Always create the CENTER_ADMIN user — email and mobile are both required and must be unique

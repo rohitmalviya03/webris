@@ -1,0 +1,45 @@
+package com.webris.ris.dto.response;
+
+import com.webris.ris.enums.CenterPlan;
+import com.webris.ris.enums.SubscriptionStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class PlanInfoResponse {
+    private Long centerId;
+    private String centerName;
+    private CenterPlan plan;
+    private SubscriptionStatus subscriptionStatus;
+    /** OK, EXPIRED or BLOCKED (center inactive or suspended). */
+    private String access;
+    private LocalDateTime planStartDate;
+    private LocalDateTime planEndDate;
+    /** Days until planEndDate (negative once past); null when there is no end date. */
+    private Long daysLeft;
+    private int maxStudiesPerMonth;
+    private long studiesThisMonth;
+    private boolean limitReached;
+    private PlanRequestResponse pendingRequest;
+    private List<PlanRequestResponse> history;
+    private List<PlanOption> plans;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PlanOption {
+        private CenterPlan plan;
+        private String label;
+        private String description;
+        private int maxStudiesPerMonth;
+    }
+}

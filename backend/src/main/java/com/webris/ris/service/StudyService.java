@@ -36,6 +36,7 @@ public class StudyService {
     private final BillingRepository billingRepository;
     private final OrthancService orthancService;
     private final StudyAccessGuard accessGuard;
+    private final PlanService planService;
 
     @Transactional
     public StudyResponse createStudy(StudyRequest request, Long centerId, Long userId) {
@@ -46,6 +47,7 @@ public class StudyService {
         }
         Center center = centerRepository.findById(centerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", centerId));
+        planService.assertCanCreateStudy(center);
         User createdBy = userRepository.findById(userId).orElse(null);
 
         String labNo = generateLabNo(centerId);

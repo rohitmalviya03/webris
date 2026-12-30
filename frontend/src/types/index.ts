@@ -177,3 +177,46 @@ export interface GlobalStats {
   professionalCenters: number
   enterpriseCenters: number
 }
+
+// ── Subscription plans ─────────────────────────────────────────────────────
+
+export type PlanRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+
+export interface PlanRequest {
+  id: number
+  centerId: number
+  centerName: string
+  currentPlan: CenterPlan
+  requestedPlan: CenterPlan
+  status: PlanRequestStatus
+  note: string | null
+  requestedByName: string | null
+  adminNote: string | null
+  approvedMonths: number | null
+  createdAt: string
+  reviewedAt: string | null
+}
+
+export interface PlanOption {
+  plan: CenterPlan
+  label: string
+  description: string
+  maxStudiesPerMonth: number
+}
+
+export interface PlanInfo {
+  centerId: number
+  centerName: string
+  plan: CenterPlan
+  subscriptionStatus: SubscriptionStatus
+  access: 'OK' | 'EXPIRED' | 'BLOCKED'
+  planStartDate: string | null
+  planEndDate: string | null
+  daysLeft: number | null
+  maxStudiesPerMonth: number
+  studiesThisMonth: number
+  limitReached: boolean
+  pendingRequest: PlanRequest | null
+  history: PlanRequest[]
+  plans: PlanOption[]
+}

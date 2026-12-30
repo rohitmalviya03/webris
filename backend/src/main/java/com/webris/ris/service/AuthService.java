@@ -71,8 +71,14 @@ public class AuthService {
                             request.getIdentifier(), request.getPassword()));
         } catch (DisabledException e) {
             // Do NOT record a failed attempt — account was deliberately disabled by an admin.
-            throw new AccountDisabledException(
-                    "Your account has been disabled. Please contact your administrator.");
+            boolean centerBlocked = userRepository.findByEmail(request.getIdentifier())
+                    .or(() -> userRepository.findByMobile(request.getIdentifier()))
+                    .or(() -> userRepository.findByUsername(request.getIdentifier()))
+                    .map(u -> Boolean.TRUE.equals(u.getIsActive()) && PlanService.isBlocked(u.getCenter()))
+                    .orElse(false);
+            throw new AccountDisabledException(centerBlocked
+                    ? "Your center's account is suspended. Please contact support."
+                    : "Your account has been disabled. Please contact your administrator.");
         } catch (LockedException e) {
             // Do NOT increment counter — it's already at the threshold that caused the lock.
             throw new AccountLockedException(

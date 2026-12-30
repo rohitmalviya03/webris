@@ -17,6 +17,8 @@ import ReportTemplates from './pages/center/templates/ReportTemplates'
 import TestCatalog from './pages/center/tests/TestCatalog'
 import UserManagement from './pages/center/users/UserManagement'
 import CenterSettings from './pages/center/settings/CenterSettings'
+import MyPlan from './pages/center/plan/MyPlan'
+import PlanRequests from './pages/superadmin/PlanRequests'
 import ReportPrint from './pages/center/reports/ReportPrint'
 import BillingPrint from './pages/center/billing/BillingPrint'
 import DoctorDashboard from './pages/radiologist/Dashboard'
@@ -75,6 +77,7 @@ export default function App() {
           <Route path="centers/new" element={<CenterForm />} />
           <Route path="centers/:id/edit" element={<CenterForm />} />
           <Route path="users" element={<UserList />} />
+          <Route path="plan-requests" element={<PlanRequests />} />
         </Route>
 
         {/* Center Portal — accessible by all center roles */}
@@ -166,6 +169,11 @@ export default function App() {
           <Route path="settings" element={
             <CenterRoleGuard roles={['CENTER_ADMIN']}>
               <CenterSettings />
+            </CenterRoleGuard>
+          } />
+          <Route path="plan" element={
+            <CenterRoleGuard roles={['CENTER_ADMIN']}>
+              <MyPlan />
             </CenterRoleGuard>
           } />
         </Route>

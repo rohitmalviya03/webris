@@ -3,8 +3,9 @@ import { useAuthStore } from '../../store/authStore'
 import {
   LayoutDashboard, Users, Stethoscope, CreditCard,
   UserCheck, ClipboardCheck, LogOut, Activity, Menu,
-  FileText, KeyRound, FlaskConical, Settings
+  FileText, KeyRound, FlaskConical, Settings, Crown
 } from 'lucide-react'
+import PlanBanner from '../common/PlanBanner'
 import { useState } from 'react'
 import clsx from 'clsx'
 import type { Role } from '../../types'
@@ -69,6 +70,12 @@ const navItems: NavItem[] = [
     to: '/center/users',
     label: 'Users',
     icon: KeyRound,
+    roles: ['CENTER_ADMIN'],
+  },
+  {
+    to: '/center/plan',
+    label: 'My Plan',
+    icon: Crown,
     roles: ['CENTER_ADMIN'],
   },
   {
@@ -162,6 +169,7 @@ export default function CenterLayout() {
           </button>
           <span className="font-semibold text-gray-800">WebRIS</span>
         </header>
+        <PlanBanner />
         <main className="flex-1 overflow-y-auto p-6">
           <Outlet />
         </main>

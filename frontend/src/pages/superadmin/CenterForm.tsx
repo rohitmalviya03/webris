@@ -21,6 +21,18 @@ const PLANS: { value: CenterPlan; label: string; desc: string }[] = [
 
 const SUB_STATUSES: SubscriptionStatus[] = ['TRIAL', 'ACTIVE', 'EXPIRED', 'SUSPENDED']
 
+/** yyyy-mm-dd in local time, for <input type="date"> */
+function todayIso(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function addDaysIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y, m - 1, d + days)
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+}
+
 const PLAN_MAX: Record<CenterPlan, number> = {
   TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 99999,
 }
@@ -132,7 +144,8 @@ export default function CenterForm() {
     contactPerson: '', city: '', state: '', pincode: '', notes: '',
     plan: 'TRIAL' as CenterPlan,
     subscriptionStatus: 'TRIAL' as SubscriptionStatus,
-    planStartDate: '', planEndDate: '',
+    planStartDate: isEdit ? '' : todayIso(),
+    planEndDate: isEdit ? '' : addDaysIso(todayIso(), 30),
     maxStudiesPerMonth: 100,
   })
 
@@ -219,7 +232,17 @@ export default function CenterForm() {
       setAdminForm(f => ({ ...f, [k]: e.target.value }))
 
   const handlePlanChange = (plan: CenterPlan) => {
-    setForm(f => ({ ...f, plan, maxStudiesPerMonth: PLAN_MAX[plan] }))
+    setForm(f => ({
+      ...f,
+      plan,
+      maxStudiesPerMonth: PLAN_MAX[plan],
+      // New center: fill the plan period so it is never left open-ended (dates stay editable)
+      ...(!isEdit ? {
+        planStartDate: f.planStartDate || todayIso(),
+        planEndDate: f.planEndDate || addDaysIso(f.planStartDate || todayIso(), 30),
+        subscriptionStatus: plan === 'TRIAL' ? 'TRIAL' as SubscriptionStatus : 'ACTIVE' as SubscriptionStatus,
+      } : {}),
+    }))
   }
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {

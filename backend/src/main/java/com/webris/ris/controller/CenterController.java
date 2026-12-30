@@ -1,6 +1,11 @@
 package com.webris.ris.controller;
 
 import com.webris.ris.dto.request.CenterSettingsRequest;
+import com.webris.ris.dto.request.PlanChangeRequest;
+import com.webris.ris.dto.response.PlanInfoResponse;
+import com.webris.ris.dto.response.PlanRequestResponse;
+import com.webris.ris.service.PlanService;
+import jakarta.validation.Valid;
 import com.webris.ris.dto.response.CenterResponse;
 import com.webris.ris.entity.Center;
 import com.webris.ris.exception.ResourceNotFoundException;
@@ -20,6 +25,35 @@ import java.util.List;
 public class CenterController {
 
     private final CenterRepository centerRepository;
+    private final PlanService planService;
+
+    /** Any center user: current plan, usage and request status (used for the plan banner). */
+    @GetMapping("/my/plan")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    public ResponseEntity<PlanInfoResponse> getMyPlan(@AuthenticationPrincipal UserPrincipal currentUser) {
+        if (currentUser.getCenterId() == null) {
+            throw new ResourceNotFoundException("Center", "user", currentUser.getId());
+        }
+        return ResponseEntity.ok(planService.getPlanInfo(currentUser.getCenterId()));
+    }
+
+    /** CENTER_ADMIN: ask the super admin to move the center to another plan (or renew). */
+    @PostMapping("/my/plan/requests")
+    @PreAuthorize("hasRole('CENTER_ADMIN')")
+    public ResponseEntity<PlanRequestResponse> requestPlanChange(
+            @AuthenticationPrincipal UserPrincipal currentUser,
+            @Valid @RequestBody PlanChangeRequest request) {
+        return ResponseEntity.ok(planService.createRequest(currentUser.getCenterId(), currentUser.getId(), request));
+    }
+
+    /** CENTER_ADMIN: cancel a pending plan request. */
+    @DeleteMapping("/my/plan/requests/{id}")
+    @PreAuthorize("hasRole('CENTER_ADMIN')")
+    public ResponseEntity<Void> cancelPlanRequest(@AuthenticationPrincipal UserPrincipal currentUser,
+                                                  @PathVariable Long id) {
+        planService.cancelRequest(currentUser.getCenterId(), id);
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping
     @PreAuthorize("hasRole('SUPER_ADMIN')")

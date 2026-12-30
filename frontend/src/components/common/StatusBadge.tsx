@@ -33,6 +33,7 @@ const LABEL_MAP: Record<string, string> = {
   REPORT_PENDING:   'Report Pending',
   REPORT_COMPLETED: 'Report Completed',
   UNDER_REVIEW:     'Under Review',
+  APPROVED:         'Report Ready',
 }
 
 interface Props { status: AnyStatus; className?: string }

@@ -323,6 +323,10 @@ export interface DeletionRequestItem {
   status: DeletionRequestStatus
   requestedByName: string | null
   reviewNote: string | null
+  reviewedByName: string | null
+  branchName: string | null
+  /** Who decides it: the branch manager of its branch, or the center admin */
+  decidedBy: 'BRANCH_MANAGER' | 'CENTER_ADMIN'
   createdAt: string
   reviewedAt: string | null
 }

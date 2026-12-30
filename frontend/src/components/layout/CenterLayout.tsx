@@ -51,7 +51,7 @@ const navItems: NavItem[] = [
   },
   {
     to: '/center/approvals',
-    label: 'Approvals',
+    label: 'Reports',
     icon: ClipboardCheck,
     roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER'],
   },
@@ -89,7 +89,7 @@ const navItems: NavItem[] = [
     to: '/center/deletions',
     label: 'Deletion Requests',
     icon: Trash2,
-    roles: ['CENTER_ADMIN'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN'],
   },
   {
     to: '/center/plan',

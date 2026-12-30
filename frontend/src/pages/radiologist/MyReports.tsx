@@ -13,14 +13,12 @@ import { fmtDateTime } from '../../utils/date'
 import { useAuthStore } from '../../store/authStore'
 import DeleteRecordButton from '../../components/common/DeleteRecordButton'
 
-type Filter = 'ALL' | 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'
+type Filter = 'ALL' | 'DRAFT' | 'APPROVED'
 
 const FILTER_LABELS: { key: Filter; label: string }[] = [
   { key: 'ALL',       label: 'All Reports' },
   { key: 'DRAFT',     label: 'Draft' },
-  { key: 'SUBMITTED', label: 'Submitted' },
-  { key: 'APPROVED',  label: 'Approved' },
-  { key: 'REJECTED',  label: 'Rejected' },
+  { key: 'APPROVED',  label: 'Final' },
 ]
 
 function StatusIcon({ status }: { status: ReportStatus }) {
@@ -192,9 +190,7 @@ export default function MyReports() {
   const counts: Record<Filter, number> = {
     ALL:       reports.length,
     DRAFT:     reports.filter(r => r.status === 'DRAFT').length,
-    SUBMITTED: reports.filter(r => r.status === 'SUBMITTED').length,
     APPROVED:  reports.filter(r => r.status === 'APPROVED').length,
-    REJECTED:  reports.filter(r => r.status === 'REJECTED').length,
   }
 
   return (
@@ -212,12 +208,11 @@ export default function MyReports() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: 'Total',     count: counts.ALL,       bg: 'bg-gray-50',   text: 'text-gray-600',  icon: FileText },
-          { label: 'Pending',   count: counts.DRAFT + counts.SUBMITTED, bg: 'bg-orange-50', text: 'text-orange-600', icon: Clock },
-          { label: 'Approved',  count: counts.APPROVED,  bg: 'bg-green-50',  text: 'text-green-600', icon: CheckCircle },
-          { label: 'Rejected',  count: counts.REJECTED,  bg: 'bg-red-50',    text: 'text-red-600',   icon: AlertCircle },
+          { label: 'Draft',     count: counts.DRAFT,     bg: 'bg-orange-50', text: 'text-orange-600', icon: Clock },
+          { label: 'Final',     count: counts.APPROVED,  bg: 'bg-green-50',  text: 'text-green-600', icon: CheckCircle },
         ].map(({ label, count, bg, text, icon: Icon }) => (
           <div key={label} className="card p-5 flex items-center gap-3">
             <div className={`w-10 h-10 ${bg} rounded-lg flex items-center justify-center`}>
@@ -256,7 +251,7 @@ export default function MyReports() {
           <table className="table">
             <thead>
               <tr>
-                {['Lab No', 'Patient', 'Study', 'Status', 'Submitted', 'Approved By', 'Actions'].map(h => (
+                {['Lab No', 'Patient', 'Study', 'Status', 'Submitted', 'Finalised', 'Actions'].map(h => (
                   <th key={h} className="th">{h}</th>
                 ))}
               </tr>
@@ -301,7 +296,7 @@ export default function MyReports() {
                         <button
                           onClick={() => {
                             if (r.status === 'APPROVED') {
-                              if (!confirm('Reopen this approved report for editing? It will need re-approval.')) return
+                              if (!confirm('Reopen this report for editing? Submit it again when you are done.')) return
                             }
                             modifyMutation.mutate(r.id)
                           }}

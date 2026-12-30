@@ -7,7 +7,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-/** A center user's request to delete a patient, study or report; decided by the center admin. */
+/** A center user's request to delete a patient, study or report; decided by the branch manager of its branch, or the center admin. */
 @Entity
 @Table(name = "deletion_requests")
 @Data
@@ -47,6 +47,16 @@ public class DeletionRequest {
 
     @Column(name = "requested_by_name")
     private String requestedByName;
+
+    /** Branch of the record; the branch manager of this branch decides. Null = center admin decides. */
+    @Column(name = "branch_id")
+    private Long branchId;
+
+    @Column(name = "branch_name")
+    private String branchName;
+
+    @Column(name = "reviewed_by_name")
+    private String reviewedByName;
 
     @Column(name = "reviewed_by_id")
     private Long reviewedById;

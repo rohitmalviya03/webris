@@ -30,13 +30,15 @@ function errMsg(e: unknown, fallback: string) {
 }
 
 /**
- * Center admin: deletes the record after confirmation.
- * Other center users: sends a deletion request to the center admin.
+ * Center admin / branch manager: deletes the record after confirmation.
+ * Other center users: sends a deletion request to their branch manager (center admin if the branch has none).
  */
 export default function DeleteRecordButton({ targetType, targetId, label, refresh = [], className }: Props) {
   const { user } = useAuthStore()
   const qc = useQueryClient()
-  const isAdmin = user?.role === 'CENTER_ADMIN'
+  // Center admin deletes anything; a branch manager deletes records of their own branch
+  // (the server refuses other branches' records with a clear message).
+  const isAdmin = user?.role === 'CENTER_ADMIN' || user?.role === 'BRANCH_ADMIN'
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [deleteImages, setDeleteImages] = useState(true)
@@ -51,7 +53,7 @@ export default function DeleteRecordButton({ targetType, targetId, label, refres
     onSuccess: () => {
       toast.success(isAdmin
         ? `${what[targetType][0].toUpperCase()}${what[targetType].slice(1)} deleted`
-        : 'Deletion request sent to the center admin')
+        : 'Deletion request sent to your branch manager')
       refresh.forEach(k => qc.invalidateQueries({ queryKey: [k] }))
       qc.invalidateQueries({ queryKey: ['deletion-requests'] })
       close()
@@ -77,7 +79,7 @@ export default function DeleteRecordButton({ targetType, targetId, label, refres
             </div>
           ) : (
             <p className="text-sm text-gray-600">
-              Your center admin will review this request. Nothing is deleted until they approve it.
+              Your branch manager will review this request (the center admin, if your branch has no manager). Nothing is deleted until they approve it.
             </p>
           )}
 

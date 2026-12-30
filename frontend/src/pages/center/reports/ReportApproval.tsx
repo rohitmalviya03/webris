@@ -15,7 +15,7 @@ type Tab = 'pending' | 'approved'
 
 export default function ReportApproval() {
   const qc = useQueryClient()
-  const [tab, setTab] = useState<Tab>('pending')
+  const [tab, setTab] = useState<Tab>('approved')
   const [viewReport, setViewReport] = useState<Report | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [rejectingId, setRejectingId] = useState<number | null>(null)
@@ -24,6 +24,7 @@ export default function ReportApproval() {
   const { data: pendingReports = [], isLoading: loadingPending } = useQuery<Report[]>({
     queryKey: ['pending-approvals', branchId],
     queryFn: () => api.get('/reports/pending-approvals', { params: { branchId } }).then(r => r.data),
+    enabled: false, // report approval step removed — submitted reports are final
   })
 
   const { data: approvedReports = [], isLoading: loadingApproved } = useQuery<Report[]>({
@@ -66,37 +67,10 @@ export default function ReportApproval() {
         <h1 className="page-title">Reports</h1>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-gray-100 p-1 rounded-lg w-fit">
-        <button
-          onClick={() => setTab('pending')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-            tab === 'pending' ? 'bg-white shadow text-primary-700' : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          Pending Approval
-          {pendingReports.length > 0 && (
-            <span className="bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-              {pendingReports.length}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setTab('approved')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-            tab === 'approved' ? 'bg-white shadow text-primary-700' : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          <FileCheck className="w-4 h-4" />
-          Approved &amp; Print
-          {approvedReports.length > 0 && (
-            <span className="bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-              {approvedReports.length}
-            </span>
-          )}
-        </button>
-      </div>
+      <p className="text-sm text-gray-500 -mt-4 mb-6 flex items-center gap-1.5">
+        <FileCheck className="w-4 h-4 text-green-600" />
+        Reports submitted by radiologists are final and ready to print.
+      </p>
 
       {/* Content */}
       {isLoading ? (

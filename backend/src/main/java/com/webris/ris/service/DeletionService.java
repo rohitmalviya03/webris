@@ -24,7 +24,10 @@ import java.util.*;
 
 /**
  * Permanent deletion of patients, studies and reports.
- * Only a CENTER_ADMIN deletes; other center users raise a request that the admin approves or rejects.
+ * The center admin can delete anything in the center; a branch manager can delete records of their own branch.
+ * Other users raise a request. A request for a branch record goes to that branch's manager; the center admin
+ * decides only requests with no branch manager (center-level records, or branches without an active manager).
+ * Every decision needs a reason.
  * Every deletion writes an audit log entry holding a copy of the deleted data.
  */
 @Service
@@ -38,6 +41,7 @@ public class DeletionService {
     private final BillingRepository billingRepository;
     private final UserRepository userRepository;
     private final DeletionRequestRepository requestRepository;
+    private final BranchRepository branchRepository;
     private final OrthancService orthancService;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
@@ -49,7 +53,11 @@ public class DeletionService {
 
     @Transactional
     public DeletionResult delete(DeletionTarget type, Long id, String reason, boolean deleteImages, UserPrincipal admin) {
-        requireAdmin(admin);
+        requireCanDelete(type, id, admin);
+        return doDelete(type, id, reason, deleteImages, admin);
+    }
+
+    private DeletionResult doDelete(DeletionTarget type, Long id, String reason, boolean deleteImages, UserPrincipal admin) {
         Counter c = new Counter();
         String label = switch (type) {
             case PATIENT -> deletePatient(loadPatient(id, admin.getCenterId()), reason, deleteImages, admin, c);
@@ -57,7 +65,7 @@ public class DeletionService {
             case REPORT -> deleteReport(loadReport(id, admin.getCenterId()), reason, admin, c);
         };
         // Close any open requests for the same record
-        closeOpenRequests(type, id, admin, "Deleted by center admin");
+        closeOpenRequests(type, id, admin, "Deleted by " + roleLabel(admin));
         scheduleImageDeletion(c.orthancIds);
         return new DeletionResult(label, c.studies, c.reports, c.bills, c.orthancIds.size());
     }
@@ -171,8 +179,17 @@ public class DeletionService {
             throw new IllegalArgumentException("A deletion request for this record is already pending.");
         }
         User user = userRepository.findById(caller.getId()).orElse(null);
+        Long branchId = recordBranch(req.getTargetType(), req.getTargetId(), caller.getCenterId());
+        if (branchId == null && req.getTargetType() == DeletionTarget.PATIENT
+                && patientStudyBranches(req.getTargetId(), caller.getCenterId()).isEmpty()) {
+            branchId = caller.getBranchId(); // patient with no studies: requester's branch
+        }
+        String branchName = branchId == null ? null
+                : branchRepository.findById(branchId).map(Branch::getName).orElse(null);
         DeletionRequest saved = requestRepository.save(DeletionRequest.builder()
                 .centerId(caller.getCenterId())
+                .branchId(branchId)
+                .branchName(branchName)
                 .targetType(req.getTargetType())
                 .targetId(req.getTargetId())
                 .targetLabel(label)
@@ -180,52 +197,52 @@ public class DeletionService {
                 .requestedById(caller.getId())
                 .requestedByName(user != null ? user.getFullName() : null)
                 .build());
-        return toResponse(saved);
+        return toResponse(saved, managedBranches(caller.getCenterId()));
+    }
+
+    /** Requests this reviewer decides: a branch manager sees their branch, the center admin the rest. */
+    @Transactional(readOnly = true)
+    public List<DeletionRequestResponse> listForReviewer(UserPrincipal reviewer, DeletionRequestStatus status) {
+        requireReviewer(reviewer);
+        Set<Long> managed = managedBranches(reviewer.getCenterId());
+        return reviewable(reviewer, managed).stream()
+                .filter(r -> status == null || r.getStatus() == status)
+                .map(r -> toResponse(r, managed)).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<DeletionRequestResponse> listForCenter(Long centerId, DeletionRequestStatus status) {
-        List<DeletionRequest> list = status == null
-                ? requestRepository.findByCenterIdOrderByCreatedAtDesc(centerId)
-                : requestRepository.findByCenterIdAndStatusOrderByCreatedAtDesc(centerId, status);
-        return list.stream().map(this::toResponse).toList();
+    public List<DeletionRequestResponse> listMine(UserPrincipal caller) {
+        Set<Long> managed = caller.getCenterId() == null ? Set.of() : managedBranches(caller.getCenterId());
+        return requestRepository.findByRequestedByIdOrderByCreatedAtDesc(caller.getId()).stream()
+                .limit(50).map(r -> toResponse(r, managed)).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<DeletionRequestResponse> listMine(Long userId) {
-        return requestRepository.findByRequestedByIdOrderByCreatedAtDesc(userId).stream()
-                .limit(50).map(this::toResponse).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public long pendingCount(Long centerId) {
-        return requestRepository.countByCenterIdAndStatus(centerId, DeletionRequestStatus.PENDING);
+    public long pendingCount(UserPrincipal reviewer) {
+        requireReviewer(reviewer);
+        return reviewable(reviewer, managedBranches(reviewer.getCenterId())).stream()
+                .filter(r -> r.getStatus() == DeletionRequestStatus.PENDING).count();
     }
 
     @Transactional
     public DeletionResult approve(Long requestId, String note, boolean deleteImages, UserPrincipal admin) {
-        requireAdmin(admin);
-        DeletionRequest r = pending(requestId, admin.getCenterId());
+        String why = requireNote(note);
+        DeletionRequest r = pendingForReviewer(requestId, admin);
         String reason = r.getReason() + " (requested by " + Optional.ofNullable(r.getRequestedByName()).orElse("user")
-                + (note != null && !note.isBlank() ? "; admin note: " + note.trim() : "") + ")";
-        DeletionResult result = delete(r.getTargetType(), r.getTargetId(), reason, deleteImages, admin);
+                + "; " + roleLabel(admin) + " note: " + why + ")";
+        markReviewed(r, admin, why);
         r.setStatus(DeletionRequestStatus.APPROVED);
-        r.setReviewedById(admin.getId());
-        r.setReviewedAt(LocalDateTime.now());
-        r.setReviewNote(note);
         requestRepository.save(r);
-        return result;
+        return doDelete(r.getTargetType(), r.getTargetId(), reason, deleteImages, admin);
     }
 
     @Transactional
     public DeletionRequestResponse reject(Long requestId, String note, UserPrincipal admin) {
-        requireAdmin(admin);
-        DeletionRequest r = pending(requestId, admin.getCenterId());
+        String why = requireNote(note);
+        DeletionRequest r = pendingForReviewer(requestId, admin);
         r.setStatus(DeletionRequestStatus.REJECTED);
-        r.setReviewedById(admin.getId());
-        r.setReviewedAt(LocalDateTime.now());
-        r.setReviewNote(note);
-        return toResponse(requestRepository.save(r));
+        markReviewed(r, admin, why);
+        return toResponse(requestRepository.save(r), managedBranches(admin.getCenterId()));
     }
 
     @Transactional
@@ -265,20 +282,124 @@ public class DeletionService {
         }
     }
 
-    private void requireAdmin(UserPrincipal u) {
-        if (u == null || !Role.CENTER_ADMIN.name().equals(u.getRole()) || u.getCenterId() == null) {
-            throw new AccessDeniedException("Only the center admin can delete records");
+    private static boolean isCenterAdmin(UserPrincipal u) {
+        return u != null && Role.CENTER_ADMIN.name().equals(u.getRole()) && u.getCenterId() != null;
+    }
+
+    private static boolean isBranchManager(UserPrincipal u) {
+        return u != null && Role.BRANCH_ADMIN.name().equals(u.getRole())
+                && u.getCenterId() != null && u.getBranchId() != null;
+    }
+
+    private static String roleLabel(UserPrincipal u) {
+        return isBranchManager(u) ? "branch manager" : "center admin";
+    }
+
+    private void requireReviewer(UserPrincipal u) {
+        if (!isCenterAdmin(u) && !isBranchManager(u)) {
+            throw new AccessDeniedException("Only the center admin or a branch manager can review deletions");
         }
     }
 
-    private DeletionRequest pending(Long id, Long centerId) {
+    /** Center admin: any record of the center. Branch manager: only records of their own branch. */
+    private void requireCanDelete(DeletionTarget type, Long id, UserPrincipal u) {
+        if (isCenterAdmin(u)) return;
+        if (isBranchManager(u)) {
+            Long branch = recordBranch(type, id, u.getCenterId());
+            boolean studyLessPatient = type == DeletionTarget.PATIENT
+                    && patientStudyBranches(id, u.getCenterId()).isEmpty();
+            if (studyLessPatient || u.getBranchId().equals(branch)) return;
+            throw new AccessDeniedException("This record belongs to another branch. Ask the center admin.");
+        }
+        throw new AccessDeniedException("Only the center admin or the branch manager can delete records");
+    }
+
+    private static String requireNote(String note) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("Please give a reason for your decision.");
+        }
+        return note.trim();
+    }
+
+    private void markReviewed(DeletionRequest r, UserPrincipal reviewer, String note) {
+        User u = userRepository.findById(reviewer.getId()).orElse(null);
+        r.setReviewedById(reviewer.getId());
+        r.setReviewedByName((u != null ? u.getFullName() : "User") + " (" + roleLabel(reviewer) + ")");
+        r.setReviewedAt(LocalDateTime.now());
+        r.setReviewNote(note);
+    }
+
+    /** Branches of this center that have an active branch manager. */
+    private Set<Long> managedBranches(Long centerId) {
+        Set<Long> ids = new HashSet<>();
+        for (User u : userRepository.findByCenterId(centerId)) {
+            if (u.getRole() == Role.BRANCH_ADMIN && Boolean.TRUE.equals(u.getIsActive()) && u.getBranchId() != null) {
+                ids.add(u.getBranchId());
+            }
+        }
+        return ids;
+    }
+
+    private static boolean decidedByBranch(DeletionRequest r, Set<Long> managed) {
+        return r.getBranchId() != null && managed.contains(r.getBranchId());
+    }
+
+    private List<DeletionRequest> reviewable(UserPrincipal reviewer, Set<Long> managed) {
+        if (isBranchManager(reviewer)) {
+            return requestRepository.findByCenterIdAndBranchIdOrderByCreatedAtDesc(
+                    reviewer.getCenterId(), reviewer.getBranchId());
+        }
+        return requestRepository.findByCenterIdOrderByCreatedAtDesc(reviewer.getCenterId()).stream()
+                .filter(r -> !decidedByBranch(r, managed)).toList();
+    }
+
+    private DeletionRequest pendingForReviewer(Long id, UserPrincipal reviewer) {
+        requireReviewer(reviewer);
         DeletionRequest r = requestRepository.findById(id)
-                .filter(x -> x.getCenterId().equals(centerId))
+                .filter(x -> x.getCenterId().equals(reviewer.getCenterId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Deletion request", "id", id));
+        boolean branchDecides = decidedByBranch(r, managedBranches(reviewer.getCenterId()));
+        boolean allowed = isBranchManager(reviewer)
+                ? reviewer.getBranchId().equals(r.getBranchId())
+                : !branchDecides;
+        if (!allowed) {
+            throw new AccessDeniedException(branchDecides
+                    ? "This request is decided by the branch manager of " + Optional.ofNullable(r.getBranchName()).orElse("that branch") + "."
+                    : "This request is not for your branch.");
+        }
         if (r.getStatus() != DeletionRequestStatus.PENDING) {
             throw new IllegalArgumentException("This request has already been " + r.getStatus().name().toLowerCase() + ".");
         }
         return r;
+    }
+
+    /** Branch a record belongs to (studies with no branch belong to the main branch). Null = center level. */
+    private Long recordBranch(DeletionTarget type, Long id, Long centerId) {
+        return switch (type) {
+            case STUDY -> studyBranch(loadStudy(id, centerId));
+            case REPORT -> studyBranch(loadReport(id, centerId).getStudy());
+            case PATIENT -> {
+                Set<Long> b = patientStudyBranches(id, centerId);
+                yield b.size() == 1 ? b.iterator().next() : null;
+            }
+        };
+    }
+
+    private Set<Long> patientStudyBranches(Long patientId, Long centerId) {
+        loadPatient(patientId, centerId);
+        Set<Long> ids = new HashSet<>();
+        for (Study s : studyRepository.findByPatientId(patientId)) {
+            Long b = studyBranch(s);
+            if (b != null) ids.add(b);
+        }
+        return ids;
+    }
+
+    private Long studyBranch(Study s) {
+        if (s.getBranch() != null) return s.getBranch().getId();
+        Long centerId = s.getCenter() != null ? s.getCenter().getId() : null;
+        return centerId == null ? null
+                : branchRepository.findFirstByCenterIdAndIsMainTrue(centerId).map(Branch::getId).orElse(null);
     }
 
     private void closeOpenRequests(DeletionTarget type, Long id, UserPrincipal admin, String note) {
@@ -353,7 +474,7 @@ public class DeletionService {
         auditService.log(admin.getId(), action, type, id, json);
     }
 
-    private DeletionRequestResponse toResponse(DeletionRequest r) {
+    private DeletionRequestResponse toResponse(DeletionRequest r, Set<Long> managed) {
         return DeletionRequestResponse.builder()
                 .id(r.getId())
                 .targetType(r.getTargetType())
@@ -363,6 +484,9 @@ public class DeletionService {
                 .status(r.getStatus())
                 .requestedByName(r.getRequestedByName())
                 .reviewNote(r.getReviewNote())
+                .reviewedByName(r.getReviewedByName())
+                .branchName(r.getBranchName())
+                .decidedBy(decidedByBranch(r, managed) ? "BRANCH_MANAGER" : "CENTER_ADMIN")
                 .createdAt(r.getCreatedAt())
                 .reviewedAt(r.getReviewedAt())
                 .build();

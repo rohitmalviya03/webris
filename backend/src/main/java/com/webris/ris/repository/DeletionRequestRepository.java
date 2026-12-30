@@ -19,5 +19,7 @@ public interface DeletionRequestRepository extends JpaRepository<DeletionRequest
 
     List<DeletionRequest> findByTargetTypeAndTargetIdAndStatus(DeletionTarget type, Long targetId, DeletionRequestStatus status);
 
+    List<DeletionRequest> findByCenterIdAndBranchIdOrderByCreatedAtDesc(Long centerId, Long branchId);
+
     long countByCenterIdAndStatus(Long centerId, DeletionRequestStatus status);
 }

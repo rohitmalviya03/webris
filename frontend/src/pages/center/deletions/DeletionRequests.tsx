@@ -6,6 +6,7 @@ import api from '../../../services/api'
 import Modal from '../../../components/common/Modal'
 import type { DeletionRequestItem, DeletionRequestStatus, DeletionTarget } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
+import { useAuthStore } from '../../../store/authStore'
 
 const typeLabel: Record<DeletionTarget, string> = { PATIENT: 'Patient', STUDY: 'Study', REPORT: 'Report' }
 
@@ -22,6 +23,7 @@ function errMsg(e: unknown, fallback: string) {
 
 export default function DeletionRequests() {
   const qc = useQueryClient()
+  const isBranchManager = useAuthStore(s => s.user?.role === 'BRANCH_ADMIN')
   const [filter, setFilter] = useState<DeletionRequestStatus | ''>('PENDING')
   const [reviewing, setReviewing] = useState<{ req: DeletionRequestItem; action: 'approve' | 'reject' } | null>(null)
   const [note, setNote] = useState('')
@@ -36,7 +38,7 @@ export default function DeletionRequests() {
 
   const reviewMut = useMutation({
     mutationFn: () => api.post(`/deletion-requests/${reviewing!.req.id}/${reviewing!.action}`,
-      { note: note || null, deleteImages }),
+      { note: note.trim(), deleteImages }),
     onSuccess: () => {
       toast.success(reviewing!.action === 'approve' ? 'Approved and deleted' : 'Request rejected')
       ;['deletion-requests', 'patients', 'studies', 'pending-approvals', 'approved-reports', 'billing-list', 'dashboard']
@@ -53,7 +55,11 @@ export default function DeletionRequests() {
           <Trash2 className="w-6 h-6 text-red-600" />
           <div>
             <h1 className="page-title">Deletion Requests</h1>
-            <p className="text-sm text-gray-500">Requests from your team to delete patients, studies or reports</p>
+            <p className="text-sm text-gray-500">
+              {isBranchManager
+                ? 'Requests from your branch team to delete patients, studies or reports'
+                : 'Requests for center-level records and branches that have no branch manager. Branch requests are decided by that branch\'s manager.'}
+            </p>
           </div>
         </div>
         <select value={filter} onChange={e => setFilter(e.target.value as DeletionRequestStatus | '')} className="input w-40">
@@ -70,21 +76,26 @@ export default function DeletionRequests() {
           <table className="table">
             <thead>
               <tr>
-                {['Type', 'Record', 'Reason', 'Requested by', 'Status', 'Actions'].map(h => <th key={h} className="th">{h}</th>)}
+                {['Type', 'Record', 'Branch', 'Reason', 'Requested by', 'Status', 'Actions'].map(h => <th key={h} className="th">{h}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {isLoading ? (
-                <tr><td colSpan={6} className="td text-center py-10 text-gray-400">Loading…</td></tr>
+                <tr><td colSpan={7} className="td text-center py-10 text-gray-400">Loading…</td></tr>
               ) : data.length === 0 ? (
-                <tr><td colSpan={6} className="td text-center py-10 text-gray-400">No requests</td></tr>
+                <tr><td colSpan={7} className="td text-center py-10 text-gray-400">No requests</td></tr>
               ) : data.map(r => (
                 <tr key={r.id} className="hover:bg-gray-50">
                   <td className="td font-medium">{typeLabel[r.targetType]}</td>
                   <td className="td text-gray-700">{r.targetLabel ?? `#${r.targetId}`}</td>
+                  <td className="td text-gray-500 text-xs">{r.branchName ?? 'Center level'}</td>
                   <td className="td text-gray-600 max-w-xs">
                     {r.reason}
-                    {r.reviewNote && <div className="text-xs text-gray-400 mt-1">Admin: {r.reviewNote}</div>}
+                    {r.reviewNote && (
+                      <div className="text-xs text-gray-400 mt-1">
+                        {r.reviewedByName ?? 'Reviewer'}: {r.reviewNote}
+                      </div>
+                    )}
                   </td>
                   <td className="td text-gray-500 text-xs">
                     {r.requestedByName ?? '—'}
@@ -134,12 +145,15 @@ export default function DeletionRequests() {
               </label>
             )}
             <div>
-              <label className="label">Note (optional)</label>
-              <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} maxLength={1000} className="input resize-none" />
+              <label className="label">
+                {reviewing.action === 'approve' ? 'Reason for approving' : 'Reason for rejecting'} <span className="text-red-500">*</span>
+              </label>
+              <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} maxLength={1000}
+                className="input resize-none" placeholder="The requester will see this" />
             </div>
             <div className="flex justify-end gap-2">
               <button onClick={close} className="btn-secondary">Cancel</button>
-              <button onClick={() => reviewMut.mutate()} disabled={reviewMut.isPending}
+              <button onClick={() => reviewMut.mutate()} disabled={reviewMut.isPending || !note.trim()}
                 className={`${reviewing.action === 'approve' ? 'btn-danger' : 'btn-secondary'} gap-1.5`}>
                 {reviewMut.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
                 {reviewing.action === 'approve' ? 'Delete permanently' : 'Reject'}

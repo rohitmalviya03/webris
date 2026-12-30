@@ -187,7 +187,7 @@ export default function App() {
             </CenterRoleGuard>
           } />
           <Route path="deletions" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN']}>
               <DeletionRequests />
             </CenterRoleGuard>
           } />

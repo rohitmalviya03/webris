@@ -22,6 +22,10 @@ public class DeletionRequestResponse {
     private DeletionRequestStatus status;
     private String requestedByName;
     private String reviewNote;
+    private String reviewedByName;
+    private String branchName;
+    /** BRANCH_MANAGER or CENTER_ADMIN: who decides this request right now. */
+    private String decidedBy;
     private LocalDateTime createdAt;
     private LocalDateTime reviewedAt;
 }

@@ -74,65 +74,8 @@ export default function CenterSettings() {
         </div>
       </div>
 
-      {/* Report Approval Card */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex items-start gap-4">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-            approvalOn ? 'bg-blue-50' : 'bg-green-50'
-          }`}>
-            {approvalOn
-              ? <ShieldCheck className="w-5 h-5 text-blue-600" />
-              : <Zap className="w-5 h-5 text-green-600" />
-            }
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <h2 className="text-base font-semibold text-gray-900">Report Verification</h2>
-            <p className="text-sm text-gray-500 mt-1">
-              Control whether radiologist reports need to be reviewed by a
-              <strong> Report Approver</strong> or <strong>Center Admin</strong> before they are
-              marked as final and available for print.
-            </p>
-
-            {/* Status badge */}
-            <div className={`inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-xs font-medium ${
-              approvalOn
-                ? 'bg-blue-50 text-blue-700'
-                : 'bg-green-50 text-green-700'
-            }`}>
-              {approvalOn
-                ? <><ShieldCheck className="w-3.5 h-3.5" /> Manual Approval Required</>
-                : <><Zap className="w-3.5 h-3.5" /> Auto-Approval Enabled</>
-              }
-            </div>
-
-            {/* Workflow description */}
-            <div className="mt-4 grid grid-cols-1 gap-3">
-              <WorkflowOption
-                active={approvalOn}
-                icon={<ShieldCheck className="w-4 h-4 text-blue-600" />}
-                title="Require Approval (Recommended)"
-                description="Radiologist submits → Report Approver / Center Admin reviews → Approved or Rejected → Available for print"
-                onClick={() => !approvalOn && handleToggle(true)}
-                disabled={saving || approvalOn}
-                colorActive="blue"
-              />
-              <WorkflowOption
-                active={!approvalOn}
-                icon={<Zap className="w-4 h-4 text-green-600" />}
-                title="Auto-Approve"
-                description="Radiologist submits → Report instantly marked Approved → Available for print immediately"
-                onClick={() => approvalOn && handleToggle(false)}
-                disabled={saving || !approvalOn}
-                colorActive="green"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Reporting mode card */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 mt-6">
+      <div className="bg-white rounded-xl border border-gray-200 p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-blue-50">
             {workstationOn ? <Monitor className="w-5 h-5 text-blue-600" /> : <FileText className="w-5 h-5 text-green-600" />}
@@ -172,9 +115,8 @@ export default function CenterSettings() {
       <div className="mt-4 flex gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
         <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
         <span>
-          The report verification setting applies to new report submissions only. Reports already
-          in <strong>Submitted</strong> or <strong>Approved</strong> status are not affected. The reporting
-          mode changes when your plan request is approved, and applies as soon as a radiologist opens a case.
+          Reports submitted by a radiologist are final and ready to print — there is no separate approval step.
+          The reporting mode changes when your plan request is approved, and applies as soon as a radiologist opens a case.
         </span>
       </div>
     </div>

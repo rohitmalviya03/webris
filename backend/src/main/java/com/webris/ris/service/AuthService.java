@@ -103,9 +103,7 @@ public class AuthService {
         User user = userRepository.findById(principal.getId()).orElseThrow();
         String centerName = user.getCenter() != null ? user.getCenter().getName() : null;
 
-        Boolean requireReportApproval = user.getCenter() != null
-                ? user.getCenter().getRequireReportApproval()
-                : null;
+        Boolean requireReportApproval = false; // report approval step removed
 
         return AuthResponse.builder()
                 .token(jwt)

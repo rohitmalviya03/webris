@@ -31,7 +31,7 @@ export default function Workstation() {
   const { studyId } = useParams<{ studyId: string }>()
   const qc = useQueryClient()
   const { user } = useAuthStore()
-  const requiresApproval = user?.requireReportApproval !== false
+  const requiresApproval = false // report approval step removed
 
   const [clinicalHistory,  setClinicalHistory]  = useState('')
   const [findings,         setFindings]         = useState('')
@@ -115,7 +115,7 @@ export default function Workstation() {
         submit
           ? requiresApproval
             ? 'Report submitted — awaiting approval'
-            : 'Report auto-approved and ready for print'
+            : 'Report submitted — final and ready for print'
           : 'Draft saved'
       )
     },
@@ -390,13 +390,11 @@ export default function Workstation() {
               <div className="px-5 py-4 border-t bg-green-50 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-green-700">
                   <CheckCircle className="w-4 h-4" />
-                  <span className="text-sm font-medium">Approved by {report.approvedByName}</span>
+                  <span className="text-sm font-medium">Report final — ready for print</span>
                 </div>
                 <button
                   onClick={() => {
-                    if (confirm(requiresApproval
-                      ? 'Reopen this approved report for editing? It will need to be re-submitted for approval.'
-                      : 'Reopen this approved report for editing? It will be auto-approved again on re-submission.')) {
+                    if (confirm('Reopen this report for editing? Submit it again when you are done.')) {
                       modifyMutation.mutate()
                     }
                   }}

@@ -37,9 +37,8 @@ type CreatableRole = 'RECEPTIONIST' | 'TECHNICIAN' | 'REPORT_APPROVER' | 'RADIOL
 const ROLES: { value: CreatableRole; label: string; icon: React.ElementType; color: string; desc: string }[] = [
   { value: 'RECEPTIONIST',   label: 'Receptionist',    icon: UserCheck,   color: 'bg-cyan-50 text-cyan-700 border-cyan-200',   desc: 'Register patients, manage billing' },
   { value: 'TECHNICIAN',     label: 'Technician',      icon: UserCheck,   color: 'bg-indigo-50 text-indigo-700 border-indigo-200', desc: 'Scan operations, update study status' },
-  { value: 'REPORT_APPROVER',label: 'Report Approver', icon: ShieldCheck, color: 'bg-amber-50 text-amber-700 border-amber-200', desc: 'Review and approve radiology reports' },
   { value: 'RADIOLOGIST',    label: 'Radiologist / Doctor', icon: Stethoscope, color: 'bg-green-50 text-green-700 border-green-200', desc: 'Write and submit radiology reports' },
-  { value: 'BRANCH_ADMIN',   label: 'Branch Manager',  icon: Building2,   color: 'bg-purple-50 text-purple-700 border-purple-200', desc: 'Runs one branch: patients, studies, bills, staff' },
+  { value: 'BRANCH_ADMIN',   label: 'Branch Manager',  icon: Building2,   color: 'bg-purple-50 text-purple-700 border-purple-200', desc: 'Runs one branch: patients, studies, bills, staff, deletion requests' },
 ]
 
 /** Roles that work at one branch (the reporting team always works across branches). */

@@ -46,17 +46,11 @@ public class ReportService {
 
         if (request.isSubmit()) {
             report.setSubmittedAt(LocalDateTime.now());
-            boolean requiresApproval = study.getCenter() != null
-                    && Boolean.TRUE.equals(study.getCenter().getRequireReportApproval());
-            if (requiresApproval) {
-                report.setStatus(ReportStatus.SUBMITTED);
-                study.setStatus(StudyStatus.REPORT_COMPLETED);
-            } else {
-                // Center configured for auto-approval — skip manual review step
-                report.setStatus(ReportStatus.APPROVED);
-                report.setApprovedAt(LocalDateTime.now());
-                study.setStatus(StudyStatus.APPROVED);
-            }
+            // No approval step: a submitted report is final and ready to print
+            report.setStatus(ReportStatus.APPROVED);
+            report.setApprovedAt(LocalDateTime.now());
+            report.setRejectionReason(null);
+            study.setStatus(StudyStatus.APPROVED);
         } else {
             report.setStatus(ReportStatus.DRAFT);
             study.setStatus(StudyStatus.REPORT_PENDING);

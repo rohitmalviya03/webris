@@ -18,7 +18,7 @@ const STATUSES: { value: StudyStatus | ''; label: string }[] = [
   { value: 'ASSIGNED',        label: 'Assigned' },
   { value: 'REPORT_PENDING',  label: 'Report Pending' },
   { value: 'REPORT_COMPLETED', label: 'Report Ready' },
-  { value: 'APPROVED',        label: 'Approved' },
+  { value: 'APPROVED',        label: 'Report Ready' },
   { value: 'DELIVERED',       label: 'Delivered' },
 ]
 

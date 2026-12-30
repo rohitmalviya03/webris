@@ -11,7 +11,7 @@ export type PaymentStatus = 'PENDING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'WAIVE
 
 export type ReportStatus = 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'FINAL'
 
-export type CenterPlan = 'TRIAL' | 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE'
+export type CenterPlan = 'TRIAL' | 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE' | 'CUSTOM'
 
 export type SubscriptionStatus = 'ACTIVE' | 'TRIAL' | 'EXPIRED' | 'SUSPENDED'
 
@@ -173,6 +173,11 @@ export interface CenterDetail {
   extraBranches?: number
   extraRadiologists?: number
   storageRetention?: StorageRetention
+  customPlanPrice?: number | null
+  customWorkstationPrice?: number | null
+  customExtraStudyPrice?: number | null
+  customMaxCenters?: number | null
+  customMaxRadiologists?: number | null
 }
 
 export interface GlobalStats {

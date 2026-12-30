@@ -8,7 +8,7 @@ import { RETENTION_LABEL } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 
 const planLabel: Record<CenterPlan, string> = {
-  TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise',
+  TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
 }
 
 const inr = (v: number | null | undefined) => `₹${Number(v ?? 0).toLocaleString('en-IN')}`
@@ -97,7 +97,7 @@ export default function PlanRequests() {
                       {r.currentWorkstation !== r.requestedWorkstation
                         ? <>{wsText(r.currentWorkstation)} → <span className="font-medium">{wsText(r.requestedWorkstation)}</span></>
                         : wsText(r.requestedWorkstation)}
-                      {' · '}{inr(r.requestedMonthlyPrice)}/mo
+                      {r.requestedPlan === 'CUSTOM' ? ' · quote needed' : <>{' · '}{inr(r.requestedMonthlyPrice)}/mo</>}
                     </div>
                     {r.requestedRetention && (
                       <div className="text-xs text-gray-500">
@@ -155,7 +155,14 @@ export default function PlanRequests() {
               {planLabel[reviewing.req.currentPlan]} → {planLabel[reviewing.req.requestedPlan]}
               {' · '}{wsText(reviewing.req.requestedWorkstation)}
             </p>
-            {reviewing.action === 'approve' && (
+            {reviewing.action === 'approve' && reviewing.req.requestedPlan === 'CUSTOM' && (
+              <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                Approving only closes this request. Agree the terms with the center, then open{' '}
+                <a href={`/admin/centers/${reviewing.req.centerId}/edit`} className="font-semibold underline">the center</a>,
+                choose the Custom plan and set its prices and limits.
+              </p>
+            )}
+            {reviewing.action === 'approve' && reviewing.req.requestedPlan !== 'CUSTOM' && (
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Plan period</label>
                 <select value={months} onChange={e => setMonths(Number(e.target.value))}

@@ -23,7 +23,9 @@ public final class PlanCatalog {
             new PlanDefinition(CenterPlan.PROFESSIONAL, "Professional",
                     "Advanced plan, 1000 studies/month", 1000, 30, 5, 5),
             new PlanDefinition(CenterPlan.ENTERPRISE, "Enterprise",
-                    "3000 studies/month, priority support", 3000, 30, 0, 20)
+                    "3000 studies/month, priority support", 3000, 30, 0, 20),
+            new PlanDefinition(CenterPlan.CUSTOM, "Custom",
+                    "Above 3000 studies/month, terms set for your center", 5000, 30, 0, 20)
     );
 
     private PlanCatalog() {}

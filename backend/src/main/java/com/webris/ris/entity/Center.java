@@ -97,6 +97,39 @@ public class Center {
         return storageRetention != null ? storageRetention : com.webris.ris.enums.StorageRetention.MONTH_1;
     }
 
+    // ── Custom plan terms (used only when plan = CUSTOM) ──
+    @Column(name = "custom_plan_price", precision = 12, scale = 2)
+    private java.math.BigDecimal customPlanPrice;
+
+    @Column(name = "custom_workstation_price", precision = 12, scale = 2)
+    private java.math.BigDecimal customWorkstationPrice;
+
+    @Column(name = "custom_extra_study_price", precision = 12, scale = 2)
+    private java.math.BigDecimal customExtraStudyPrice;
+
+    @Column(name = "custom_max_centers")
+    private Integer customMaxCenters;
+
+    /** 0 = unlimited */
+    @Column(name = "custom_max_radiologists")
+    private Integer customMaxRadiologists;
+
+    public boolean onCustomPlan() {
+        return plan == CenterPlan.CUSTOM;
+    }
+
+    /** Centers included in the center's plan (custom terms for CUSTOM). */
+    public int planCenters() {
+        if (onCustomPlan() && customMaxCenters != null) return Math.max(1, customMaxCenters);
+        return com.webris.ris.config.PlanCatalog.of(plan != null ? plan : CenterPlan.STARTER).maxCenters();
+    }
+
+    /** Radiologists included in the center's plan; 0 = unlimited. */
+    public int planRadiologists() {
+        if (onCustomPlan() && customMaxRadiologists != null) return Math.max(0, customMaxRadiologists);
+        return com.webris.ris.config.PlanCatalog.of(plan != null ? plan : CenterPlan.STARTER).maxRadiologists();
+    }
+
     public int extraBranchCount() {
         return extraBranches != null ? Math.max(0, extraBranches) : 0;
     }

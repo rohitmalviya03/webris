@@ -14,6 +14,7 @@ type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED'
 
 const PLAN_STYLE: Record<CenterPlan, string> = {
   TRIAL:        'bg-gray-100 text-gray-700 border-gray-200',
+  CUSTOM:       'bg-amber-50 text-amber-700 border-amber-200',
   STARTER:      'bg-blue-50 text-blue-700 border-blue-200',
   PROFESSIONAL: 'bg-violet-50 text-violet-700 border-violet-200',
   ENTERPRISE:   'bg-amber-50 text-amber-700 border-amber-200',

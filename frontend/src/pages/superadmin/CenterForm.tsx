@@ -16,6 +16,7 @@ const PLANS: { value: CenterPlan; label: string; desc: string }[] = [
   { value: 'STARTER',      label: 'Starter',      desc: 'Basic plan, 300 studies/month' },
   { value: 'PROFESSIONAL', label: 'Professional', desc: 'Advanced plan, 1000 studies/month' },
   { value: 'ENTERPRISE',   label: 'Enterprise',   desc: '3000 studies/month, priority support' },
+  { value: 'CUSTOM',       label: 'Custom',       desc: 'Above 3000 studies/month, your terms' },
 ]
 
 const SUB_STATUSES: SubscriptionStatus[] = ['ACTIVE', 'EXPIRED', 'SUSPENDED']
@@ -33,15 +34,16 @@ function addDaysIso(iso: string, days: number): string {
 }
 
 const PLAN_CENTERS: Record<CenterPlan, number> = {
-  TRIAL: 1, STARTER: 1, PROFESSIONAL: 5, ENTERPRISE: 20,
+  TRIAL: 1, STARTER: 1, PROFESSIONAL: 5, ENTERPRISE: 20, CUSTOM: 20,
 }
 
 const PLAN_RADIOLOGISTS: Record<CenterPlan, string> = {
   TRIAL: '1 radiologist', STARTER: '2 radiologists', PROFESSIONAL: '5 radiologists', ENTERPRISE: 'Unlimited radiologists',
+  CUSTOM: 'radiologists as agreed',
 }
 
 const PLAN_MAX: Record<CenterPlan, number> = {
-  TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 3000,
+  TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 3000, CUSTOM: 5000,
 }
 
 interface CreatedCenterResponse {
@@ -158,6 +160,11 @@ export default function CenterForm() {
     extraBranches: 0,
     extraRadiologists: 0,
     storageRetention: 'MONTH_1' as StorageRetention,
+    customPlanPrice: 0,
+    customWorkstationPrice: 0,
+    customExtraStudyPrice: 0,
+    customMaxCenters: 20,
+    customMaxRadiologists: 0,
   })
 
   const [adminForm, setAdminForm] = useState({
@@ -171,12 +178,15 @@ export default function CenterForm() {
     queryKey: ['admin-pricing'],
     queryFn: () => api.get('/admin/pricing').then(r => r.data),
   })
-  const planPrice = Number(prices?.[form.plan] ?? 0)
-  const addonPrice = Number(prices?.[`WORKSTATION_${form.plan}`] ?? 0)
+  const isCustom = form.plan === 'CUSTOM'
+  const planPrice = isCustom ? form.customPlanPrice : Number(prices?.[form.plan] ?? 0)
+  const addonPrice = isCustom ? form.customWorkstationPrice : Number(prices?.[`WORKSTATION_${form.plan}`] ?? 0)
+  const includedCenters = isCustom ? form.customMaxCenters : PLAN_CENTERS[form.plan]
+  const unlimitedRads = isCustom ? form.customMaxRadiologists === 0 : form.plan === 'ENTERPRISE'
   const centerPrice = Number(prices?.ADDON_EXTRA_CENTER ?? 0)
   const radPrice = Number(prices?.ADDON_EXTRA_RADIOLOGIST ?? 0)
   const monthlyTotal = planPrice + (form.workstationEnabled ? addonPrice : 0)
-    + centerPrice * form.extraBranches + (form.plan === 'ENTERPRISE' ? 0 : radPrice * form.extraRadiologists)
+    + centerPrice * form.extraBranches + (unlimitedRads ? 0 : radPrice * form.extraRadiologists)
 
   const { data: center } = useQuery<CenterDetail>({
     queryKey: ['admin-center', id],
@@ -206,6 +216,11 @@ export default function CenterForm() {
         extraBranches: center.extraBranches ?? 0,
         extraRadiologists: center.extraRadiologists ?? 0,
         storageRetention: (center.storageRetention ?? 'MONTH_1') as StorageRetention,
+        customPlanPrice: Number(center.customPlanPrice ?? 0),
+        customWorkstationPrice: Number(center.customWorkstationPrice ?? 0),
+        customExtraStudyPrice: Number(center.customExtraStudyPrice ?? 0),
+        customMaxCenters: center.customMaxCenters ?? 20,
+        customMaxRadiologists: center.customMaxRadiologists ?? 0,
       })
       if (center.logoUrl) setLogoPreview(center.logoUrl)
     }
@@ -381,7 +396,7 @@ export default function CenterForm() {
                 This center is on the old Trial plan, which is no longer offered. Choose a plan below to move it.
               </p>
             )}
-            <div className="grid grid-cols-3 gap-3 mb-5">
+            <div className="grid grid-cols-4 gap-3 mb-5">
               {PLANS.map(p => (
                 <button key={p.value} type="button" onClick={() => handlePlanChange(p.value)}
                   className={`p-3 rounded-xl border-2 text-left transition-all ${
@@ -392,10 +407,12 @@ export default function CenterForm() {
                     {form.plan === p.value && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-violet-600" />}
                   </div>
                   <div className="text-xs text-gray-500">{p.desc}</div>
-                  <div className="text-xs text-gray-500">
-                    {PLAN_CENTERS[p.value]} center{PLAN_CENTERS[p.value] === 1 ? '' : 's'} · {PLAN_RADIOLOGISTS[p.value]}
-                  </div>
-                  {prices && (
+                  {p.value !== 'CUSTOM' && (
+                    <div className="text-xs text-gray-500">
+                      {PLAN_CENTERS[p.value]} center{PLAN_CENTERS[p.value] === 1 ? '' : 's'} · {PLAN_RADIOLOGISTS[p.value]}
+                    </div>
+                  )}
+                  {prices && p.value !== 'CUSTOM' && (
                     <div className="text-xs font-semibold text-gray-700 mt-1">
                       ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
                       <span className="font-normal text-gray-500"> · +₹{Number(prices[`WORKSTATION_${p.value}`] ?? 0).toLocaleString('en-IN')} workstation</span>
@@ -405,6 +422,30 @@ export default function CenterForm() {
                 </button>
               ))}
             </div>
+
+            {/* Custom plan terms */}
+            {isCustom && (
+              <div className="mb-5 p-4 rounded-xl border-2 border-amber-200 bg-amber-50/50">
+                <div className="text-sm font-semibold text-gray-800 mb-3">Custom plan terms</div>
+                <div className="grid grid-cols-3 gap-3">
+                  {([
+                    { k: 'customPlanPrice', label: 'Plan price (₹/month)' },
+                    { k: 'customWorkstationPrice', label: 'Workstation add-on (₹/month)' },
+                    { k: 'customExtraStudyPrice', label: 'Extra study (₹ each, 0 = stop at limit)' },
+                    { k: 'customMaxCenters', label: 'Centers included' },
+                    { k: 'customMaxRadiologists', label: 'Radiologists (0 = unlimited)' },
+                  ] as const).map(({ k, label }) => (
+                    <div key={k}>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+                      <input type="number" min={0} value={form[k]}
+                        onChange={e => setForm(f => ({ ...f, [k]: Math.max(0, Number(e.target.value) || 0) }))}
+                        className={inputCls} />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-500 mt-2">Set the monthly study limit in "Max Studies / Month" below.</p>
+              </div>
+            )}
 
             {/* Reporting mode — workstation is a paid add-on */}
             <div className="mb-5">
@@ -439,7 +480,7 @@ export default function CenterForm() {
                     onChange={e => setForm(f => ({ ...f, extraBranches: Math.max(0, Number(e.target.value) || 0) }))}
                     className={inputCls} />
                   <p className="text-xs text-gray-400 mt-1">
-                    Plan includes {PLAN_CENTERS[form.plan]} center{PLAN_CENTERS[form.plan] === 1 ? '' : 's'}
+                    Plan includes {includedCenters} center{includedCenters === 1 ? '' : 's'}
                   </p>
                 </div>
                 <div>
@@ -447,10 +488,12 @@ export default function CenterForm() {
                     Extra radiologists · ₹{radPrice.toLocaleString('en-IN')}/mo each
                   </label>
                   <input type="number" min={0} value={form.extraRadiologists}
-                    disabled={form.plan === 'ENTERPRISE'}
+                    disabled={unlimitedRads}
                     onChange={e => setForm(f => ({ ...f, extraRadiologists: Math.max(0, Number(e.target.value) || 0) }))}
                     className={inputCls} />
-                  <p className="text-xs text-gray-400 mt-1">Plan includes {PLAN_RADIOLOGISTS[form.plan]}</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Plan includes {isCustom ? (form.customMaxRadiologists === 0 ? 'unlimited radiologists' : `${form.customMaxRadiologists} radiologists`) : PLAN_RADIOLOGISTS[form.plan]}
+                  </p>
                 </div>
               </div>
               <div className="mt-3">

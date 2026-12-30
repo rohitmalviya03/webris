@@ -8,7 +8,7 @@ import { RETENTION_LABEL } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
 
 const planLabel: Record<CenterPlan, string> = {
-  TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise',
+  TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
 }
 
 const inr = (v: number | null | undefined) => `₹${Number(v ?? 0).toLocaleString('en-IN')}`
@@ -217,15 +217,21 @@ export default function MyPlan() {
                   {isSelected && <CheckCircle className="w-4 h-4 text-violet-600" />}
                 </div>
                 <div className="text-sm text-gray-500 mt-1">{p.description}</div>
-                <div className="text-xs text-gray-400 mt-2">
-                  {p.maxStudiesPerMonth >= 99999 ? 'Unlimited studies' : `${p.maxStudiesPerMonth} studies / month`}
-                </div>
-                <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
-                <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
-                <div className="text-xs text-gray-500">Extra study {inr(p.extraStudyPrice)}</div>
-                <div className="text-xs text-gray-500">
-                  {p.maxCenters} center{p.maxCenters === 1 ? '' : 's'} · {p.maxRadiologists === 0 ? 'unlimited' : p.maxRadiologists} radiologist{p.maxRadiologists === 1 ? '' : 's'}
-                </div>
+                {p.plan !== 'CUSTOM' && (
+                  <div className="text-xs text-gray-400 mt-2">{p.maxStudiesPerMonth} studies / month</div>
+                )}
+                {p.plan === 'CUSTOM' ? (
+                  <div className="text-sm font-semibold text-gray-900 mt-1">Custom pricing · talk to us</div>
+                ) : (
+                  <>
+                    <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
+                    <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
+                    <div className="text-xs text-gray-500">Extra study {inr(p.extraStudyPrice)}</div>
+                    <div className="text-xs text-gray-500">
+                      {p.maxCenters} center{p.maxCenters === 1 ? '' : 's'} · {p.maxRadiologists === 0 ? 'unlimited' : p.maxRadiologists} radiologist{p.maxRadiologists === 1 ? '' : 's'}
+                    </div>
+                  </>
+                )}
               </button>
             )
           })}
@@ -233,7 +239,12 @@ export default function MyPlan() {
 
         {selected && (
           <div className="mt-4 bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-            <div>
+            {selected === 'CUSTOM' && (
+              <p className="text-sm text-gray-600">
+                Tell us your expected studies per month, number of centers and radiologists. We will share a custom quote and set up your plan.
+              </p>
+            )}
+            <div className={selected === 'CUSTOM' ? 'hidden' : ''}>
               <div className="text-sm font-medium text-gray-700 mb-2">Reporting mode</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 {[
@@ -293,7 +304,7 @@ export default function MyPlan() {
               <button onClick={() => requestMut.mutate()} disabled={requestMut.isPending}
                 className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                Request {planLabel[selected]} plan
+                {selected === 'CUSTOM' ? 'Request a custom quote' : `Request ${planLabel[selected]} plan`}
               </button>
               <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null); setWantRetention(null) }}
                 className="text-sm text-gray-600 px-3 py-2">Cancel</button>

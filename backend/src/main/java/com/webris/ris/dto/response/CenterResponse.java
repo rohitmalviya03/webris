@@ -33,6 +33,11 @@ public class CenterResponse {
     private Boolean workstationEnabled;
     private Integer extraBranches;
     private Integer extraRadiologists;
+    private java.math.BigDecimal customPlanPrice;
+    private java.math.BigDecimal customWorkstationPrice;
+    private java.math.BigDecimal customExtraStudyPrice;
+    private Integer customMaxCenters;
+    private Integer customMaxRadiologists;
     private com.webris.ris.enums.StorageRetention storageRetention;
 
     private LocalDateTime createdAt;

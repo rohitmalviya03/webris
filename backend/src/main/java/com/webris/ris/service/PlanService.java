@@ -98,7 +98,7 @@ public class PlanService {
         }
         Integer max = center.getMaxStudiesPerMonth();
         if (max != null && max > 0 && studiesThisMonth(center.getId()) >= max
-                && pricingService.extraStudyPrice(center.getPlan()).signum() <= 0) {
+                && pricingService.extraStudyPrice(center).signum() <= 0) {
             // Trial (or a plan without an extra-study price): stop at the limit
             throw new PlanRestrictionException(
                     "Monthly study limit reached (" + max + " studies). " +
@@ -109,7 +109,7 @@ public class PlanService {
 
     /** Radiologists the center may have: plan's radiologists + purchased extra; 0 = unlimited. */
     public static int allowedRadiologists(Center c) {
-        int base = PlanCatalog.of(c.getPlan()).maxRadiologists();
+        int base = c.planRadiologists();
         return base == 0 ? 0 : base + c.extraRadiologistCount();
     }
 
@@ -152,16 +152,15 @@ public class PlanService {
                 .daysLeft(daysLeft)
                 .maxStudiesPerMonth(max)
                 .workstationEnabled(c.usesWorkstation())
-                .workstationAddonPrice(pricingService.addonPrice(c.getPlan()))
-                .currentMonthlyPrice(pricingService.monthly(c.getPlan(), c.usesWorkstation(),
-                        c.extraBranchCount(), c.extraRadiologistCount()))
+                .workstationAddonPrice(pricingService.addonPrice(c))
+                .currentMonthlyPrice(pricingService.monthly(c))
                 .maxRadiologists(allowedRadiologists(c))
-                .planRadiologists(PlanCatalog.of(c.getPlan()).maxRadiologists())
+                .planRadiologists(c.planRadiologists())
                 .extraRadiologists(c.extraRadiologistCount())
                 .radiologistsUsed(userRepository.countByCenterIdAndRoleAndIsActiveTrue(c.getId(), com.webris.ris.enums.Role.RADIOLOGIST))
                 .extraBranches(c.extraBranchCount())
                 .branchesAllowed(BranchService.allowedBranches(c))
-                .planBranches(PlanCatalog.of(c.getPlan()).maxCenters())
+                .planBranches(c.planCenters())
                 .branchesUsed(branchRepository.countByCenterIdAndIsActiveTrue(c.getId()))
                 .extraCenterPrice(pricingService.extraCenterPrice())
                 .extraRadiologistPrice(pricingService.extraRadiologistPrice())
@@ -177,9 +176,9 @@ public class PlanService {
                         .toList())
                 .studiesThisMonth(used)
                 .limitReached(max > 0 && used >= max)
-                .extraStudyPrice(pricingService.extraStudyPrice(c.getPlan()))
+                .extraStudyPrice(pricingService.extraStudyPrice(c))
                 .extraStudiesThisMonth(max > 0 ? Math.max(0, used - max) : 0)
-                .extraChargesThisMonth(pricingService.extraStudyPrice(c.getPlan())
+                .extraChargesThisMonth(pricingService.extraStudyPrice(c)
                         .multiply(java.math.BigDecimal.valueOf(max > 0 ? Math.max(0, used - max) : 0)))
                 .pendingRequest(pending)
                 .history(all.stream().limit(10).map(r -> toResponse(r, c)).toList())
@@ -205,6 +204,9 @@ public class PlanService {
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", centerId));
         if (req.getRequestedPlan() == CenterPlan.TRIAL) {
             throw new IllegalArgumentException("Please choose a paid plan.");
+        }
+        if (req.getRequestedPlan() == CenterPlan.CUSTOM && c.onCustomPlan()) {
+            throw new IllegalArgumentException("Your center is already on a custom plan.");
         }
         boolean wantWorkstation = req.getRequestedWorkstation() != null
                 ? req.getRequestedWorkstation() : c.usesWorkstation();
@@ -273,6 +275,15 @@ public class PlanService {
         PlanUpgradeRequest r = pendingRequest(requestId);
         int months = req != null && req.getMonths() != null ? req.getMonths() : 1;
         Center c = r.getCenter();
+
+        if (r.getRequestedPlan() == CenterPlan.CUSTOM) {
+            // Terms are agreed with the customer and set in the center form; just close the request.
+            r.setStatus(PlanRequestStatus.APPROVED);
+            r.setReviewedById(reviewerId);
+            r.setReviewedAt(LocalDateTime.now());
+            r.setAdminNote(req != null ? req.getAdminNote() : null);
+            return toResponse(r, c);
+        }
 
         LocalDateTime now = LocalDateTime.now();
         c.setPlan(r.getRequestedPlan());
@@ -354,7 +365,7 @@ public class PlanService {
                 .currentRetention(r.getCurrentRetention())
                 .requestedRetention(r.getRequestedRetention())
                 .requestedStoragePricePerStudy(pricingService.storagePricePerStudy(r.getRequestedRetention()))
-                .requestedMonthlyPrice(pricingService.monthly(r.getRequestedPlan(),
+                .requestedMonthlyPrice(r.getRequestedPlan() == CenterPlan.CUSTOM ? null : pricingService.monthly(r.getRequestedPlan(),
                         r.getRequestedWorkstation() == null || r.getRequestedWorkstation(),
                         r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0,
                         r.getRequestedExtraRadiologists() != null ? r.getRequestedExtraRadiologists() : 0))

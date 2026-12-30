@@ -32,6 +32,13 @@ public class CenterRequest {
     private Integer extraBranches;
     /** Extra radiologist IDs beyond the plan */
     private Integer extraRadiologists;
+    /** Custom plan terms (used when plan = CUSTOM) */
+    private java.math.BigDecimal customPlanPrice;
+    private java.math.BigDecimal customWorkstationPrice;
+    private java.math.BigDecimal customExtraStudyPrice;
+    private Integer customMaxCenters;
+    /** 0 = unlimited */
+    private Integer customMaxRadiologists;
     /** Image storage retention; default 1 month (included) */
     private com.webris.ris.enums.StorageRetention storageRetention;
 

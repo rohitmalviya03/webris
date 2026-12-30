@@ -26,7 +26,7 @@ public class BranchService {
 
     /** Centers included in the plan + purchased extra centers. */
     public static int allowedBranches(Center c) {
-        return com.webris.ris.config.PlanCatalog.of(c.getPlan()).maxCenters() + c.extraBranchCount();
+        return c.planCenters() + c.extraBranchCount();
     }
 
     /** The center's main branch, created on first use. */

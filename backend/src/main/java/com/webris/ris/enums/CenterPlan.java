@@ -5,5 +5,7 @@ public enum CenterPlan {
     TRIAL,
     STARTER,
     PROFESSIONAL,
-    ENTERPRISE
+    ENTERPRISE,
+    /** Terms set per center by the super admin (for volumes above Enterprise). */
+    CUSTOM
 }

@@ -10,6 +10,7 @@ import { fmtDateTime } from '../../utils/date'
 
 const PLAN_COLORS: Record<CenterPlan, string> = {
   TRIAL:        'bg-gray-100 text-gray-700',
+  CUSTOM:       'bg-amber-100 text-amber-700',
   STARTER:      'bg-blue-100 text-blue-700',
   PROFESSIONAL: 'bg-violet-100 text-violet-700',
   ENTERPRISE:   'bg-amber-100 text-amber-700',

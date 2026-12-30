@@ -64,13 +64,16 @@ public class PricingService {
         repository.findAll().forEach(p -> stored.put(p.getCode(), p.getMonthlyPrice()));
         Map<String, BigDecimal> out = new LinkedHashMap<>();
         for (CenterPlan plan : CenterPlan.values()) {
+            if (plan == CenterPlan.CUSTOM) continue; // custom plans are priced per center
             out.put(plan.name(), stored.getOrDefault(plan.name(), DEFAULTS.getOrDefault(plan.name(), BigDecimal.ZERO)));
         }
         for (CenterPlan plan : CenterPlan.values()) {
+            if (plan == CenterPlan.CUSTOM) continue;
             String code = addonCode(plan);
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         for (CenterPlan plan : CenterPlan.values()) {
+            if (plan == CenterPlan.CUSTOM) continue;
             String code = EXTRA_PREFIX + plan.name();
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
@@ -141,5 +144,33 @@ public class PricingService {
     public BigDecimal monthly(CenterPlan plan, boolean workstation) {
         BigDecimal total = planPrice(plan);
         return workstation ? total.add(addonPrice(plan)) : total;
+    }
+
+    // ── Center-aware prices: a CUSTOM center uses its own terms ──
+
+    private static BigDecimal orZero(BigDecimal v) {
+        return v != null ? v : BigDecimal.ZERO;
+    }
+
+    public BigDecimal planPrice(com.webris.ris.entity.Center c) {
+        return c.onCustomPlan() ? orZero(c.getCustomPlanPrice()) : planPrice(c.getPlan());
+    }
+
+    public BigDecimal addonPrice(com.webris.ris.entity.Center c) {
+        return c.onCustomPlan() ? orZero(c.getCustomWorkstationPrice()) : addonPrice(c.getPlan());
+    }
+
+    public BigDecimal extraStudyPrice(com.webris.ris.entity.Center c) {
+        return c.onCustomPlan() ? orZero(c.getCustomExtraStudyPrice()) : extraStudyPrice(c.getPlan());
+    }
+
+    /** Full monthly charge of a center as it is set up now. */
+    public BigDecimal monthly(com.webris.ris.entity.Center c) {
+        BigDecimal total = planPrice(c);
+        if (c.usesWorkstation()) total = total.add(addonPrice(c));
+        int rads = c.planRadiologists() == 0 ? 0 : c.extraRadiologistCount();
+        return total
+                .add(extraCenterPrice().multiply(BigDecimal.valueOf(c.extraBranchCount())))
+                .add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
     }
 }

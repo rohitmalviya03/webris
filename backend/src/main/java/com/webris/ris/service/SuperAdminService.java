@@ -104,6 +104,11 @@ public class SuperAdminService {
                 .extraBranches(req.getExtraBranches() != null ? Math.max(0, req.getExtraBranches()) : 0)
                 .extraRadiologists(req.getExtraRadiologists() != null ? Math.max(0, req.getExtraRadiologists()) : 0)
                 .storageRetention(req.getStorageRetention() != null ? req.getStorageRetention() : com.webris.ris.enums.StorageRetention.MONTH_1)
+                .customPlanPrice(req.getCustomPlanPrice())
+                .customWorkstationPrice(req.getCustomWorkstationPrice())
+                .customExtraStudyPrice(req.getCustomExtraStudyPrice())
+                .customMaxCenters(req.getCustomMaxCenters())
+                .customMaxRadiologists(req.getCustomMaxRadiologists())
                 .build();
         PlanService.applyDefaultDates(center);
         center = centerRepository.save(center);
@@ -175,6 +180,11 @@ public class SuperAdminService {
         if (req.getExtraBranches() != null)       center.setExtraBranches(Math.max(0, req.getExtraBranches()));
         if (req.getExtraRadiologists() != null)   center.setExtraRadiologists(Math.max(0, req.getExtraRadiologists()));
         if (req.getStorageRetention() != null)    center.setStorageRetention(req.getStorageRetention());
+        if (req.getCustomPlanPrice() != null)        center.setCustomPlanPrice(req.getCustomPlanPrice());
+        if (req.getCustomWorkstationPrice() != null) center.setCustomWorkstationPrice(req.getCustomWorkstationPrice());
+        if (req.getCustomExtraStudyPrice() != null)  center.setCustomExtraStudyPrice(req.getCustomExtraStudyPrice());
+        if (req.getCustomMaxCenters() != null)       center.setCustomMaxCenters(req.getCustomMaxCenters());
+        if (req.getCustomMaxRadiologists() != null)  center.setCustomMaxRadiologists(req.getCustomMaxRadiologists());
 
         return toResponse(centerRepository.save(center));
     }
@@ -281,6 +291,11 @@ public class SuperAdminService {
                 .extraBranches(c.extraBranchCount())
                 .extraRadiologists(c.extraRadiologistCount())
                 .storageRetention(c.retention())
+                .customPlanPrice(c.getCustomPlanPrice())
+                .customWorkstationPrice(c.getCustomWorkstationPrice())
+                .customExtraStudyPrice(c.getCustomExtraStudyPrice())
+                .customMaxCenters(c.getCustomMaxCenters())
+                .customMaxRadiologists(c.getCustomMaxRadiologists())
                 .createdAt(c.getCreatedAt())
                 .totalPatients(patientRepository.countByCenterId(c.getId()))
                 .totalStudies(studyRepository.countByCenterId(c.getId()))
@@ -322,6 +337,11 @@ public class SuperAdminService {
                 .extraBranches(c.extraBranchCount())
                 .extraRadiologists(c.extraRadiologistCount())
                 .storageRetention(c.retention())
+                .customPlanPrice(c.getCustomPlanPrice())
+                .customWorkstationPrice(c.getCustomWorkstationPrice())
+                .customExtraStudyPrice(c.getCustomExtraStudyPrice())
+                .customMaxCenters(c.getCustomMaxCenters())
+                .customMaxRadiologists(c.getCustomMaxRadiologists())
                 .createdAt(c.getCreatedAt())
                 .totalPatients(patientCounts.getOrDefault(c.getId(), 0L))
                 .totalStudies(studyCounts.getOrDefault(c.getId(), 0L))
@@ -404,6 +424,6 @@ public class SuperAdminService {
     }
 
     private java.math.BigDecimal extraCharges(Center c, long used) {
-        return pricingService.extraStudyPrice(c.getPlan()).multiply(java.math.BigDecimal.valueOf(extraStudies(c, used)));
+        return pricingService.extraStudyPrice(c).multiply(java.math.BigDecimal.valueOf(extraStudies(c, used)));
     }
 }

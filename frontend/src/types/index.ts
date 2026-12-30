@@ -216,6 +216,7 @@ export interface PlanRequest {
   requestedStoragePricePerStudy: number | null
   requestedMonthlyPrice: number | null
   approvedAmount: number | null
+  oneTimeCharge: number | null
   status: PlanRequestStatus
   note: string | null
   requestedByName: string | null
@@ -250,6 +251,7 @@ export interface PlanInfo {
   workstationEnabled: boolean
   workstationAddonPrice: number
   currentMonthlyPrice: number
+  workstationInstallationPrice: number
   maxRadiologists: number
   planRadiologists: number
   extraRadiologists: number

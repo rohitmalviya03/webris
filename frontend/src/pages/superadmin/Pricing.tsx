@@ -45,7 +45,7 @@ export default function Pricing() {
         <IndianRupee className="w-6 h-6 text-violet-600" />
         <div>
           <h1 className="text-xl font-bold text-gray-900">Pricing</h1>
-          <p className="text-sm text-gray-500">Monthly price of each plan, its workstation add-on, and the charge per extra study</p>
+          <p className="text-sm text-gray-500">Plan prices, extra-study charges and add-ons</p>
         </div>
       </div>
 
@@ -54,19 +54,18 @@ export default function Pricing() {
           <div className="p-8 text-center text-gray-400">Loading…</div>
         ) : (
           <>
-            <div className="grid grid-cols-[1fr_8rem_8rem_7rem_6rem] gap-3 px-5 py-2 text-xs font-medium text-gray-500 uppercase">
-              <span>Plan</span><span>Plan (RIS)</span><span>Workstation add-on</span><span>Extra study</span><span className="text-right">Total / mo</span>
+            <div className="grid grid-cols-[1fr_9rem_8rem_7rem] gap-3 px-5 py-2 text-xs font-medium text-gray-500 uppercase">
+              <span>Plan</span><span>Monthly price</span><span>Extra study</span><span className="text-right">Total / mo</span>
             </div>
             {rows.map(r => {
-              const addon = `WORKSTATION_${r.code}`
-              const total = Number(draft[r.code] || 0) + Number(draft[addon] || 0)
+              const total = Number(draft[r.code] || 0)
               return (
-                <div key={r.code} className="grid grid-cols-[1fr_8rem_8rem_7rem_6rem] gap-3 items-center px-5 py-4">
+                <div key={r.code} className="grid grid-cols-[1fr_9rem_8rem_7rem] gap-3 items-center px-5 py-4">
                   <div>
                     <div className="text-sm font-medium text-gray-900">{r.label}</div>
                     <div className="text-xs text-gray-500">{r.hint}</div>
                   </div>
-                  {[r.code, addon, `EXTRA_${r.code}`].map(code => (
+                  {[r.code, `EXTRA_${r.code}`].map(code => (
                     <div key={code} className="flex items-center gap-1">
                       <span className="text-gray-500 text-sm">₹</span>
                       <input type="number" min="0" step="1" value={draft[code] ?? ''}
@@ -83,8 +82,9 @@ export default function Pricing() {
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
-        <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons (per month, each)</div>
+        <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons</div>
         {[
+          { code: 'WORKSTATION_INSTALLATION', label: 'Workstation installation (one-time)', hint: 'DICOM viewer + PACS setup, charged once. No monthly charge.' },
           { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch)', hint: 'Above the plan: Starter 1, Professional 5, Enterprise 20' },
           { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist', hint: 'Above the plan: Starter 2, Professional 5, Enterprise unlimited' },
         ].map(r => (
@@ -132,7 +132,7 @@ export default function Pricing() {
           Save prices
         </button>
         <p className="text-xs text-gray-500">
-          A center pays its plan price each month, plus that plan's add-on when the workstation is on.
+          A center pays its plan price each month. The workstation is charged once at installation.
           Studies above the plan's monthly limit are charged at the extra-study price; with 0, new studies stop at the limit.
           Approved plan requests record the amount for the approved months.
         </p>

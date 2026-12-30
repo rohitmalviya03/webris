@@ -31,6 +31,8 @@ public class PlanRequestResponse {
     /** Monthly price of the requested plan + add-on */
     private java.math.BigDecimal requestedMonthlyPrice;
     private java.math.BigDecimal approvedAmount;
+    /** One-time workstation installation charge, when the request switches the workstation on */
+    private java.math.BigDecimal oneTimeCharge;
     private PlanRequestStatus status;
     private String note;
     private String requestedByName;

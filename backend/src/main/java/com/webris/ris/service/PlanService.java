@@ -152,7 +152,8 @@ public class PlanService {
                 .daysLeft(daysLeft)
                 .maxStudiesPerMonth(max)
                 .workstationEnabled(c.usesWorkstation())
-                .workstationAddonPrice(pricingService.addonPrice(c))
+                .workstationAddonPrice(java.math.BigDecimal.ZERO)
+                .workstationInstallationPrice(pricingService.installationPrice())
                 .currentMonthlyPrice(pricingService.monthly(c))
                 .maxRadiologists(allowedRadiologists(c))
                 .planRadiologists(c.planRadiologists())
@@ -299,8 +300,12 @@ public class PlanService {
         c.setExtraRadiologists(rads);
         if (r.getRequestedRetention() != null) c.setStorageRetention(r.getRequestedRetention());
         centerRepository.save(c);
-        r.setApprovedAmount(pricingService.monthly(r.getRequestedPlan(), workstation, centers, rads)
-                .multiply(java.math.BigDecimal.valueOf(months)));
+        java.math.BigDecimal amount = pricingService.monthly(r.getRequestedPlan(), workstation, centers, rads)
+                .multiply(java.math.BigDecimal.valueOf(months));
+        if (workstation && Boolean.FALSE.equals(r.getCurrentWorkstation())) {
+            amount = amount.add(pricingService.installationPrice()); // one-time installation
+        }
+        r.setApprovedAmount(amount);
 
         r.setStatus(PlanRequestStatus.APPROVED);
         r.setApprovedMonths(months);
@@ -365,6 +370,8 @@ public class PlanService {
                 .currentRetention(r.getCurrentRetention())
                 .requestedRetention(r.getRequestedRetention())
                 .requestedStoragePricePerStudy(pricingService.storagePricePerStudy(r.getRequestedRetention()))
+                .oneTimeCharge(Boolean.TRUE.equals(r.getRequestedWorkstation()) && Boolean.FALSE.equals(r.getCurrentWorkstation())
+                        ? pricingService.installationPrice() : java.math.BigDecimal.ZERO)
                 .requestedMonthlyPrice(r.getRequestedPlan() == CenterPlan.CUSTOM ? null : pricingService.monthly(r.getRequestedPlan(),
                         r.getRequestedWorkstation() == null || r.getRequestedWorkstation(),
                         r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0,

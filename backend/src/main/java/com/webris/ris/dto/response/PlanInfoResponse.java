@@ -30,6 +30,8 @@ public class PlanInfoResponse {
     private java.math.BigDecimal workstationAddonPrice;
     /** Current plan + add-on, per month */
     private java.math.BigDecimal currentMonthlyPrice;
+    /** One-time charge to set up the workstation */
+    private java.math.BigDecimal workstationInstallationPrice;
     /** Radiologists allowed now (plan + extra); 0 = unlimited */
     private int maxRadiologists;
     private int planRadiologists;

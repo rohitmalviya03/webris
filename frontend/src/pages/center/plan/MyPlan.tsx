@@ -71,12 +71,11 @@ export default function MyPlan() {
   const paidPlans = data.plans.filter(p => p.plan !== 'TRIAL')
   const ws = wantWorkstation ?? data.workstationEnabled
   const selectedOption = data.plans.find(p => p.plan === selected)
-  const selectedAddon = Number(selectedOption?.workstationMonthlyPrice ?? 0)
   const centers = wantCenters ?? data.extraBranches
   const rads = wantRads ?? data.extraRadiologists
   const unlimitedRads = selectedOption?.maxRadiologists === 0
   const selectedPrice = selected
-    ? Number(selectedOption?.monthlyPrice ?? 0) + (ws ? selectedAddon : 0)
+    ? Number(selectedOption?.monthlyPrice ?? 0)
       + Number(data.extraCenterPrice) * centers
       + (unlimitedRads ? 0 : Number(data.extraRadiologistPrice) * rads)
     : 0
@@ -225,7 +224,6 @@ export default function MyPlan() {
                 ) : (
                   <>
                     <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
-                    <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
                     <div className="text-xs text-gray-500">Extra study {inr(p.extraStudyPrice)}</div>
                     <div className="text-xs text-gray-500">
                       {p.maxCenters} center{p.maxCenters === 1 ? '' : 's'} · {p.maxRadiologists === 0 ? 'unlimited' : p.maxRadiologists} radiologist{p.maxRadiologists === 1 ? '' : 's'}
@@ -248,7 +246,9 @@ export default function MyPlan() {
               <div className="text-sm font-medium text-gray-700 mb-2">Reporting mode</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 {[
-                  { on: true, title: 'Workstation add-on', desc: `DICOM viewer + report · + ${inr(selectedAddon)}/month` },
+                  { on: true, title: 'Workstation', desc: data.workstationEnabled
+                      ? 'DICOM viewer + report · already installed'
+                      : `DICOM viewer + report · ${inr(data.workstationInstallationPrice)} one-time installation` },
                   { on: false, title: 'Report editor only', desc: 'No viewer · no extra charge' },
                 ].map(o => (
                   <button key={o.title} type="button" onClick={() => setWantWorkstation(o.on)}
@@ -290,7 +290,10 @@ export default function MyPlan() {
                 </select>
               </div>
               <div className="mt-3 flex justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm">
-                <span className="text-gray-600">New monthly charge (storage is charged per study)</span>
+                <span className="text-gray-600">
+                  New monthly charge (storage is charged per study)
+                  {ws && !data.workstationEnabled && <> + {inr(data.workstationInstallationPrice)} one-time installation</>}
+                </span>
                 <span className="font-bold text-gray-900">{inr(selectedPrice)}/month</span>
               </div>
             </div>

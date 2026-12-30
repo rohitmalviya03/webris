@@ -180,12 +180,12 @@ export default function CenterForm() {
   })
   const isCustom = form.plan === 'CUSTOM'
   const planPrice = isCustom ? form.customPlanPrice : Number(prices?.[form.plan] ?? 0)
-  const addonPrice = isCustom ? form.customWorkstationPrice : Number(prices?.[`WORKSTATION_${form.plan}`] ?? 0)
+  const installPrice = Number(prices?.WORKSTATION_INSTALLATION ?? 0)
   const includedCenters = isCustom ? form.customMaxCenters : PLAN_CENTERS[form.plan]
   const unlimitedRads = isCustom ? form.customMaxRadiologists === 0 : form.plan === 'ENTERPRISE'
   const centerPrice = Number(prices?.ADDON_EXTRA_CENTER ?? 0)
   const radPrice = Number(prices?.ADDON_EXTRA_RADIOLOGIST ?? 0)
-  const monthlyTotal = planPrice + (form.workstationEnabled ? addonPrice : 0)
+  const monthlyTotal = planPrice
     + centerPrice * form.extraBranches + (unlimitedRads ? 0 : radPrice * form.extraRadiologists)
 
   const { data: center } = useQuery<CenterDetail>({
@@ -415,7 +415,6 @@ export default function CenterForm() {
                   {prices && p.value !== 'CUSTOM' && (
                     <div className="text-xs font-semibold text-gray-700 mt-1">
                       ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
-                      <span className="font-normal text-gray-500"> · +₹{Number(prices[`WORKSTATION_${p.value}`] ?? 0).toLocaleString('en-IN')} workstation</span>
                       <div className="font-normal text-gray-500">Extra study ₹{Number(prices[`EXTRA_${p.value}`] ?? 0).toLocaleString('en-IN')}</div>
                     </div>
                   )}
@@ -430,7 +429,6 @@ export default function CenterForm() {
                 <div className="grid grid-cols-3 gap-3">
                   {([
                     { k: 'customPlanPrice', label: 'Plan price (₹/month)' },
-                    { k: 'customWorkstationPrice', label: 'Workstation add-on (₹/month)' },
                     { k: 'customExtraStudyPrice', label: 'Extra study (₹ each, 0 = stop at limit)' },
                     { k: 'customMaxCenters', label: 'Centers included' },
                     { k: 'customMaxRadiologists', label: 'Radiologists (0 = unlimited)' },
@@ -447,12 +445,12 @@ export default function CenterForm() {
               </div>
             )}
 
-            {/* Reporting mode — workstation is a paid add-on */}
+            {/* Reporting mode — workstation has a one-time installation charge only */}
             <div className="mb-5">
               <label className="block text-xs font-medium text-gray-600 mb-2">Reporting Mode</label>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { on: true, title: 'Workstation add-on', desc: 'DICOM viewer + report editor, linked to PACS', price: addonPrice },
+                  { on: true, title: 'Workstation', desc: 'DICOM viewer + report editor, linked to PACS', price: installPrice },
                   { on: false, title: 'Report editor only', desc: 'No viewer and no PACS sync', price: 0 },
                 ].map(o => (
                   <button key={o.title} type="button"
@@ -466,7 +464,7 @@ export default function CenterForm() {
                     </div>
                     <div className="text-xs text-gray-500">{o.desc}</div>
                     <div className="text-xs font-semibold text-gray-700 mt-1">
-                      {o.on ? `+ ₹${o.price.toLocaleString('en-IN')}/mo` : 'No extra charge'}
+                      {o.on ? `₹${o.price.toLocaleString('en-IN')} one-time installation · no monthly charge` : 'No extra charge'}
                     </div>
                   </button>
                 ))}
@@ -512,12 +510,17 @@ export default function CenterForm() {
               <div className="mt-3 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 text-sm">
                 <span className="text-gray-600">
                   Monthly charge: plan ₹{planPrice.toLocaleString('en-IN')}
-                  {form.workstationEnabled && <> + workstation ₹{addonPrice.toLocaleString('en-IN')}</>}
                   {form.extraBranches > 0 && <> + {form.extraBranches} center × ₹{centerPrice.toLocaleString('en-IN')}</>}
                   {form.extraRadiologists > 0 && <> + {form.extraRadiologists} radiologist × ₹{radPrice.toLocaleString('en-IN')}</>}
                 </span>
                 <span className="font-bold text-gray-900">₹{monthlyTotal.toLocaleString('en-IN')}/mo</span>
               </div>
+              {form.workstationEnabled && (
+                <div className="mt-2 flex items-center justify-between bg-violet-50 border border-violet-200 rounded-lg px-4 py-2 text-sm">
+                  <span className="text-violet-800">One-time workstation installation</span>
+                  <span className="font-bold text-violet-900">₹{installPrice.toLocaleString('en-IN')}</span>
+                </div>
+              )}
               {prices && Object.values(prices).every(v => Number(v) === 0) && (
                 <p className="text-xs text-amber-600 mt-1">Prices are not set yet. Set them on the Pricing page.</p>
               )}

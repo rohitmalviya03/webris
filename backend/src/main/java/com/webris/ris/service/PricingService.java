@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Monthly prices: each plan, and the workstation add-on for each plan (WORKSTATION_<PLAN>).
+ * Monthly prices of each plan and add-on, plus the one-time workstation installation charge.
  * Defaults are set near Nandico's published cloud PACS rates (about Rs 6-9 per case);
  * the super admin can change any price from the Pricing page.
  */
@@ -20,7 +20,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PricingService {
 
-    public static final String WORKSTATION_PREFIX = "WORKSTATION_";
+    /** One-time charge for setting up the workstation (DICOM viewer + PACS). No monthly charge. */
+    public static final String WORKSTATION_INSTALLATION = "WORKSTATION_INSTALLATION";
     /** Price per study above the plan's monthly limit (0 = no extra studies allowed). */
     public static final String EXTRA_PREFIX = "EXTRA_";
     /** Monthly price of each extra center (branch) beyond the plan's included centers. */
@@ -35,10 +36,7 @@ public class PricingService {
             Map.entry("STARTER", new BigDecimal("999")),
             Map.entry("PROFESSIONAL", new BigDecimal("2499")),
             Map.entry("ENTERPRISE", new BigDecimal("5999")),
-            Map.entry("WORKSTATION_TRIAL", BigDecimal.ZERO),
-            Map.entry("WORKSTATION_STARTER", new BigDecimal("1499")),
-            Map.entry("WORKSTATION_PROFESSIONAL", new BigDecimal("4500")),
-            Map.entry("WORKSTATION_ENTERPRISE", new BigDecimal("11999")),
+            Map.entry("WORKSTATION_INSTALLATION", new BigDecimal("1499")),
             Map.entry("EXTRA_TRIAL", BigDecimal.ZERO),
             Map.entry("EXTRA_STARTER", new BigDecimal("9")),
             Map.entry("EXTRA_PROFESSIONAL", new BigDecimal("8")),
@@ -53,10 +51,6 @@ public class PricingService {
 
     private final PlanPriceRepository repository;
 
-    public static String addonCode(CenterPlan plan) {
-        return WORKSTATION_PREFIX + plan.name();
-    }
-
     /** All price codes in display order: each plan, then each plan's workstation add-on. */
     @Transactional(readOnly = true)
     public Map<String, BigDecimal> getPrices() {
@@ -69,15 +63,10 @@ public class PricingService {
         }
         for (CenterPlan plan : CenterPlan.values()) {
             if (plan == CenterPlan.CUSTOM) continue;
-            String code = addonCode(plan);
-            out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
-        }
-        for (CenterPlan plan : CenterPlan.values()) {
-            if (plan == CenterPlan.CUSTOM) continue;
             String code = EXTRA_PREFIX + plan.name();
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
-        for (String code : new String[]{EXTRA_CENTER, EXTRA_RADIOLOGIST}) {
+        for (String code : new String[]{EXTRA_CENTER, EXTRA_RADIOLOGIST, WORKSTATION_INSTALLATION}) {
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         for (com.webris.ris.enums.StorageRetention r : com.webris.ris.enums.StorageRetention.values()) {
@@ -107,8 +96,14 @@ public class PricingService {
         return getPrices().getOrDefault(plan.name(), BigDecimal.ZERO);
     }
 
+    /** The workstation has no monthly charge, only a one-time installation charge. */
     public BigDecimal addonPrice(CenterPlan plan) {
-        return getPrices().getOrDefault(addonCode(plan), BigDecimal.ZERO);
+        return BigDecimal.ZERO;
+    }
+
+    /** One-time workstation installation charge (same for every plan). */
+    public BigDecimal installationPrice() {
+        return getPrices().getOrDefault(WORKSTATION_INSTALLATION, BigDecimal.ZERO);
     }
 
     /** Charge per study above the monthly limit. Trial never allows extra studies. */
@@ -131,7 +126,7 @@ public class PricingService {
         return getPrices().getOrDefault(EXTRA_RADIOLOGIST, BigDecimal.ZERO);
     }
 
-    /** Full monthly charge: plan, workstation add-on, extra centers and extra radiologists. */
+    /** Full monthly charge: plan, extra centers and extra radiologists (the workstation has no monthly charge). */
     public BigDecimal monthly(CenterPlan plan, boolean workstation, int extraCenters, int extraRadiologists) {
         // Enterprise already has unlimited radiologists, so extra radiologists are never charged there
         int rads = plan == CenterPlan.ENTERPRISE ? 0 : Math.max(0, extraRadiologists);
@@ -140,10 +135,9 @@ public class PricingService {
                 .add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
     }
 
-    /** Monthly charge for a plan with or without the workstation add-on. */
+    /** Monthly charge for a plan (the workstation adds no monthly charge). */
     public BigDecimal monthly(CenterPlan plan, boolean workstation) {
-        BigDecimal total = planPrice(plan);
-        return workstation ? total.add(addonPrice(plan)) : total;
+        return planPrice(plan);
     }
 
     // ── Center-aware prices: a CUSTOM center uses its own terms ──
@@ -157,7 +151,7 @@ public class PricingService {
     }
 
     public BigDecimal addonPrice(com.webris.ris.entity.Center c) {
-        return c.onCustomPlan() ? orZero(c.getCustomWorkstationPrice()) : addonPrice(c.getPlan());
+        return BigDecimal.ZERO;
     }
 
     public BigDecimal extraStudyPrice(com.webris.ris.entity.Center c) {
@@ -167,7 +161,6 @@ public class PricingService {
     /** Full monthly charge of a center as it is set up now. */
     public BigDecimal monthly(com.webris.ris.entity.Center c) {
         BigDecimal total = planPrice(c);
-        if (c.usesWorkstation()) total = total.add(addonPrice(c));
         int rads = c.planRadiologists() == 0 ? 0 : c.extraRadiologistCount();
         return total
                 .add(extraCenterPrice().multiply(BigDecimal.valueOf(c.extraBranchCount())))

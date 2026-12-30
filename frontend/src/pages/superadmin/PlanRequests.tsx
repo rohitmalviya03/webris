@@ -170,8 +170,13 @@ export default function PlanRequests() {
                   {[1, 3, 6, 12].map(m => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}
                 </select>
                 <div className="mt-2 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm">
-                  <span className="text-gray-600">{inr(reviewing.req.requestedMonthlyPrice)}/mo × {months}</span>
-                  <span className="font-bold text-gray-900">{inr(Number(reviewing.req.requestedMonthlyPrice ?? 0) * months)}</span>
+                  <span className="text-gray-600">
+                    {inr(reviewing.req.requestedMonthlyPrice)}/mo × {months}
+                    {Number(reviewing.req.oneTimeCharge) > 0 && <> + {inr(reviewing.req.oneTimeCharge)} installation</>}
+                  </span>
+                  <span className="font-bold text-gray-900">
+                    {inr(Number(reviewing.req.requestedMonthlyPrice ?? 0) * months + Number(reviewing.req.oneTimeCharge ?? 0))}
+                  </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
                   The center moves to this plan today, with the plan's study limit, reporting mode and status Active.

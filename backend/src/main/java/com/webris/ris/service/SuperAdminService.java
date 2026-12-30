@@ -77,6 +77,10 @@ public class SuperAdminService {
 
     @Transactional
     public CreatedCenterResponse createCenter(CenterRequest req) {
+        if (req.getPlan() == CenterPlan.TRIAL) {
+            throw new IllegalArgumentException("The Trial plan is no longer offered. Choose Starter, Professional or Enterprise.");
+        }
+        CenterPlan plan = req.getPlan() != null ? req.getPlan() : CenterPlan.STARTER;
         Center center = Center.builder()
                 .name(req.getName())
                 .address(req.getAddress())
@@ -89,12 +93,13 @@ public class SuperAdminService {
                 .pincode(req.getPincode())
                 .notes(req.getNotes())
                 .isActive(true)
-                .plan(req.getPlan() != null ? req.getPlan() : CenterPlan.TRIAL)
+                .plan(plan)
                 .subscriptionStatus(req.getSubscriptionStatus() != null
-                        ? req.getSubscriptionStatus() : SubscriptionStatus.TRIAL)
+                        ? req.getSubscriptionStatus() : SubscriptionStatus.ACTIVE)
                 .planStartDate(req.getPlanStartDate())
                 .planEndDate(req.getPlanEndDate())
-                .maxStudiesPerMonth(req.getMaxStudiesPerMonth() != null ? req.getMaxStudiesPerMonth() : 100)
+                .maxStudiesPerMonth(req.getMaxStudiesPerMonth() != null ? req.getMaxStudiesPerMonth()
+                        : com.webris.ris.config.PlanCatalog.of(plan).maxStudiesPerMonth())
                 .workstationEnabled(req.getWorkstationEnabled() == null || req.getWorkstationEnabled())
                 .extraBranches(req.getExtraBranches() != null ? Math.max(0, req.getExtraBranches()) : 0)
                 .extraRadiologists(req.getExtraRadiologists() != null ? Math.max(0, req.getExtraRadiologists()) : 0)
@@ -157,6 +162,9 @@ public class SuperAdminService {
         center.setState(req.getState());
         center.setPincode(req.getPincode());
         center.setNotes(req.getNotes());
+        if (req.getPlan() == CenterPlan.TRIAL && center.getPlan() != CenterPlan.TRIAL) {
+            throw new IllegalArgumentException("The Trial plan is no longer offered.");
+        }
         if (req.getPlan() != null)               center.setPlan(req.getPlan());
         if (req.getSubscriptionStatus() != null) center.setSubscriptionStatus(req.getSubscriptionStatus());
         if (req.getPlanStartDate() != null)       center.setPlanStartDate(req.getPlanStartDate());
@@ -174,6 +182,9 @@ public class SuperAdminService {
         Center center = centerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", id));
 
+        if (req.getPlan() == CenterPlan.TRIAL && center.getPlan() != CenterPlan.TRIAL) {
+            throw new IllegalArgumentException("The Trial plan is no longer offered.");
+        }
         if (req.getPlan() != null)               center.setPlan(req.getPlan());
         if (req.getSubscriptionStatus() != null) center.setSubscriptionStatus(req.getSubscriptionStatus());
         if (req.getPlanStartDate() != null)       center.setPlanStartDate(req.getPlanStartDate());

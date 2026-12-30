@@ -45,12 +45,12 @@ public class Center {
     @Enumerated(EnumType.STRING)
     @Column(name = "plan")
     @Builder.Default
-    private CenterPlan plan = CenterPlan.TRIAL;
+    private CenterPlan plan = CenterPlan.STARTER;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "subscription_status")
     @Builder.Default
-    private SubscriptionStatus subscriptionStatus = SubscriptionStatus.TRIAL;
+    private SubscriptionStatus subscriptionStatus = SubscriptionStatus.ACTIVE;
 
     @Column(name = "plan_start_date")
     private LocalDateTime planStartDate;

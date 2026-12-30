@@ -6,7 +6,6 @@ import api from '../../services/api'
 import type { PriceMap } from '../../types'
 
 const rows: { code: string; label: string; hint: string }[] = [
-  { code: 'TRIAL', label: 'Trial', hint: '30 days · 100 studies · 1 radiologist' },
   { code: 'STARTER', label: 'Starter', hint: '300 studies · 2 radiologists' },
   { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies · 5 radiologists' },
   { code: 'ENTERPRISE', label: 'Enterprise', hint: '3000 studies · unlimited radiologists' },
@@ -27,7 +26,9 @@ export default function Pricing() {
 
   const saveMut = useMutation({
     mutationFn: () => api.put('/admin/pricing',
-      Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Number(v || 0)]))),
+      Object.fromEntries(Object.entries(draft)
+        .filter(([k]) => !k.endsWith('TRIAL'))
+        .map(([k, v]) => [k, Number(v || 0)]))),
     onSuccess: () => {
       toast.success('Prices saved')
       qc.invalidateQueries({ queryKey: ['admin-pricing'] })
@@ -85,7 +86,7 @@ export default function Pricing() {
         <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons (per month, each)</div>
         {[
           { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch)', hint: 'Every plan includes 1 center' },
-          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist', hint: 'Above the plan: Trial 1, Starter 2, Professional 5, Enterprise unlimited' },
+          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist', hint: 'Above the plan: Starter 2, Professional 5, Enterprise unlimited' },
         ].map(r => (
           <div key={r.code} className="flex items-center gap-4 px-5 py-4">
             <div className="flex-1">
@@ -110,7 +111,7 @@ export default function Pricing() {
         </button>
         <p className="text-xs text-gray-500">
           A center pays its plan price each month, plus that plan's add-on when the workstation is on.
-          Studies above the plan's monthly limit are charged at the extra-study price; with 0 (always on Trial) new studies stop at the limit.
+          Studies above the plan's monthly limit are charged at the extra-study price; with 0, new studies stop at the limit.
           Approved plan requests record the amount for the approved months.
         </p>
       </div>

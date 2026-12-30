@@ -13,13 +13,12 @@ import { fmtDateTime } from '../../utils/date'
 import { generatePassword } from '../../utils/password'
 
 const PLANS: { value: CenterPlan; label: string; desc: string }[] = [
-  { value: 'TRIAL',        label: 'Trial',        desc: 'Free 30 days, 100 studies/month' },
   { value: 'STARTER',      label: 'Starter',      desc: 'Basic plan, 300 studies/month' },
   { value: 'PROFESSIONAL', label: 'Professional', desc: 'Advanced plan, 1000 studies/month' },
   { value: 'ENTERPRISE',   label: 'Enterprise',   desc: '3000 studies/month, priority support' },
 ]
 
-const SUB_STATUSES: SubscriptionStatus[] = ['TRIAL', 'ACTIVE', 'EXPIRED', 'SUSPENDED']
+const SUB_STATUSES: SubscriptionStatus[] = ['ACTIVE', 'EXPIRED', 'SUSPENDED']
 
 /** yyyy-mm-dd in local time, for <input type="date"> */
 function todayIso(): string {
@@ -146,11 +145,11 @@ export default function CenterForm() {
   const [form, setForm] = useState({
     name: '', address: '', phone: '', email: '', website: '',
     contactPerson: '', city: '', state: '', pincode: '', notes: '',
-    plan: 'TRIAL' as CenterPlan,
-    subscriptionStatus: 'TRIAL' as SubscriptionStatus,
+    plan: 'STARTER' as CenterPlan,
+    subscriptionStatus: 'ACTIVE' as SubscriptionStatus,
     planStartDate: isEdit ? '' : todayIso(),
     planEndDate: isEdit ? '' : addDaysIso(todayIso(), 30),
-    maxStudiesPerMonth: 100,
+    maxStudiesPerMonth: 300,
     workstationEnabled: true,
     extraBranches: 0,
     extraRadiologists: 0,
@@ -261,7 +260,7 @@ export default function CenterForm() {
       ...(!isEdit ? {
         planStartDate: f.planStartDate || todayIso(),
         planEndDate: f.planEndDate || addDaysIso(f.planStartDate || todayIso(), 30),
-        subscriptionStatus: plan === 'TRIAL' ? 'TRIAL' as SubscriptionStatus : 'ACTIVE' as SubscriptionStatus,
+        subscriptionStatus: 'ACTIVE' as SubscriptionStatus,
       } : {}),
     }))
   }
@@ -371,7 +370,12 @@ export default function CenterForm() {
             <h2 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
               <Calendar className="w-4 h-4 text-violet-500" /> Subscription Plan
             </h2>
-            <div className="grid grid-cols-4 gap-3 mb-5">
+            {form.plan === 'TRIAL' && (
+              <p className="mb-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                This center is on the old Trial plan, which is no longer offered. Choose a plan below to move it.
+              </p>
+            )}
+            <div className="grid grid-cols-3 gap-3 mb-5">
               {PLANS.map(p => (
                 <button key={p.value} type="button" onClick={() => handlePlanChange(p.value)}
                   className={`p-3 rounded-xl border-2 text-left transition-all ${
@@ -387,9 +391,7 @@ export default function CenterForm() {
                     <div className="text-xs font-semibold text-gray-700 mt-1">
                       ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
                       <span className="font-normal text-gray-500"> · +₹{Number(prices[`WORKSTATION_${p.value}`] ?? 0).toLocaleString('en-IN')} workstation</span>
-                      {p.value !== 'TRIAL' && (
-                        <div className="font-normal text-gray-500">Extra study ₹{Number(prices[`EXTRA_${p.value}`] ?? 0).toLocaleString('en-IN')}</div>
-                      )}
+                      <div className="font-normal text-gray-500">Extra study ₹{Number(prices[`EXTRA_${p.value}`] ?? 0).toLocaleString('en-IN')}</div>
                     </div>
                   )}
                 </button>
@@ -460,7 +462,8 @@ export default function CenterForm() {
                 <select value={form.subscriptionStatus}
                   onChange={e => setForm(f => ({ ...f, subscriptionStatus: e.target.value as SubscriptionStatus }))}
                   className={inputCls}>
-                  {SUB_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                  {(form.subscriptionStatus === 'TRIAL' ? ['TRIAL' as SubscriptionStatus, ...SUB_STATUSES] : SUB_STATUSES)
+                    .map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
               <div>

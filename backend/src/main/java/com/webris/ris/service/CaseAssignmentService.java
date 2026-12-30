@@ -27,6 +27,7 @@ public class CaseAssignmentService {
     private final DoctorRepository doctorRepository;
     private final StudyService studyService;
     private final StudyAccessGuard accessGuard;
+    private final AvailabilityService availabilityService;
 
     @Transactional
     public StudyResponse assignStudy(AssignStudyRequest request, UserPrincipal caller) {
@@ -53,8 +54,26 @@ public class CaseAssignmentService {
         return studyService.toResponse(studyRepository.save(study));
     }
 
+    /** Active radiologists, those available right now first, then by fewest pending cases. */
     public List<DoctorResponse> getAvailableDoctors(Long centerId) {
-        return doctorRepository.findByCenterIdAndIsActiveTrue(centerId).stream().map(this::toDoctorResponse).toList();
+        List<com.webris.ris.entity.Doctor> doctors = doctorRepository.findByCenterIdAndIsActiveTrue(centerId);
+        java.util.Map<Long, AvailabilityService.Summary> sums =
+                availabilityService.summaries(doctors.stream().map(com.webris.ris.entity.Doctor::getId).toList());
+        return doctors.stream().map(d -> withAvailability(toDoctorResponse(d), sums.get(d.getId())))
+                .sorted(java.util.Comparator.comparing((DoctorResponse r) -> !r.isAvailableNow())
+                        .thenComparing(r -> !r.isHasSchedule())
+                        .thenComparingInt(DoctorResponse::getPendingCases))
+                .toList();
+    }
+
+    private static DoctorResponse withAvailability(DoctorResponse r, AvailabilityService.Summary s) {
+        if (s == null) return r;
+        r.setHasSchedule(s.hasSchedule());
+        r.setAvailableNow(s.availableNow());
+        r.setTodayHours(s.todayHours());
+        r.setNextAvailable(s.nextAvailable());
+        r.setWeekly(s.weekly());
+        return r;
     }
 
     public List<StudyResponse> getDoctorCases(Long userId) {

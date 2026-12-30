@@ -1,8 +1,10 @@
+import AvailabilityEditor, { AvailabilitySlot, hasInvalidSlot } from '../../../components/common/AvailabilityEditor'
+import HoursModal from '../../../components/common/HoursModal'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Users, Plus, X, Eye, EyeOff, Copy, CheckCircle,
-  Stethoscope, UserCheck, ShieldCheck, Loader2, KeyRound, RefreshCw, Lock, Building2
+  Stethoscope, UserCheck, ShieldCheck, Loader2, KeyRound, RefreshCw, Lock, Building2, Clock
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
@@ -141,6 +143,7 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
     username: '', fullName: '', email: '', password: '',
     specialization: '', qualification: '', phone: '',
   })
+  const [hours, setHours] = useState<AvailabilitySlot[]>([])
 
   const mutation = useMutation({
     mutationFn: () => api.post('/auth/users', {
@@ -153,6 +156,7 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
       specialization: role === 'RADIOLOGIST' ? form.specialization : undefined,
       qualification:  role === 'RADIOLOGIST' ? form.qualification  : undefined,
       phone:          role === 'RADIOLOGIST' ? form.phone          : undefined,
+      availability:   role === 'RADIOLOGIST' ? hours               : undefined,
     }).then(r => r.data as UserCreated),
     onSuccess: (data) => {
       onCreate(data)
@@ -169,10 +173,11 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
 
   const isValid = form.username.trim() && form.fullName.trim() && form.email.trim()
     && (role !== 'BRANCH_ADMIN' || !!branchId)
+    && (role !== 'RADIOLOGIST' || !hasInvalidSlot(hours))
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <div className="flex items-center gap-2">
@@ -285,7 +290,7 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
           {/* Doctor-specific fields */}
           {role === 'RADIOLOGIST' && (
             <div className="border-t pt-4 space-y-3">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Doctor Profile</p>
+              <p className="text-sm font-semibold text-gray-900">Doctor profile</p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">Specialization</label>
@@ -302,6 +307,11 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
                   <input value={form.phone} onChange={set('phone')}
                     placeholder="+91-9876543210" className={inputCls} />
                 </div>
+              </div>
+              <div className="pt-2">
+                <p className="text-sm font-semibold text-gray-900">Reporting hours</p>
+                <p className="text-xs text-gray-500 mb-3">When this radiologist can take cases. Technicians see who is available when they assign a study.</p>
+                <AvailabilityEditor value={[]} onChange={setHours} />
               </div>
             </div>
           )}
@@ -512,6 +522,8 @@ export default function UserManagement() {
   const [showCreate, setShowCreate]       = useState(false)
   const [createdUser, setCreatedUser]     = useState<UserCreated | null>(null)
   const [changePwdUser, setChangePwdUser] = useState<CenterUser | null>(null)
+  const [hoursUser, setHoursUser]         = useState<CenterUser | null>(null)
+  const isCenterAdmin = useAuthStore(s => s.user?.role === 'CENTER_ADMIN')
   const [filterRole, setFilterRole]       = useState<string>('ALL')
 
   const { data: users = [], isLoading } = useQuery<CenterUser[]>({
@@ -535,6 +547,7 @@ export default function UserManagement() {
       {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreate={handleCreated} />}
       {createdUser && <CredentialsDialog user={createdUser} onClose={() => setCreatedUser(null)} />}
       {changePwdUser && <ChangePasswordModal user={changePwdUser} onClose={() => setChangePwdUser(null)} />}
+      {hoursUser && <HoursModal userId={hoursUser.id} name={hoursUser.fullName} onClose={() => setHoursUser(null)} />}
 
       <div className="page-header">
         <div>
@@ -619,7 +632,16 @@ export default function UserManagement() {
                     </span>
                   </td>
                   <td className="td text-xs text-gray-400">{fmtDateTime(u.createdAt)}</td>
-                  <td className="td">
+                  <td className="td whitespace-nowrap">
+                    {u.role === 'RADIOLOGIST' && isCenterAdmin && (
+                      <button
+                        onClick={() => setHoursUser(u)}
+                        title="Reporting hours"
+                        className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                      >
+                        <Clock className="w-4 h-4" />
+                      </button>
+                    )}
                     {u.role !== 'CENTER_ADMIN' && (
                       <button
                         onClick={() => setChangePwdUser(u)}

@@ -30,6 +30,7 @@ import BillingPrint from './pages/center/billing/BillingPrint'
 import DoctorDashboard from './pages/radiologist/Dashboard'
 import Workstation from './pages/radiologist/Workstation'
 import MyReports from './pages/radiologist/MyReports'
+import MyHours from './pages/radiologist/MyHours'
 import AdminDashboard from './pages/superadmin/Dashboard'
 import CenterList from './pages/superadmin/CenterList'
 import CenterForm from './pages/superadmin/CenterForm'
@@ -149,7 +150,7 @@ export default function App() {
 
           {/* Report Approver + Admin */}
           <Route path="assignments" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER', 'TECHNICIAN']}>
               <CaseAssignment />
             </CenterRoleGuard>
           } />
@@ -215,6 +216,7 @@ export default function App() {
         }>
           <Route path="dashboard" element={<DoctorDashboard />} />
           <Route path="reports" element={<MyReports />} />
+          <Route path="hours" element={<MyHours />} />
           <Route path="workstation/:studyId" element={<Workstation />} />
         </Route>
 

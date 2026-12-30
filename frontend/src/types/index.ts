@@ -105,6 +105,11 @@ export interface Doctor {
   phone: string | null
   isActive: boolean
   pendingCases: number
+  hasSchedule: boolean
+  availableNow: boolean
+  todayHours: string | null
+  nextAvailable: string | null
+  weekly: { dayOfWeek: number; startTime: string; endTime: string }[]
 }
 
 export interface Report {

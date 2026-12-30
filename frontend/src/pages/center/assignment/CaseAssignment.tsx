@@ -24,6 +24,7 @@ export default function CaseAssignment() {
   const { data: doctors } = useQuery<Doctor[]>({
     queryKey: ['doctors'],
     queryFn: () => api.get('/assignments/doctors').then(r => r.data),
+    refetchInterval: 60_000, // availability changes with the clock
   })
 
   const assignMutation = useMutation({
@@ -83,7 +84,8 @@ export default function CaseAssignment() {
         {/* Doctors */}
         <div className="card">
           <div className="px-6 py-4 border-b">
-            <h2 className="font-semibold text-gray-800">Available Radiologists</h2>
+            <h2 className="font-semibold text-gray-900">Radiologists</h2>
+            <p className="text-xs text-gray-500 mt-0.5">Available now first, then by fewest pending cases. India time.</p>
           </div>
           <div className="divide-y max-h-[500px] overflow-y-auto">
             {(doctors ?? []).map(d => (
@@ -98,14 +100,26 @@ export default function CaseAssignment() {
                     <div>
                       <div className="font-medium">{d.name}</div>
                       <div className="text-sm text-gray-500">{d.specialization ?? 'General Radiology'}</div>
-                      {d.qualification && <div className="text-xs text-gray-400">{d.qualification}</div>}
+                      <div className="text-xs mt-1">
+                        {!d.hasSchedule ? <span className="text-gray-400">Hours not set</span>
+                          : d.availableNow
+                            ? <span className="text-green-700">Today {d.todayHours}</span>
+                            : <span className="text-gray-500">
+                                {d.todayHours && d.nextAvailable?.startsWith('Today') ? `Today ${d.todayHours}`
+                                  : d.nextAvailable ? `Next: ${d.nextAvailable}` : 'No hours this week'}
+                              </span>}
+                      </div>
                     </div>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    d.pendingCases === 0 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
-                  }`}>
-                    {d.pendingCases} pending
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ${
+                      d.availableNow ? 'bg-green-100 text-green-700' : d.hasSchedule ? 'bg-gray-100 text-gray-600' : 'bg-gray-50 text-gray-400'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${d.availableNow ? 'bg-green-500' : 'bg-gray-400'}`} />
+                      {d.availableNow ? 'Available now' : d.hasSchedule ? 'Off now' : 'No hours'}
+                    </span>
+                    <span className="text-xs text-gray-500">{d.pendingCases} pending</span>
+                  </div>
                 </div>
               </div>
             ))}
@@ -123,6 +137,16 @@ export default function CaseAssignment() {
                 Assign <strong>{selectedStudy.labNo}</strong> ({selectedStudy.patientName}) to{' '}
                 <strong>{doctors?.find(d => d.id === selectedDoctor)?.name}</strong>
               </p>
+              {(() => {
+                const doc = doctors?.find(d => d.id === selectedDoctor)
+                return doc && !doc.availableNow ? (
+                  <p className="text-sm text-amber-700 mt-1">
+                    {doc.hasSchedule
+                      ? `Not available right now${doc.nextAvailable ? `; next available ${doc.nextAvailable}` : ''}. You can still assign; they will see it when they log in.`
+                      : 'This radiologist has no reporting hours set.'}
+                  </p>
+                ) : null
+              })()}
             </div>
             <button onClick={() => assignMutation.mutate({ studyId: selectedStudy.id, doctorId: selectedDoctor })}
               disabled={assignMutation.isPending} className="btn-primary">

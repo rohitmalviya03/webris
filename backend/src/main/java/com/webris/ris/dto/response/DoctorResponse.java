@@ -16,4 +16,10 @@ public class DoctorResponse {
     private String phone;
     private Boolean isActive;
     private int pendingCases;
+    /** Reporting hours (India time) */
+    private boolean hasSchedule;
+    private boolean availableNow;
+    private String todayHours;
+    private String nextAvailable;
+    private java.util.List<com.webris.ris.dto.request.AvailabilitySlot> weekly;
 }

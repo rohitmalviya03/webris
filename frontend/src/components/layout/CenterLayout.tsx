@@ -48,7 +48,7 @@ const navItems: NavItem[] = [
     to: '/center/assignments',
     label: 'Assignment',
     icon: UserCheck,
-    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER', 'TECHNICIAN'],
   },
   {
     to: '/center/approvals',

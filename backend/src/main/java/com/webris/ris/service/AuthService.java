@@ -45,6 +45,7 @@ public class AuthService {
     private final com.webris.ris.repository.BranchRepository branchRepository;
     private final CenterRepository centerRepository;
     private final DoctorRepository doctorRepository;
+    private final AvailabilityService availabilityService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final LoginAttemptService loginAttemptService;
@@ -203,7 +204,7 @@ public class AuthService {
         user = userRepository.save(user);
 
         if (request.getRole() == Role.RADIOLOGIST) {
-            doctorRepository.save(Doctor.builder()
+            Doctor doctor = doctorRepository.save(Doctor.builder()
                     .user(user)
                     .center(center)
                     .name(request.getFullName())
@@ -213,6 +214,9 @@ public class AuthService {
                     .phone(request.getPhone())
                     .isActive(true)
                     .build());
+            if (request.getAvailability() != null && !request.getAvailability().isEmpty()) {
+                availabilityService.save(doctor, request.getAvailability());
+            }
         }
 
         return UserCreatedResponse.builder()

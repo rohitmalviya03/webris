@@ -1,12 +1,13 @@
 import { SidebarBrand } from '../brand/Logo'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import { LayoutDashboard, LogOut, Activity, Stethoscope, FileText, Building2 } from 'lucide-react'
+import { LayoutDashboard, LogOut, Stethoscope, FileText, Building2, Clock } from 'lucide-react'
 import clsx from 'clsx'
 
 const navItems = [
   { to: '/doctor/dashboard', label: 'My Cases',    icon: LayoutDashboard },
   { to: '/doctor/reports',   label: 'My Reports',  icon: FileText },
+  { to: '/doctor/hours',     label: 'My Hours',    icon: Clock },
   { to: '/doctor/workstation', label: 'Workstation', icon: Stethoscope },
 ]
 

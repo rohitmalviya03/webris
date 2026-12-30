@@ -26,4 +26,7 @@ public class UserCreateRequest {
     private String specialization;
     private String qualification;
     private String phone;
+    /** Radiologists only: weekly reporting hours */
+    @jakarta.validation.Valid
+    private java.util.List<com.webris.ris.dto.request.AvailabilitySlot> availability;
 }

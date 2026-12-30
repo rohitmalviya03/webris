@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { LayoutDashboard, LogOut, Stethoscope, FileText, Building2, Clock } from 'lucide-react'
 import clsx from 'clsx'
+import PaymentBanner from '../common/PaymentBanner'
 
 const navItems = [
   { to: '/doctor/dashboard', label: 'My Cases',    icon: LayoutDashboard },
@@ -57,9 +58,12 @@ export default function DoctorLayout() {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto p-6">
-        <Outlet />
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        <PaymentBanner />
+        <main className="flex-1 overflow-y-auto p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

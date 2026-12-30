@@ -75,6 +75,19 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
     }
 
+    @ExceptionHandler(PaymentDueException.class)
+    public ResponseEntity<Map<String, Object>> handlePaymentDue(PaymentDueException ex) {
+        ResponseEntity<Map<String, Object>> r = buildError(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
+        r.getBody().put("code", "PAYMENT_DUE");
+        r.getBody().put("invoiceNo", ex.getInvoiceNo());
+        return r;
+    }
+
+    @ExceptionHandler(PaymentException.class)
+    public ResponseEntity<Map<String, Object>> handlePayment(PaymentException ex) {
+        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(AccountDisabledException.class)
     public ResponseEntity<Map<String, Object>> handleAccountDisabled(AccountDisabledException ex) {
         return buildError(HttpStatus.FORBIDDEN, ex.getMessage());

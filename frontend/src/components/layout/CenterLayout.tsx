@@ -10,6 +10,7 @@ import PlanBanner from '../common/PlanBanner'
 import { useState } from 'react'
 import clsx from 'clsx'
 import type { Role } from '../../types'
+import PaymentBanner from '../common/PaymentBanner'
 
 interface NavItem {
   to: string
@@ -189,6 +190,7 @@ export default function CenterLayout() {
           </button>
           <span className="font-display font-semibold text-gray-900">LabNexa RIS</span>
         </header>
+        <PaymentBanner />
         <PlanBanner />
         <main className="flex-1 overflow-y-auto p-6">
           <Outlet />

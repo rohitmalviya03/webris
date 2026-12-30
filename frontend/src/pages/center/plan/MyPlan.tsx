@@ -9,6 +9,7 @@ import { fmtDateTime } from '../../../utils/date'
 import type { PlanInvoice } from '../../../types'
 import { InvoiceStatus, downloadInvoice, fmtDate } from '../../../components/common/InvoiceBits'
 import { Download } from 'lucide-react'
+import PaySection from './PaySection'
 
 const planLabel: Record<CenterPlan, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
@@ -165,6 +166,8 @@ export default function MyPlan() {
         <p className="text-sm text-gray-500 mt-1">{data.centerName}</p>
       </div>
 
+      <PaySection />
+
       {/* Plan and validity */}
       <section className="card p-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
@@ -298,7 +301,10 @@ export default function MyPlan() {
                     {i.planLabel} plan{i.periodStart && i.periodEnd ? `, ${fmtDate(i.periodStart)} to ${fmtDate(i.periodEnd)}` : ''}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums text-gray-900">{inr(i.total)}</td>
-                  <td className="px-3 py-3"><InvoiceStatus status={i.status} /></td>
+                  <td className="px-3 py-3">
+                    <InvoiceStatus status={i.status} overdue={i.overdue} claim={i.claimStatus} />
+                    {i.status === 'PAID' && i.paidOn && <div className="text-xs text-gray-400 mt-1">Paid {fmtDate(i.paidOn)}</div>}
+                  </td>
                   <td className="px-6 py-3 text-right">
                     <button onClick={() => downloadInvoice(`/centers/my/invoices/${i.id}/pdf`, i.invoiceNo)}
                       className="inline-flex items-center gap-1 text-primary-700 hover:text-primary-900 text-sm font-medium">

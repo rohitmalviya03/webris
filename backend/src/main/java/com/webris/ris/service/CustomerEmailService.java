@@ -30,6 +30,11 @@ public class CustomerEmailService {
 
     @Value("${app.public-url:https://ris.labnexa.in}")
     private String appUrl;
+    @Value("${app.billing.email:hello@labnexa.in}") private String billingEmail;
+    @Value("${app.billing.company:LabNexa}") private String company;
+    @Value("${app.billing.upi-id:}") private String upiId;
+    @Value("${app.billing.payment-details:}") private String bankDetails;
+    @Value("${app.billing.cheque-payee:}") private String chequePayee;
 
     // ── Emails ──────────────────────────────────────────────────────────────
 
@@ -61,6 +66,7 @@ public class CustomerEmailService {
             b.append(h2("Invoice"));
             b.append(facts(invoiceFacts(invoice)));
             b.append(small("The invoice is attached as a PDF. You can also download it any time from My Plan in LabNexa RIS."));
+            b.append(payPointer(invoice));
         }
 
         b.append(h2("Getting started"));
@@ -90,6 +96,7 @@ public class CustomerEmailService {
             b.append(h2("Invoice"));
             b.append(facts(invoiceFacts(invoice)));
             b.append(small("The invoice is attached as a PDF and is also in My Plan."));
+            b.append(payPointer(invoice));
         }
         b.append(button("Open My Plan", appUrl + "/center/plan"));
         b.append(p("Team LabNexa"));
@@ -144,11 +151,125 @@ public class CustomerEmailService {
         b.append(p("Hello,"));
         b.append(p("Please find invoice <b>" + esc(invoice.getInvoiceNo()) + "</b> for " + esc(c.getName()) + " attached."));
         b.append(facts(invoiceFacts(invoice)));
+        b.append(payPointer(invoice));
         b.append(p("Team LabNexa"));
         mail.sendAfterCommit("INVOICE", c.getId(), recipients(c, null),
                 "Invoice " + invoice.getInvoiceNo() + " from LabNexa",
                 layout("Invoice " + invoice.getInvoiceNo(), "Invoice " + invoice.getInvoiceNo(), b.toString()),
                 attachment(invoice));
+    }
+
+    // ── Payments ────────────────────────────────────────────────────────────
+
+    /** "Payment due" with the Razorpay link (when there is one) and the other ways to pay. */
+    public void paymentRequest(Center c, PlanInvoice invoice, String payUrl) {
+        StringBuilder b = new StringBuilder();
+        b.append(p("Hello,"));
+        b.append(p("Invoice <b>" + esc(invoice.getInvoiceNo()) + "</b> for <b>" + esc(c.getName()) + "</b> is ready for payment."
+                + (invoice.getDueDate() != null ? " Please pay by <b>" + esc(invoice.getDueDate().format(DATE)) + "</b>." : "")));
+        b.append(facts(invoiceFacts(invoice)));
+        if (payUrl != null) {
+            b.append(button("Pay " + inr(invoice.getTotal()) + " online", payUrl));
+            b.append(small("UPI, debit or credit card, or net banking through Razorpay. The invoice is marked paid as soon as the payment goes through."));
+        } else {
+            b.append(button("Pay from My Plan", appUrl + "/center/plan"));
+        }
+        b.append(h2("Other ways to pay"));
+        b.append(otherWays(invoice));
+        b.append(small("Paid by UPI, bank transfer, cheque or cash? Open My Plan in LabNexa RIS and choose <b>I've paid</b>, "
+                + "with the reference number, so we can confirm it quickly."));
+        if (invoice.getDueDate() != null) {
+            b.append(small("If the invoice is still unpaid after the due date, new patients, studies and reports are paused until it is paid. "
+                    + "Your data stays safe and past reports can still be viewed and printed."));
+        }
+        b.append(p("Team " + esc(company)));
+        mail.sendAfterCommit("PAYMENT_REQUEST", c.getId(), recipients(c, null),
+                "Payment due: invoice " + invoice.getInvoiceNo() + " (" + inr(invoice.getTotal()) + ")",
+                layout("Invoice " + invoice.getInvoiceNo() + ": " + inr(invoice.getTotal()) + " due",
+                        "Payment due: " + inr(invoice.getTotal()), b.toString()),
+                attachment(invoice));
+    }
+
+    /** Receipt once an invoice is paid, by any method. */
+    public void paymentReceived(Center c, PlanInvoice invoice) {
+        StringBuilder b = new StringBuilder();
+        b.append(p("Hello,"));
+        b.append(p("Thank you. We have received the payment for invoice <b>" + esc(invoice.getInvoiceNo()) + "</b>"
+                + " for " + esc(c.getName()) + ". Everything in your plan is available."));
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"Invoice", invoice.getInvoiceNo()});
+        rows.add(new String[]{"Amount received", inr(invoice.getPaidAmount() != null ? invoice.getPaidAmount() : invoice.getTotal())});
+        if (invoice.getPaidOn() != null) rows.add(new String[]{"Paid on", invoice.getPaidOn().format(DATE)});
+        if (invoice.getPaymentMethod() != null) rows.add(new String[]{"Paid by", methodLabel(invoice.getPaymentMethod())});
+        if (invoice.getPaymentRef() != null) rows.add(new String[]{"Reference", invoice.getPaymentRef()});
+        b.append(facts(rows));
+        b.append(small("The paid invoice is attached and is also in My Plan."));
+        b.append(p("Team " + esc(company)));
+        mail.sendAfterCommit("PAYMENT_RECEIVED", c.getId(), recipients(c, null),
+                "Payment received: invoice " + invoice.getInvoiceNo(),
+                layout("Payment received for " + invoice.getInvoiceNo(), "Payment received", b.toString()),
+                attachment(invoice));
+    }
+
+    /** To LabNexa: a centre says it paid offline, check and confirm in Invoices. */
+    public void paymentReported(Center c, PlanInvoice invoice) {
+        StringBuilder b = new StringBuilder();
+        b.append(p("<b>" + esc(c.getName()) + "</b> reported a payment for invoice <b>" + esc(invoice.getInvoiceNo()) + "</b>."));
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"Invoice total", inr(invoice.getTotal())});
+        rows.add(new String[]{"Paid by", methodLabel(invoice.getClaimMethod())});
+        rows.add(new String[]{"Amount", inr(invoice.getClaimAmount())});
+        if (invoice.getClaimPaidOn() != null) rows.add(new String[]{"Paid on", invoice.getClaimPaidOn().format(DATE)});
+        if (invoice.getClaimRef() != null) rows.add(new String[]{"Reference", invoice.getClaimRef()});
+        if (invoice.getClaimNote() != null) rows.add(new String[]{"Note", invoice.getClaimNote()});
+        if (invoice.getClaimBy() != null) rows.add(new String[]{"Reported by", invoice.getClaimBy()});
+        b.append(facts(rows));
+        b.append(button("Check and confirm", appUrl + "/admin/invoices"));
+        mail.sendAfterCommit("PAYMENT_REPORTED", c.getId(), List.of(billingEmail),
+                "Payment reported: " + c.getName() + ", " + invoice.getInvoiceNo(),
+                layout("Payment reported by " + c.getName(), "Payment to confirm", b.toString()), null);
+    }
+
+    public void paymentNotConfirmed(Center c, PlanInvoice invoice, String reason) {
+        StringBuilder b = new StringBuilder();
+        b.append(p("Hello,"));
+        b.append(p("We could not confirm the payment you reported for invoice <b>" + esc(invoice.getInvoiceNo()) + "</b>."));
+        b.append(facts(List.<String[]>of(new String[]{"Reason", reason},
+                new String[]{"Amount due", inr(invoice.getTotal())})));
+        b.append(button("Open My Plan", appUrl + "/center/plan"));
+        b.append(small("You can report the payment again with the correct details, or reply to this email."));
+        b.append(p("Team " + esc(company)));
+        mail.sendAfterCommit("PAYMENT_NOT_CONFIRMED", c.getId(), recipients(c, null),
+                "Payment not confirmed: invoice " + invoice.getInvoiceNo(),
+                layout("We could not confirm your payment", "Payment not confirmed", b.toString()), null);
+    }
+
+    private String payPointer(PlanInvoice invoice) {
+        if (invoice == null || !"UNPAID".equals(invoice.getStatus()) || invoice.getTotal() == null || invoice.getTotal().signum() <= 0) return "";
+        String url = invoice.getRzpLinkUrl() != null ? invoice.getRzpLinkUrl() : appUrl + "/center/plan";
+        return button("Pay " + inr(invoice.getTotal()) + " now", url);
+    }
+
+    private String otherWays(PlanInvoice invoice) {
+        List<String[]> rows = new ArrayList<>();
+        if (upiId != null && !upiId.isBlank()) rows.add(new String[]{"UPI", upiId + " (note: " + invoice.getInvoiceNo() + ")"});
+        if (bankDetails != null && !bankDetails.isBlank()) rows.add(new String[]{"Bank transfer", bankDetails});
+        rows.add(new String[]{"Cheque", "In favour of " + (chequePayee == null || chequePayee.isBlank() ? company : chequePayee)});
+        rows.add(new String[]{"Cash", "To the LabNexa team, against a receipt"});
+        rows.add(new String[]{"UPI QR code", "In LabNexa RIS: My Plan > Pay now"});
+        return facts(rows);
+    }
+
+    private static String methodLabel(String m) {
+        if (m == null) return "";
+        return switch (m) {
+            case "RAZORPAY" -> "Online (Razorpay)";
+            case "UPI" -> "UPI";
+            case "BANK_TRANSFER" -> "Bank transfer";
+            case "CHEQUE" -> "Cheque";
+            case "CASH" -> "Cash";
+            default -> m;
+        };
     }
 
     // ── Pieces ──────────────────────────────────────────────────────────────

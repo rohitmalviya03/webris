@@ -33,6 +33,24 @@ public class PlanInvoiceResponse {
     private String status;
     private LocalDateTime paidAt;
     private String paymentNote;
+    private String paymentMethod;
+    private String paymentRef;
+    private BigDecimal paidAmount;
+    private LocalDate paidOn;
+    private String recordedBy;
+    private String paymentLinkUrl;
+    private LocalDateTime linkSentAt;
+    private String claimStatus;
+    private String claimMethod;
+    private String claimRef;
+    private BigDecimal claimAmount;
+    private LocalDate claimPaidOn;
+    private String claimNote;
+    private LocalDateTime claimAt;
+    private String claimBy;
+    private String claimRejectReason;
+    /** Unpaid and past its due date */
+    private boolean overdue;
 
     @Data
     @Builder

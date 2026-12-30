@@ -107,6 +107,8 @@ public class SecurityConfig {
                 .requestMatchers("/auth/login").permitAll()
                 // Home-page quote form (validated, rate-limited, honeypot)
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/public/contact").permitAll()
+                // Razorpay payment webhook (checked with the webhook secret signature)
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/public/razorpay/webhook").permitAll()
                 // Branch logos on printed reports (PNG/JPG only, checked on upload)
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/public/branch-logo/**").permitAll()
                 // Swagger / OpenAPI UI (dev convenience — no sensitive data exposed here)

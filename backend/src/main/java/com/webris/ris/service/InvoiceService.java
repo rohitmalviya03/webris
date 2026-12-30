@@ -45,6 +45,7 @@ public class InvoiceService {
     private final CenterRepository centerRepository;
     private final PricingService pricingService;
     private final ObjectMapper objectMapper;
+    private final PaymentLockCache lockCache;
 
     @Value("${app.billing.company:LabNexa}") private String company;
     @Value("${app.billing.address:}") private String companyAddress;
@@ -52,6 +53,8 @@ public class InvoiceService {
     @Value("${app.billing.gstin:}") private String gstin;
     @Value("${app.billing.gst-rate:18}") private BigDecimal gstRate;
     @Value("${app.billing.payment-details:}") private String paymentDetails;
+    @Value("${app.billing.due-days:3}") private int dueDays;
+    @Value("${app.billing.upi-id:}") private String upiId;
 
     // ── Create ──────────────────────────────────────────────────────────────
 
@@ -118,7 +121,7 @@ public class InvoiceService {
                 .billToEmail(c.getEmail())
                 .billToPhone(c.getPhone())
                 .issueDate(today)
-                .dueDate(today.plusDays(7))
+                .dueDate(today.plusDays(Math.max(0, dueDays)))
                 .periodStart(c.getPlanStartDate() != null ? c.getPlanStartDate().toLocalDate() : today)
                 .periodEnd(c.getPlanEndDate() != null ? c.getPlanEndDate().toLocalDate() : today.plusMonths(months))
                 .planLabel(planLabel(c))
@@ -176,8 +179,13 @@ public class InvoiceService {
         PlanInvoice inv = get(id);
         inv.setStatus(status);
         inv.setPaidAt("PAID".equals(status) ? LocalDateTime.now() : null);
+        if (!"PAID".equals(status)) {
+            inv.setPaymentMethod(null); inv.setPaymentRef(null); inv.setPaidAmount(null); inv.setPaidOn(null); inv.setRecordedBy(null);
+        }
         if (note != null) inv.setPaymentNote(note.length() > 300 ? note.substring(0, 300) : note);
-        return toResponse(repository.save(inv));
+        PlanInvoice saved = repository.save(inv);
+        lockCache.invalidate(saved.getCenterId());
+        return toResponse(saved);
     }
 
     public PlanInvoiceResponse toResponse(PlanInvoice i) {
@@ -189,6 +197,14 @@ public class InvoiceService {
                 .planLabel(i.getPlanLabel()).source(i.getSource()).lines(lines(i))
                 .subtotal(i.getSubtotal()).taxRate(i.getTaxRate()).tax(i.getTax()).total(i.getTotal())
                 .status(i.getStatus()).paidAt(i.getPaidAt()).paymentNote(i.getPaymentNote())
+                .paymentMethod(i.getPaymentMethod()).paymentRef(i.getPaymentRef()).paidAmount(i.getPaidAmount())
+                .paidOn(i.getPaidOn()).recordedBy(i.getRecordedBy())
+                .paymentLinkUrl(i.getRzpLinkUrl()).linkSentAt(i.getLinkSentAt())
+                .claimStatus(i.getClaimStatus()).claimMethod(i.getClaimMethod()).claimRef(i.getClaimRef())
+                .claimAmount(i.getClaimAmount()).claimPaidOn(i.getClaimPaidOn()).claimNote(i.getClaimNote())
+                .claimAt(i.getClaimAt()).claimBy(i.getClaimBy()).claimRejectReason(i.getClaimRejectReason())
+                .overdue("UNPAID".equals(i.getStatus()) && i.getDueDate() != null && i.getDueDate().isBefore(LocalDate.now())
+                        && i.getTotal() != null && i.getTotal().signum() > 0)
                 .build();
     }
 
@@ -293,9 +309,17 @@ public class InvoiceService {
             d.add(tot);
             d.add(new Paragraph(" "));
 
-            if (!paymentDetails.isBlank()) {
+            if ("PAID".equals(inv.getStatus())) {
+                d.add(new Paragraph("Paid" + (inv.getPaidOn() != null ? " on " + inv.getPaidOn().format(DATE) : "")
+                        + (inv.getPaymentMethod() != null ? " by " + inv.getPaymentMethod().replace('_', ' ').toLowerCase() : "")
+                        + (inv.getPaymentRef() != null ? " (ref " + inv.getPaymentRef() + ")" : ""), bold));
+                d.add(new Paragraph(" "));
+            } else {
                 d.add(new Paragraph("How to pay", bold));
-                d.add(new Paragraph(paymentDetails, normal));
+                if (inv.getRzpLinkUrl() != null) d.add(new Paragraph("Pay online (UPI, card, net banking): " + inv.getRzpLinkUrl(), normal));
+                if (!upiId.isBlank()) d.add(new Paragraph("UPI: " + upiId + "  (add " + inv.getInvoiceNo() + " in the note)", normal));
+                if (!paymentDetails.isBlank()) d.add(new Paragraph(paymentDetails, normal));
+                d.add(new Paragraph("Or sign in to LabNexa RIS and open My Plan > Pay now.", muted));
                 d.add(new Paragraph(" "));
             }
             d.add(new Paragraph("Image storage chosen above the included period is billed per study at the end of each month.", muted));

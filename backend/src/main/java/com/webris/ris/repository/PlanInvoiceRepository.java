@@ -11,4 +11,6 @@ public interface PlanInvoiceRepository extends JpaRepository<PlanInvoice, Long> 
     List<PlanInvoice> findTop300ByOrderByIdDesc();
     Optional<PlanInvoice> findByInvoiceNo(String invoiceNo);
     long countByInvoiceNoStartingWith(String prefix);
+    List<PlanInvoice> findByCenterIdAndStatus(Long centerId, String status);
+    Optional<PlanInvoice> findByRzpLinkId(String rzpLinkId);
 }

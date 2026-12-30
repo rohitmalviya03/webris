@@ -414,4 +414,47 @@ export interface PlanInvoice {
   status: 'UNPAID' | 'PAID' | 'CANCELLED'
   paidAt: string | null
   paymentNote: string | null
+  paymentMethod: PaymentMethod | null
+  paymentRef: string | null
+  paidAmount: number | null
+  paidOn: string | null
+  recordedBy: string | null
+  paymentLinkUrl: string | null
+  linkSentAt: string | null
+  claimStatus: 'PENDING' | 'REJECTED' | 'ACCEPTED' | null
+  claimMethod: PaymentMethod | null
+  claimRef: string | null
+  claimAmount: number | null
+  claimPaidOn: string | null
+  claimNote: string | null
+  claimAt: string | null
+  claimBy: string | null
+  claimRejectReason: string | null
+  overdue: boolean
+}
+
+export type PaymentMethod = 'RAZORPAY' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE' | 'CASH'
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  RAZORPAY: 'Online (Razorpay)', UPI: 'UPI', BANK_TRANSFER: 'Bank transfer', CHEQUE: 'Cheque', CASH: 'Cash',
+}
+
+export interface CenterPaymentStatus {
+  locked: boolean
+  lockEnabled?: boolean
+  blockingInvoiceId?: number
+  blockingInvoiceNo?: string
+  blockingDueDate?: string
+  blockingAmount?: number
+  unpaid?: PlanInvoice[]
+  totalDue?: number
+  claimGraceDays?: number
+  options?: {
+    online: boolean
+    upiId: string
+    upiName: string
+    bankDetails: string
+    chequePayee: string
+    cashNote: string
+  }
 }

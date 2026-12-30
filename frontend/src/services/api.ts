@@ -17,6 +17,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Centre has an overdue invoice: let the payment banner refresh itself
+    if (error.response?.status === 402 && error.response?.data?.code === 'PAYMENT_DUE') {
+      window.dispatchEvent(new Event('payment-due'))
+    }
     if (error.response?.status === 401) {
       useAuthStore.getState().logout()
       window.location.href = '/login'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Crown, CheckCircle, Clock, Loader2, X, Send } from 'lucide-react'
+import { CheckCircle, Clock, Loader2, X, Send } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
 import type { CenterPlan, PlanInfo, PlanRequest, StorageRetention } from '../../../types'
@@ -11,7 +11,10 @@ const planLabel: Record<CenterPlan, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
 }
 
-const inr = (v: number | null | undefined) => `₹${Number(v ?? 0).toLocaleString('en-IN')}`
+const inr = (v: number | null | undefined) => {
+  const n = Number(v ?? 0)
+  return `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
 
 const statusStyle: Record<PlanRequest['status'], string> = {
   PENDING: 'bg-amber-100 text-amber-700',
@@ -79,100 +82,185 @@ export default function MyPlan() {
       + (unlimitedRads ? 0 : Number(data.extraRadiologistPrice) * rads)
     : 0
 
+  const suspended = data.access === 'BLOCKED'
+  const remaining = data.maxStudiesPerMonth > 0 ? Math.max(0, data.maxStudiesPerMonth - data.studiesThisMonth) : null
+  const statusText = suspended ? 'Suspended' : expired ? 'Expired' : data.subscriptionStatus === 'TRIAL' ? 'Trial' : 'Active'
+  const statusCls = suspended || expired ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+  const date = (d: string | null) => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+  const unlimited = data.maxRadiologists === 0
+  const extraCenterOneTime = Number(data.oneTimeExtraCenters ?? 0)
+  const wsOneTime = Number(data.oneTimeWorkstation ?? 0)
+
+  const included: { label: string; value: React.ReactNode; note?: React.ReactNode }[] = [
+    {
+      label: 'Studies per month',
+      value: data.maxStudiesPerMonth > 0 ? data.maxStudiesPerMonth.toLocaleString('en-IN') : 'No limit',
+      note: Number(data.extraStudyPrice) > 0
+        ? <>Above the limit: {inr(data.extraStudyPrice)} per extra study</>
+        : 'New studies stop when the limit is reached',
+    },
+    {
+      label: 'Centers / branches',
+      value: <>{data.branchesAllowed} <span className="text-gray-500 font-normal">({data.branchesUsed} in use)</span></>,
+      note: data.extraBranches > 0
+        ? <>{data.planBranches} in plan + {data.extraBranches} extra</>
+        : <>{data.planBranches} in plan · extra center {inr(data.extraCenterPrice)} one-time</>,
+    },
+    {
+      label: 'Radiologists',
+      value: unlimited
+        ? <>Unlimited <span className="text-gray-500 font-normal">({data.radiologistsUsed} active)</span></>
+        : <>{data.maxRadiologists} <span className="text-gray-500 font-normal">({data.radiologistsUsed} active)</span></>,
+      note: unlimited ? 'No extra charge for more radiologists'
+        : data.extraRadiologists > 0
+          ? <>{data.planRadiologists} in plan + {data.extraRadiologists} extra at {inr(data.extraRadiologistPrice)}/month each</>
+          : <>{data.planRadiologists} in plan · extra radiologist {inr(data.extraRadiologistPrice)}/month</>,
+    },
+    {
+      label: 'Reporting mode',
+      value: data.workstationEnabled ? 'Workstation' : 'Report editor only',
+      note: data.workstationEnabled
+        ? 'DICOM viewer next to the report · no monthly charge'
+        : <>Add the DICOM viewer for {inr(data.workstationInstallationPrice)} one-time</>,
+    },
+    {
+      label: 'Image storage',
+      value: data.storageRetentionLabel,
+      note: Number(data.storagePricePerStudy) > 0 ? <>{inr(data.storagePricePerStudy)} per study</> : 'Included in the plan',
+    },
+    {
+      label: 'Plan price',
+      value: data.plan === 'CUSTOM' && Number(data.planMonthlyPrice) === 0 ? 'As agreed' : <>{inr(data.planMonthlyPrice)}<span className="text-gray-500 font-normal">/month</span></>,
+      note: data.planDescription ?? undefined,
+    },
+  ]
+
+  const charges: { label: string; detail?: string; amount: number }[] = [
+    { label: `${data.planLabel} plan`, amount: Number(data.planMonthlyPrice) },
+    ...(Number(data.extraRadiologistsMonthly) > 0 ? [{
+      label: 'Extra radiologists', detail: `${data.extraRadiologists} × ${inr(data.extraRadiologistPrice)}`,
+      amount: Number(data.extraRadiologistsMonthly),
+    }] : []),
+    ...(Number(data.storagePricePerStudy) > 0 ? [{
+      label: `Image storage (${data.storageRetentionLabel})`, detail: `${data.studiesThisMonth} studies × ${inr(data.storagePricePerStudy)}`,
+      amount: Number(data.storageChargesThisMonth),
+    }] : []),
+    ...(data.extraStudiesThisMonth > 0 ? [{
+      label: 'Extra studies', detail: `${data.extraStudiesThisMonth} × ${inr(data.extraStudyPrice)}`,
+      amount: Number(data.extraChargesThisMonth),
+    }] : []),
+  ]
+
   return (
     <div className="max-w-4xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Crown className="w-6 h-6 text-primary-600" />
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">My Plan</h1>
-          <p className="text-sm text-gray-500">{data.centerName}</p>
-        </div>
+      <div>
+        <h1 className="page-title">My Plan</h1>
+        <p className="text-sm text-gray-500 mt-1">{data.centerName}</p>
       </div>
 
-      {/* Current plan */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Plan and validity */}
+      <section className="card p-6">
+        <div className="flex flex-wrap items-start justify-between gap-6">
           <div>
-            <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Current plan</div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">{planLabel[data.plan]}</div>
-            <div className="text-sm text-gray-600 mt-1">
-              {data.workstationEnabled ? 'Workstation (DICOM viewer + report)' : 'Report editor only'}
-              {' · '}<span className="font-semibold text-gray-900">{inr(data.currentMonthlyPrice)}/month</span>
+            <div className="flex items-center gap-3">
+              <h2 className="text-[28px] leading-none font-semibold text-gray-900">{data.planLabel}</h2>
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${statusCls}`}>{statusText}</span>
             </div>
-            <span className={`inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-full ${
-              expired ? 'bg-red-100 text-red-700'
-                : data.subscriptionStatus === 'TRIAL' ? 'bg-primary-100 text-primary-700' : 'bg-green-100 text-green-700'
-            }`}>
-              {expired ? 'EXPIRED' : data.subscriptionStatus}
-            </span>
-          </div>
-          <div className="text-sm text-gray-600 space-y-1 text-right">
-            {data.planStartDate && <div>Started: <span className="font-medium">{fmtDateTime(data.planStartDate)}</span></div>}
-            {data.planEndDate && <div>Ends: <span className="font-medium">{fmtDateTime(data.planEndDate)}</span></div>}
-            {data.daysLeft !== null && !expired && (
-              <div className={data.daysLeft <= 7 ? 'text-amber-600 font-medium' : ''}>
-                {data.daysLeft <= 0 ? 'Ends today' : `${data.daysLeft} day${data.daysLeft === 1 ? '' : 's'} left`}
-              </div>
+            <p className="mt-3 text-sm text-gray-600">
+              <span className="font-semibold text-gray-900 text-base">{inr(data.currentMonthlyPrice)}</span> per month
+              {Number(data.extraRadiologistsMonthly) > 0 && <> (plan {inr(data.planMonthlyPrice)} + extra radiologists {inr(data.extraRadiologistsMonthly)})</>}
+            </p>
+            {Number(data.storagePricePerStudy) > 0 && (
+              <p className="text-xs text-gray-500 mt-1">Image storage is charged per study on top of this.</p>
             )}
           </div>
+          <dl className="grid grid-cols-3 gap-6 text-sm">
+            <div><dt className="text-gray-500">Started</dt><dd className="mt-1 font-medium text-gray-900">{date(data.planStartDate)}</dd></div>
+            <div><dt className="text-gray-500">Valid till</dt><dd className="mt-1 font-medium text-gray-900">{date(data.planEndDate)}</dd></div>
+            <div>
+              <dt className="text-gray-500">Days left</dt>
+              <dd className={`mt-1 font-semibold ${expired ? 'text-red-600' : data.daysLeft !== null && data.daysLeft <= 7 ? 'text-amber-600' : 'text-gray-900'}`}>
+                {data.daysLeft === null ? '—' : expired ? 'Expired' : data.daysLeft <= 0 ? 'Ends today' : data.daysLeft}
+              </dd>
+            </div>
+          </dl>
         </div>
+        {(expired || suspended) && (
+          <p className="mt-5 text-sm bg-red-50 text-red-800 border border-red-200 rounded-lg px-4 py-3">
+            {suspended
+              ? 'Your account is suspended, so new work cannot be added. Contact the LabNexa team.'
+              : 'Your plan has ended, so new patients and studies cannot be added. Renew below to continue.'}
+          </p>
+        )}
+      </section>
 
-        <div className="mt-6">
-          <div className="flex justify-between text-sm mb-1.5">
-            <span className="text-gray-600">Studies this month</span>
-            <span className="font-medium text-gray-900">{data.studiesThisMonth} / {data.maxStudiesPerMonth}</span>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-3 mb-4 text-sm">
-            <div className="bg-gray-50 rounded-lg px-3 py-2">
-              <div className="text-gray-500 text-xs">Centers</div>
-              <div className="font-medium text-gray-900">
-                {data.branchesUsed} of {data.branchesAllowed} in use
-                {data.extraBranches > 0 && <span className="text-gray-500 font-normal"> ({data.planBranches} included + {data.extraBranches} extra)</span>}
-              </div>
+      {/* What is included */}
+      <section className="card">
+        <h2 className="px-6 pt-5 pb-3 text-base font-semibold text-gray-900">What your plan includes</h2>
+        <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-gray-200 border-t border-gray-200 rounded-b-xl overflow-hidden">
+          {included.map(row => (
+            <div key={row.label} className="bg-white px-6 py-4">
+              <dt className="text-sm text-gray-500">{row.label}</dt>
+              <dd className="mt-1 text-[17px] font-semibold text-gray-900">{row.value}</dd>
+              {row.note && <dd className="mt-1 text-xs text-gray-500 leading-relaxed">{row.note}</dd>}
             </div>
-            <div className="bg-gray-50 rounded-lg px-3 py-2">
-              <div className="text-gray-500 text-xs">Radiologists</div>
-              <div className="font-medium text-gray-900">
-                {data.maxRadiologists === 0
-                  ? `${data.radiologistsUsed} · unlimited`
-                  : `${data.radiologistsUsed} of ${data.maxRadiologists} in use`}
-                {data.extraRadiologists > 0 && data.maxRadiologists !== 0 &&
-                  <span className="text-gray-500 font-normal"> ({data.planRadiologists} included + {data.extraRadiologists} extra)</span>}
-              </div>
-            </div>
-          </div>
-          <div className="mb-4 bg-gray-50 rounded-lg px-3 py-2 text-sm flex flex-wrap justify-between gap-2">
-            <span>
-              <span className="text-gray-500 text-xs block">Image storage</span>
-              <span className="font-medium text-gray-900">{data.storageRetentionLabel}</span>
-              <span className="text-gray-500">
-                {Number(data.storagePricePerStudy) > 0 ? ` · ${inr(data.storagePricePerStudy)} per study` : ' · included'}
-              </span>
-            </span>
-            {Number(data.storageChargesThisMonth) > 0 && (
-              <span className="text-right">
-                <span className="text-gray-500 text-xs block">Storage this month</span>
-                <span className="font-semibold text-gray-900">{inr(data.storageChargesThisMonth)}</span>
-              </span>
-            )}
-          </div>
-          {data.extraStudiesThisMonth > 0 && (
-            <div className="flex justify-between text-sm mb-1.5 text-amber-700">
-              <span>Extra studies this month ({data.extraStudiesThisMonth} × {inr(data.extraStudyPrice)})</span>
-              <span className="font-semibold">{inr(data.extraChargesThisMonth)}</span>
-            </div>
-          )}
-          <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+          ))}
+        </dl>
+      </section>
+
+      {/* Usage */}
+      <section className="card p-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-base font-semibold text-gray-900">Studies this month</h2>
+          <span className="text-sm text-gray-600">
+            <span className="font-display text-2xl font-semibold text-gray-900">{data.studiesThisMonth.toLocaleString('en-IN')}</span>
+            {data.maxStudiesPerMonth > 0 && <> of {data.maxStudiesPerMonth.toLocaleString('en-IN')}</>}
+          </span>
+        </div>
+        {data.maxStudiesPerMonth > 0 && (
+          <div className="mt-3 h-2 bg-gray-100 rounded-full overflow-hidden">
             <div className={`h-full rounded-full ${usagePct >= 100 ? 'bg-red-500' : usagePct >= 90 ? 'bg-amber-500' : 'bg-primary-500'}`}
               style={{ width: `${usagePct}%` }} />
           </div>
-          <p className="text-xs text-gray-500 mt-1.5">
-            {Number(data.extraStudyPrice) > 0
-              ? `After ${data.maxStudiesPerMonth} studies, each extra study is charged ${inr(data.extraStudyPrice)}.`
-              : 'New studies stop when the monthly limit is reached.'}
-          </p>
-        </div>
-      </div>
+        )}
+        <p className="text-sm text-gray-600 mt-3">
+          {remaining === null ? 'Your plan has no monthly study limit.'
+            : remaining > 0 ? `${remaining.toLocaleString('en-IN')} studies left this month.`
+            : Number(data.extraStudyPrice) > 0
+              ? `Limit reached. ${data.extraStudiesThisMonth} extra ${data.extraStudiesThisMonth === 1 ? 'study' : 'studies'} so far at ${inr(data.extraStudyPrice)} each.`
+              : 'Limit reached. New studies can be added again next month, or after an upgrade.'}
+        </p>
+        <p className="text-xs text-gray-400 mt-1">The count is for the whole account, all branches together, and resets on the 1st of every month.</p>
+      </section>
+
+      {/* Charges */}
+      <section className="card">
+        <h2 className="px-6 pt-5 pb-3 text-base font-semibold text-gray-900">Charges for this month so far</h2>
+        <table className="w-full text-sm border-t border-gray-200">
+          <tbody className="divide-y divide-gray-100">
+            {charges.map(c => (
+              <tr key={c.label}>
+                <td className="px-6 py-3 text-gray-900">{c.label}{c.detail && <span className="block text-xs text-gray-500">{c.detail}</span>}</td>
+                <td className="px-6 py-3 text-right tabular-nums text-gray-900">{inr(c.amount)}</td>
+              </tr>
+            ))}
+            <tr className="bg-gray-50">
+              <td className="px-6 py-3 font-semibold text-gray-900">Estimated total</td>
+              <td className="px-6 py-3 text-right font-semibold tabular-nums text-gray-900">{inr(data.estimatedThisMonth)}</td>
+            </tr>
+          </tbody>
+        </table>
+        {(wsOneTime > 0 || extraCenterOneTime > 0) && (
+          <div className="px-6 py-4 border-t border-gray-200 text-sm">
+            <div className="text-gray-500 mb-2">One-time charges for your set-up (not monthly)</div>
+            <ul className="space-y-1">
+              {wsOneTime > 0 && <li className="flex justify-between"><span>Workstation installation</span><span className="tabular-nums">{inr(wsOneTime)}</span></li>}
+              {extraCenterOneTime > 0 && <li className="flex justify-between"><span>Extra centers ({data.extraBranches} × {inr(data.extraCenterPrice)})</span><span className="tabular-nums">{inr(extraCenterOneTime)}</span></li>}
+            </ul>
+          </div>
+        )}
+        <p className="px-6 pb-5 pt-1 text-xs text-gray-400">Estimate based on this month's usage. Taxes, if any, are added on the invoice.</p>
+      </section>
 
       {/* Pending request */}
       {data.pendingRequest && (
@@ -305,7 +393,7 @@ export default function MyPlan() {
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             <div className="flex gap-2">
               <button onClick={() => requestMut.mutate()} disabled={requestMut.isPending}
-                className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
+                className="btn-primary">
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 {selected === 'CUSTOM' ? 'Request a custom quote' : `Request ${planLabel[selected]} plan`}
               </button>

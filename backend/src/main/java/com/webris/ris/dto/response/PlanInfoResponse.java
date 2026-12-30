@@ -56,6 +56,18 @@ public class PlanInfoResponse {
     private java.math.BigDecimal extraStudyPrice;
     private long extraStudiesThisMonth;
     private java.math.BigDecimal extraChargesThisMonth;
+    // ── Plain breakdown for the My Plan page ──
+    private String planLabel;
+    private String planDescription;
+    /** The plan's own monthly price (custom price on a Custom plan) */
+    private java.math.BigDecimal planMonthlyPrice;
+    /** Monthly cost of extra radiologists (extraRadiologists × price) */
+    private java.math.BigDecimal extraRadiologistsMonthly;
+    /** Plan + extra radiologists + storage + extra studies, for the current month so far */
+    private java.math.BigDecimal estimatedThisMonth;
+    /** One-time charges that belong to the current set-up */
+    private java.math.BigDecimal oneTimeWorkstation;
+    private java.math.BigDecimal oneTimeExtraCenters;
     private PlanRequestResponse pendingRequest;
     private List<PlanRequestResponse> history;
     private List<PlanOption> plans;

@@ -285,6 +285,13 @@ export interface PlanInfo {
   pendingRequest: PlanRequest | null
   history: PlanRequest[]
   plans: PlanOption[]
+  planLabel: string
+  planDescription: string | null
+  planMonthlyPrice: number
+  extraRadiologistsMonthly: number
+  estimatedThisMonth: number
+  oneTimeWorkstation: number
+  oneTimeExtraCenters: number
 }
 
 /** One invoice row from GET /billing */

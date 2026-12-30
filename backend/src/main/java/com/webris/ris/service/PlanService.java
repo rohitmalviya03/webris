@@ -138,6 +138,15 @@ public class PlanService {
                 .filter(r -> r.getStatus() == PlanRequestStatus.PENDING)
                 .findFirst().map(r -> toResponse(r, c)).orElse(null);
 
+        java.math.BigDecimal planPrice = pricingService.planPrice(c);
+        java.math.BigDecimal monthlyNow = pricingService.monthly(c);
+        java.math.BigDecimal storageNow = pricingService.storagePricePerStudy(c.retention())
+                .multiply(java.math.BigDecimal.valueOf(used));
+        long extraStudies = max > 0 ? Math.max(0, used - max) : 0;
+        java.math.BigDecimal extraNow = pricingService.extraStudyPrice(c).multiply(java.math.BigDecimal.valueOf(extraStudies));
+        PlanCatalog.PlanDefinition def = PlanCatalog.all().stream()
+                .filter(p -> p.plan() == c.getPlan()).findFirst().orElse(null); // older plans (e.g. Trial) may not be listed
+
         Long daysLeft = c.getPlanEndDate() == null ? null
                 : ChronoUnit.DAYS.between(LocalDateTime.now().toLocalDate(), c.getPlanEndDate().toLocalDate());
 
@@ -181,6 +190,13 @@ public class PlanService {
                 .extraStudiesThisMonth(max > 0 ? Math.max(0, used - max) : 0)
                 .extraChargesThisMonth(pricingService.extraStudyPrice(c)
                         .multiply(java.math.BigDecimal.valueOf(max > 0 ? Math.max(0, used - max) : 0)))
+                .planLabel(def != null ? def.label() : c.getPlan().name())
+                .planDescription(def != null ? def.description() : null)
+                .planMonthlyPrice(planPrice)
+                .extraRadiologistsMonthly(monthlyNow.subtract(planPrice).max(java.math.BigDecimal.ZERO))
+                .estimatedThisMonth(monthlyNow.add(storageNow).add(extraNow))
+                .oneTimeWorkstation(c.usesWorkstation() ? pricingService.installationPrice() : java.math.BigDecimal.ZERO)
+                .oneTimeExtraCenters(pricingService.extraCenterPrice().multiply(java.math.BigDecimal.valueOf(c.extraBranchCount())))
                 .pendingRequest(pending)
                 .history(all.stream().limit(10).map(r -> toResponse(r, c)).toList())
                 .plans(PlanCatalog.all().stream()

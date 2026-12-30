@@ -178,10 +178,8 @@ public class CustomerEmailService {
         b.append(otherWays(invoice));
         b.append(small("Paid by UPI, bank transfer, cheque or cash? Open My Plan in LabNexa RIS and choose <b>I've paid</b>, "
                 + "with the reference number, so we can confirm it quickly."));
-        if (invoice.getDueDate() != null) {
-            b.append(small("If the invoice is still unpaid after the due date, new patients, studies and reports are paused until it is paid. "
-                    + "Your data stays safe and past reports can still be viewed and printed."));
-        }
+        b.append(small("Until the invoice is paid, new patients, studies and reports are paused. "
+                + "Your data stays safe and past reports can still be viewed and printed."));
         b.append(p("Team " + esc(company)));
         mail.sendAfterCommit("PAYMENT_REQUEST", c.getId(), recipients(c, null),
                 "Payment due: invoice " + invoice.getInvoiceNo() + " (" + inr(invoice.getTotal()) + ")",

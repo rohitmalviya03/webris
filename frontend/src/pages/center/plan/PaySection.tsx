@@ -67,7 +67,7 @@ export default function PaySection() {
       </div>
       {data.locked && (
         <p className="px-6 pt-4 text-sm text-red-700">
-          Invoice {data.blockingInvoiceNo} is past its due date, so new patients, studies and reports are paused.
+          Invoice {data.blockingInvoiceNo} is not paid yet, so new patients, studies and reports are paused.
           Everything starts again as soon as it is paid{data.claimGraceDays ? `, or for ${data.claimGraceDays} days once you report a UPI, bank, cheque or cash payment while we check it` : ''}.
         </p>
       )}

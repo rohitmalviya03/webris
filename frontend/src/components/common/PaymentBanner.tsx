@@ -39,7 +39,8 @@ export default function PaymentBanner() {
         <div className="px-6 py-2.5 flex items-center gap-3 text-sm">
           <Lock className="w-4 h-4 flex-shrink-0" />
           <span className="flex-1">
-            Invoice {data.blockingInvoiceNo} ({inr(data.blockingAmount)}) was due on {fmtDate(data.blockingDueDate)}.
+            Invoice {data.blockingInvoiceNo} ({inr(data.blockingAmount)}) {data.blockingDueDate && new Date(data.blockingDueDate) < new Date(new Date().toDateString())
+              ? `was due on ${fmtDate(data.blockingDueDate)}` : 'is not paid yet'}.
             New patients, studies and reports are paused until it is paid. You can still view and print past work.
           </span>
           {action}

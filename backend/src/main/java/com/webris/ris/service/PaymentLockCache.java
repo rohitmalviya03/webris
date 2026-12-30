@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Answers "is this centre's work paused for an unpaid invoice?" on every request, so the answer is kept
  * for a minute per centre and dropped whenever one of its invoices changes.
  *
- * A centre is paused when an invoice with an amount is still unpaid after its due date. A payment the centre
+ * A centre is paused while an invoice with an amount is unpaid (with lock-mode AFTER_DUE: once past its due date). A payment the centre
  * has reported (UPI / bank / cheque / cash) keeps it working for a few days while LabNexa checks it.
  */
 @Component
@@ -30,6 +30,8 @@ public class PaymentLockCache {
 
     @Value("${app.billing.lock-enabled:true}") private boolean lockEnabled;
     @Value("${app.billing.claim-grace-days:3}") private int claimGraceDays;
+    /** IMMEDIATE: paused while any invoice is unpaid. AFTER_DUE: paused only once the due date has passed. */
+    @Value("${app.billing.lock-mode:IMMEDIATE}") private String lockMode;
 
     private record Entry(Optional<PlanInvoice> invoice, long at) {}
     private final Map<Long, Entry> cache = new ConcurrentHashMap<>();
@@ -40,6 +42,10 @@ public class PaymentLockCache {
 
     public boolean enabled() {
         return lockEnabled;
+    }
+
+    public boolean immediate() {
+        return !"AFTER_DUE".equalsIgnoreCase(lockMode == null ? "" : lockMode.trim());
     }
 
     public int claimGraceDays() {
@@ -66,9 +72,9 @@ public class PaymentLockCache {
         List<PlanInvoice> unpaid = repository.findByCenterIdAndStatus(centerId, "UNPAID");
         return unpaid.stream()
                 .filter(i -> i.getTotal() != null && i.getTotal().signum() > 0)
-                .filter(i -> i.getDueDate() != null && i.getDueDate().isBefore(today))
+                .filter(i -> immediate() || (i.getDueDate() != null && i.getDueDate().isBefore(today)))
                 .filter(i -> !claimCovers(i))
-                .min(Comparator.comparing(PlanInvoice::getDueDate));
+                .min(Comparator.comparing(PlanInvoice::getIssueDate).thenComparing(PlanInvoice::getId));
     }
 
     /** A reported payment still being checked keeps the centre working for a few days. */

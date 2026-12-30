@@ -94,6 +94,8 @@ app:
     cash-note: ${BILLING_CASH_NOTE:}
     # Days a new invoice may stay unpaid; after that, new work is paused until it is paid
     due-days: ${BILLING_DUE_DAYS:3}
+    # IMMEDIATE = paused while an invoice is unpaid; AFTER_DUE = paused only after the due date
+    lock-mode: ${BILLING_LOCK_MODE:IMMEDIATE}
     # Turn the pause off entirely with BILLING_LOCK_ENABLED=false
     lock-enabled: ${BILLING_LOCK_ENABLED:true}
     # A payment the centre reported (UPI / bank / cheque / cash) keeps it working this many days while you check it

@@ -53,8 +53,10 @@ public class PaymentLockInterceptor implements HandlerInterceptor {
         Optional<PlanInvoice> blocking = lockCache.blockingInvoice(user.getCenterId());
         if (blocking.isEmpty()) return true;
         PlanInvoice inv = blocking.get();
-        String what = "Invoice " + inv.getInvoiceNo() + " (" + inr(inv.getTotal()) + ") was due on "
-                + inv.getDueDate().format(DATE) + ", so new work is paused until it is paid. ";
+        boolean overdue = inv.getDueDate() != null && inv.getDueDate().isBefore(java.time.LocalDate.now());
+        String what = "Invoice " + inv.getInvoiceNo() + " (" + inr(inv.getTotal()) + ") "
+                + (overdue ? "was due on " + inv.getDueDate().format(DATE) : "is not paid yet")
+                + ", so new patients, studies and reports are paused until it is paid. ";
         String next = "CENTER_ADMIN".equals(user.getRole())
                 ? "Pay it from My Plan to continue. Everything you saved is safe."
                 : "Please ask your centre admin to pay it from My Plan. You can still view and print past work.";

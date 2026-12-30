@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Answers "is this centre's work paused for an unpaid invoice?" on every request, so the answer is kept
  * for a minute per centre and dropped whenever one of its invoices changes.
  *
- * A centre is paused while an invoice with an amount is unpaid (with lock-mode AFTER_DUE: once past its due date). A payment the centre
+ * A centre is paused while a purchase invoice (new centre, plan change) is unpaid, or a renewal invoice is unpaid after its due date. A payment the centre
  * has reported (UPI / bank / cheque / cash) keeps it working for a few days while LabNexa checks it.
  */
 @Component
@@ -30,8 +30,7 @@ public class PaymentLockCache {
 
     @Value("${app.billing.lock-enabled:true}") private boolean lockEnabled;
     @Value("${app.billing.claim-grace-days:3}") private int claimGraceDays;
-    /** IMMEDIATE: paused while any invoice is unpaid. AFTER_DUE: paused only once the due date has passed. */
-    @Value("${app.billing.lock-mode:IMMEDIATE}") private String lockMode;
+
 
     private record Entry(Optional<PlanInvoice> invoice, long at) {}
     private final Map<Long, Entry> cache = new ConcurrentHashMap<>();
@@ -44,8 +43,12 @@ public class PaymentLockCache {
         return lockEnabled;
     }
 
-    public boolean immediate() {
-        return !"AFTER_DUE".equalsIgnoreCase(lockMode == null ? "" : lockMode.trim());
+    /**
+     * Prepaid: a new centre or a plan change is a purchase, so work starts only once it is paid.
+     * A renewal invoice can be paid until its due date (a few days into the new period).
+     */
+    public static boolean isPurchase(PlanInvoice i) {
+        return "NEW_CENTER".equals(i.getSource()) || "PLAN_CHANGE".equals(i.getSource());
     }
 
     public int claimGraceDays() {
@@ -72,7 +75,7 @@ public class PaymentLockCache {
         List<PlanInvoice> unpaid = repository.findByCenterIdAndStatus(centerId, "UNPAID");
         return unpaid.stream()
                 .filter(i -> i.getTotal() != null && i.getTotal().signum() > 0)
-                .filter(i -> immediate() || (i.getDueDate() != null && i.getDueDate().isBefore(today)))
+                .filter(i -> isPurchase(i) || (i.getDueDate() != null && i.getDueDate().isBefore(today)))
                 .filter(i -> !claimCovers(i))
                 .min(Comparator.comparing(PlanInvoice::getIssueDate).thenComparing(PlanInvoice::getId));
     }

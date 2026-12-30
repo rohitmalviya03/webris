@@ -405,7 +405,7 @@ export interface PlanInvoice {
   periodStart: string | null
   periodEnd: string | null
   planLabel: string | null
-  source: 'NEW_CENTER' | 'PLAN_CHANGE' | null
+  source: 'NEW_CENTER' | 'PLAN_CHANGE' | 'RENEWAL' | null
   lines: PlanInvoiceLine[]
   subtotal: number
   taxRate: number | null
@@ -442,7 +442,6 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
 export interface CenterPaymentStatus {
   locked: boolean
   lockEnabled?: boolean
-  lockImmediate?: boolean
   blockingInvoiceId?: number
   blockingInvoiceNo?: string
   blockingDueDate?: string

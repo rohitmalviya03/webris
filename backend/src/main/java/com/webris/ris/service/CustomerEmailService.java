@@ -35,6 +35,8 @@ public class CustomerEmailService {
     @Value("${app.billing.upi-id:}") private String upiId;
     @Value("${app.billing.payment-details:}") private String bankDetails;
     @Value("${app.billing.cheque-payee:}") private String chequePayee;
+    @Value("${app.billing.auto-renew:true}") private boolean autoRenew;
+    @Value("${app.billing.renewal-due-days:5}") private int renewalDueDays;
 
     // ── Emails ──────────────────────────────────────────────────────────────
 
@@ -123,11 +125,20 @@ public class CustomerEmailService {
         String when = daysLeft <= 1 ? "tomorrow" : "in " + daysLeft + " days";
         StringBuilder b = new StringBuilder();
         b.append(p("Hello,"));
-        b.append(p("The LabNexa RIS plan for <b>" + esc(c.getName()) + "</b> ends " + when + ", on <b>"
-                + esc(c.getPlanEndDate().format(DATE)) + "</b>. After that, new patients and studies cannot be added until the plan is renewed."));
-        b.append(facts(planFacts(c)));
-        b.append(p("To renew, open My Plan and send a renewal request, or reply to this email."));
-        b.append(button("Renew from My Plan", appUrl + "/center/plan"));
+        boolean renews = autoRenew && c.getPlan() != com.webris.ris.enums.CenterPlan.TRIAL;
+        if (renews) {
+            b.append(p("The current period of the LabNexa RIS plan for <b>" + esc(c.getName()) + "</b> ends " + when + ", on <b>"
+                    + esc(c.getPlanEndDate().format(DATE)) + "</b>. The plan continues into the next period, and its invoice will be emailed "
+                    + "to you that day. Please pay it within " + renewalDueDays + " days to keep adding patients, studies and reports."));
+            b.append(facts(planFacts(c)));
+            b.append(p("To change your plan before then, open My Plan, or reply to this email."));
+        } else {
+            b.append(p("The LabNexa RIS plan for <b>" + esc(c.getName()) + "</b> ends " + when + ", on <b>"
+                    + esc(c.getPlanEndDate().format(DATE)) + "</b>. After that, new patients and studies cannot be added until the plan is renewed."));
+            b.append(facts(planFacts(c)));
+            b.append(p("To renew, open My Plan and send a renewal request, or reply to this email."));
+        }
+        b.append(button("Open My Plan", appUrl + "/center/plan"));
         b.append(p("Team LabNexa"));
         mail.sendAfterCommit("RENEWAL_REMINDER", c.getId(), recipients(c, null),
                 "Your LabNexa RIS plan ends " + when,
@@ -178,8 +189,10 @@ public class CustomerEmailService {
         b.append(otherWays(invoice));
         b.append(small("Paid by UPI, bank transfer, cheque or cash? Open My Plan in LabNexa RIS and choose <b>I've paid</b>, "
                 + "with the reference number, so we can confirm it quickly."));
-        b.append(small("Until the invoice is paid, new patients, studies and reports are paused. "
-                + "Your data stays safe and past reports can still be viewed and printed."));
+        b.append(small(PaymentLockCache.isPurchase(invoice)
+                ? "Your plan starts working as soon as this invoice is paid. Until then, new patients, studies and reports are paused."
+                : "If it is still unpaid after the due date, new patients, studies and reports are paused until it is paid. "
+                  + "Your data stays safe and past reports can still be viewed and printed."));
         b.append(p("Team " + esc(company)));
         mail.sendAfterCommit("PAYMENT_REQUEST", c.getId(), recipients(c, null),
                 "Payment due: invoice " + invoice.getInvoiceNo() + " (" + inr(invoice.getTotal()) + ")",

@@ -53,7 +53,6 @@ public class InvoiceService {
     @Value("${app.billing.gstin:}") private String gstin;
     @Value("${app.billing.gst-rate:18}") private BigDecimal gstRate;
     @Value("${app.billing.payment-details:}") private String paymentDetails;
-    @Value("${app.billing.due-days:3}") private int dueDays;
     @Value("${app.billing.upi-id:}") private String upiId;
 
     // ── Create ──────────────────────────────────────────────────────────────
@@ -67,7 +66,7 @@ public class InvoiceService {
         if (c.extraBranchCount() > 0) {
             lines.add(oneTime("Extra centres / branches", c.extraBranchCount(), pricingService.extraCenterPrice()));
         }
-        return save(c, lines, "NEW_CENTER", null, months);
+        return save(c, lines, "NEW_CENTER", null, months, LocalDate.now());
     }
 
     /** Invoice for an approved plan change or renewal. Call after the center has been updated. */
@@ -80,7 +79,16 @@ public class InvoiceService {
         int added = (r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0)
                 - (r.getCurrentExtraBranches() != null ? r.getCurrentExtraBranches() : 0);
         if (added > 0) lines.add(oneTime("Extra centres / branches added", added, pricingService.extraCenterPrice()));
-        return save(c, lines, "PLAN_CHANGE", r.getId(), months);
+        return save(c, lines, "PLAN_CHANGE", r.getId(), months, LocalDate.now());
+    }
+
+    /**
+     * Invoice for the next period of a running plan (prepaid). Call after the center's dates are moved to the new period.
+     * Payable until dueDate; after that the centre's new work is paused.
+     */
+    @Transactional
+    public PlanInvoice createForRenewal(Center c, int months, LocalDate dueDate) {
+        return save(c, planLines(c, months), "RENEWAL", null, months, dueDate);
     }
 
     private List<Line> planLines(Center c, int months) {
@@ -98,7 +106,7 @@ public class InvoiceService {
         return lines;
     }
 
-    private PlanInvoice save(Center c, List<Line> lines, String source, Long requestId, int months) {
+    private PlanInvoice save(Center c, List<Line> lines, String source, Long requestId, int months, LocalDate dueDate) {
         BigDecimal subtotal = lines.stream().map(Line::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
         boolean gst = gstin != null && !gstin.isBlank();
@@ -121,7 +129,7 @@ public class InvoiceService {
                 .billToEmail(c.getEmail())
                 .billToPhone(c.getPhone())
                 .issueDate(today)
-                .dueDate(today.plusDays(Math.max(0, dueDays)))
+                .dueDate(dueDate != null ? dueDate : today)
                 .periodStart(c.getPlanStartDate() != null ? c.getPlanStartDate().toLocalDate() : today)
                 .periodEnd(c.getPlanEndDate() != null ? c.getPlanEndDate().toLocalDate() : today.plusMonths(months))
                 .planLabel(planLabel(c))

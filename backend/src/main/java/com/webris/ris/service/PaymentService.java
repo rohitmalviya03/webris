@@ -64,7 +64,6 @@ public class PaymentService {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("locked", blocking.isPresent());
         r.put("lockEnabled", lockCache.enabled());
-        r.put("lockImmediate", lockCache.immediate());
         blocking.ifPresent(i -> {
             r.put("blockingInvoiceId", i.getId());
             r.put("blockingInvoiceNo", i.getInvoiceNo());

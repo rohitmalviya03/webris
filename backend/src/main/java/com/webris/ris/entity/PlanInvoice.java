@@ -39,7 +39,7 @@ public class PlanInvoice {
 
     @Column(name = "plan_label", length = 60) private String planLabel;
 
-    /** NEW_CENTER, PLAN_CHANGE */
+    /** NEW_CENTER, PLAN_CHANGE, RENEWAL */
     @Column(name = "source", length = 20) private String source;
     @Column(name = "plan_request_id") private Long planRequestId;
 

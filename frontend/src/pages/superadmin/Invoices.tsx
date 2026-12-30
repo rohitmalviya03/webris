@@ -175,7 +175,7 @@ export default function Invoices() {
                         )}
                       </td>
                       <td className="td text-gray-600 text-xs max-w-[190px] whitespace-normal">
-                        {i.source === 'NEW_CENTER' ? 'New centre' : 'Plan change'}: {i.planLabel}
+                        {i.source === 'NEW_CENTER' ? 'New centre' : i.source === 'RENEWAL' ? 'Renewal' : 'Plan change'}: {i.planLabel}
                         {i.periodStart && i.periodEnd && <div className="text-gray-400">{fmtDate(i.periodStart)} to {fmtDate(i.periodEnd)}</div>}
                       </td>
                       <td className="td tabular-nums font-medium">{inr(i.total)}</td>

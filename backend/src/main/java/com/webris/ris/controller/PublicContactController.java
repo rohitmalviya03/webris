@@ -46,6 +46,8 @@ public class PublicContactController {
                         ? null : String.join(",", req.getModalities()))
                 .needsViewer(trim(req.getNeedsViewer()))
                 .message(trim(req.getMessage()))
+                .product(req.getProduct() == null || req.getProduct().isBlank() ? "RIS" : req.getProduct())
+                .source(trim(req.getSource()))
                 .build());
         log.info("New contact lead {} from {}", lead.getId(), lead.getCenterName());
         return ResponseEntity.ok(Map.of("ok", true));

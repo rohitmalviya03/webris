@@ -79,7 +79,18 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 
+        // The public contact form is also posted from the LabNexa company site (no cookies, POST only)
+        CorsConfiguration publicForm = new CorsConfiguration();
+        List<String> formOrigins = new java.util.ArrayList<>(origins);
+        formOrigins.addAll(List.of("https://labnexa.in", "https://www.labnexa.in"));
+        publicForm.setAllowedOrigins(formOrigins);
+        publicForm.setAllowedMethods(List.of("POST", "OPTIONS"));
+        publicForm.setAllowedHeaders(List.of("Content-Type"));
+        publicForm.setAllowCredentials(false);
+        publicForm.setMaxAge(3600L);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/public/**", publicForm);
         source.registerCorsConfiguration("/**", config);
         return source;
     }

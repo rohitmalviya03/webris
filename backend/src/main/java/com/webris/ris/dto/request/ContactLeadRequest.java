@@ -38,6 +38,12 @@ public class ContactLeadRequest {
     @Size(max = 2000)
     private String message;
 
+    @Pattern(regexp = "^(RIS|LIMS|BOTH)?$", message = "Unknown product")
+    private String product;
+
+    @Size(max = 60)
+    private String source;
+
     /** Hidden field; real visitors leave it empty. */
     private String website;
 }

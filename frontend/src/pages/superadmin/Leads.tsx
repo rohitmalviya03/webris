@@ -19,6 +19,8 @@ interface Lead {
   modalities: string | null
   needsViewer: string | null
   message: string | null
+  product: string | null
+  source: string | null
   status: LeadStatus
   adminNote: string | null
   createdAt: string
@@ -97,6 +99,10 @@ export default function Leads() {
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                <span className="px-2 py-1 rounded bg-gray-900 text-white font-medium">
+                  {l.product === 'BOTH' ? 'RIS + LIMS' : (l.product ?? 'RIS')}
+                </span>
+                {l.source && <span className="px-2 py-1 rounded bg-gray-100 text-gray-500">from {l.source}</span>}
                 <span className="px-2 py-1 rounded bg-gray-100 text-gray-700">Cases/month: {l.casesPerMonth}</span>
                 {l.branches && <span className="px-2 py-1 rounded bg-gray-100 text-gray-700">Branches: {l.branches}</span>}
                 {l.needsViewer && <span className="px-2 py-1 rounded bg-gray-100 text-gray-700">{viewerLabel[l.needsViewer] ?? l.needsViewer}</span>}

@@ -193,7 +193,7 @@ function QuoteForm() {
     if (!f.casesPerMonth) { setError('Choose how many cases you do in a month.'); return }
     setSending(true)
     try {
-      await axios.post('/api/public/contact', { ...f, email: f.email || null })
+      await axios.post('/api/public/contact', { ...f, email: f.email || null, product: 'RIS', source: 'ris.labnexa.in' })
       setSentTo(f.phone)
       setF(EMPTY)
     } catch (err) {

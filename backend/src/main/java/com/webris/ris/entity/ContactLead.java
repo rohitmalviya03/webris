@@ -51,6 +51,14 @@ public class ContactLead {
     @Column(length = 2000)
     private String message;
 
+    /** RIS / LIMS / BOTH — which product the visitor asked about. */
+    @Column(length = 20)
+    private String product;
+
+    /** Where the form was sent from, e.g. "ris.labnexa.in" or "labnexa.in". */
+    @Column(length = 60)
+    private String source;
+
     /** NEW / CONTACTED / CLOSED */
     @Column(nullable = false, length = 20)
     @Builder.Default

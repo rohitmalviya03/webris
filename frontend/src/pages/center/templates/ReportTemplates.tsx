@@ -1,13 +1,14 @@
 import { useRef, useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  Plus, Edit2, Trash2, FileText, X, Save, Upload,
+  Plus, Edit2, Trash2, FileText, X, Save, Upload, Eye,
   FileDown, Loader2, ClipboardPaste, CheckCircle, Circle,
   Sparkles, ChevronRight,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
 import Modal from '../../../components/common/Modal'
+import TemplatePreview, { TemplatePreviewData } from '../../../components/common/TemplatePreview'
 
 interface Template {
   id: number
@@ -167,6 +168,7 @@ export default function ReportTemplates() {
 
   // Regular form modal
   const [modalOpen, setModalOpen]   = useState(false)
+  const [preview, setPreview]       = useState<TemplatePreviewData | null>(null)
   const [editing, setEditing]       = useState<Template | null>(null)
   const [form, setForm]             = useState(emptyForm)
 
@@ -444,6 +446,10 @@ export default function ReportTemplates() {
                 </div>
 
                 <div className="flex gap-2 flex-shrink-0">
+                  <button onClick={() => setPreview(t)} title="Preview report format"
+                    className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors">
+                    <Eye className="w-4 h-4" />
+                  </button>
                   <button onClick={() => openEdit(t)}
                     className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors">
                     <Edit2 className="w-4 h-4" />
@@ -520,6 +526,14 @@ export default function ReportTemplates() {
           </p>
 
           <div className="flex gap-3 pt-2 border-t">
+            <button
+              type="button"
+              onClick={() => setPreview(form)}
+              className="btn-secondary whitespace-nowrap"
+              title="See how the report will look"
+            >
+              <Eye className="w-4 h-4" /> Preview
+            </button>
             <button
               onClick={() => saveMutation.mutate(form)}
               disabled={!form.templateName.trim() || saveMutation.isPending}
@@ -661,6 +675,16 @@ export default function ReportTemplates() {
               {pasteSaveMutation.isPending ? 'Saving…' : 'Save as Template'}
             </button>
 
+            {detectedFields.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setPreview({ templateName: pasteName, modality: autoModality, studyDescription: autoStudyDesc, ...parsedSections })}
+                className="btn-secondary whitespace-nowrap"
+              >
+                <Eye className="w-4 h-4" /> Preview
+              </button>
+            )}
+
             {/* Let them review/edit in the form before saving */}
             {detectedFields.size > 0 && (
               <button
@@ -677,6 +701,21 @@ export default function ReportTemplates() {
             </button>
           </div>
         </div>
+      </Modal>
+
+      {/* ── Report preview ─────────────────────────────────────────────────── */}
+      <Modal open={preview !== null} onClose={() => setPreview(null)}
+        title={`Preview · ${preview?.templateName || 'Untitled template'}`} size="xl">
+        {preview && (
+          <div className="space-y-4">
+            <TemplatePreview data={preview} />
+            <div className="flex justify-end">
+              <button onClick={() => setPreview(null)} className="btn-secondary">
+                <X className="w-4 h-4" /> Close preview
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   )

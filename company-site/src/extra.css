@@ -1,0 +1,36 @@
+
+/* links inside text */
+.lede a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.lede a:hover{text-decoration-color:var(--ink)}
+
+/* product pages */
+.product-hero{padding:64px 0 80px}
+.product-hero h1{max-width:16ch}
+.product-hero .lede{max-width:40rem}
+.crumbs{height:auto;display:block;font-size:14px;color:var(--mute);margin-bottom:28px}
+.crumbs a{color:var(--slate);text-decoration:none}.crumbs a:hover{color:var(--ink)}
+.kind-line{font-size:15px;font-weight:500;color:var(--accent);margin-bottom:12px}
+.feat-grid{margin-top:48px;display:grid;gap:28px 40px}
+@media(min-width:760px){.feat-grid{grid-template-columns:1fr 1fr}}
+.feat{display:grid;grid-template-columns:20px 1fr;gap:14px}
+.feat h3{font-size:19px;line-height:1.3}
+.feat p{margin-top:6px;color:var(--slate);font-size:15.5px;line-height:1.6}
+
+/* FAQ */
+.faq-wrap{display:grid;gap:40px}
+@media(min-width:900px){.faq-wrap{grid-template-columns:1fr 1.4fr;gap:72px;align-items:start}}
+.faq{border-top:1px solid var(--film)}
+.faq details{border-bottom:1px solid var(--film)}
+.faq summary{cursor:pointer;list-style:none;padding:20px 32px 20px 0;font:600 17px/1.4 var(--display);position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:4px;top:18px;font:400 22px var(--body);color:var(--slate)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 32px 22px 0;color:var(--slate);font-size:15.5px;line-height:1.65}
+
+/* closing band on product pages */
+.cta-band{display:grid;gap:28px;align-items:center}
+@media(min-width:900px){.cta-band{grid-template-columns:1.3fr 1fr}}
+.cta-band .ctas{display:flex;flex-wrap:wrap;gap:12px}
+@media(min-width:900px){.cta-band .ctas{justify-content:flex-end}}
+.btn-light{background:#fff;color:var(--ink)}.btn-light:hover{background:var(--film)}
+.btn-ghost{border-color:rgba(255,255,255,.35);color:#fff}.btn-ghost:hover{border-color:#fff}

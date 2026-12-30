@@ -1,0 +1,56 @@
+  <!-- Contact -->
+  <section id="contact" class="contact">
+    <div class="wrap sec contact-grid">
+      <div>
+        <h2>Talk to us about your centre.</h2>
+        <p class="intro">Tell us a little about your lab or imaging centre. We will call you, answer your questions and set up a demo.</p>
+        <p class="intro" style="margin-top:20px">Prefer email? Write to <a href="mailto:hello@labnexa.in" style="color:#fff;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#7FC4E0">hello@labnexa.in</a></p>
+      </div>
+
+      <div id="formbox">
+        <form id="lead" novalidate>
+          <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+          <fieldset>
+            <legend>What are you looking for?</legend>
+            <div class="chips" data-name="product">
+              <button type="button" class="chip" data-value="LIMS" aria-pressed="false">LIMS for pathology</button>
+              <button type="button" class="chip" data-value="RIS" aria-pressed="false">RIS for radiology</button>
+              <button type="button" class="chip" data-value="BOTH" aria-pressed="false">Both</button>
+            </div>
+          </fieldset>
+
+          <div class="row">
+            <label><span class="l">Your name</span><input name="name" required maxlength="120" autocomplete="name"></label>
+            <label><span class="l">Centre or lab name</span><input name="centerName" required maxlength="200" autocomplete="organization"></label>
+            <label><span class="l">Phone</span><input name="phone" type="tel" inputmode="tel" required maxlength="20" autocomplete="tel" placeholder="98765 43210"></label>
+            <label><span class="l">Email <span class="opt">(optional)</span></span><input name="email" type="email" maxlength="160" autocomplete="email"></label>
+            <label><span class="l">City <span class="opt">(optional)</span></span><input name="city" maxlength="120" autocomplete="address-level2"></label>
+            <label><span class="l">Branches</span>
+              <select name="branches"><option>1</option><option>2 – 5</option><option>6 – 20</option><option>More than 20</option></select>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>Patients or cases per month</legend>
+            <div class="chips" data-name="casesPerMonth">
+              <button type="button" class="chip" data-value="Under 300" aria-pressed="false">Under 300</button>
+              <button type="button" class="chip" data-value="300 – 1,000" aria-pressed="false">300 – 1,000</button>
+              <button type="button" class="chip" data-value="1,000 – 3,000" aria-pressed="false">1,000 – 3,000</button>
+              <button type="button" class="chip" data-value="More than 3,000" aria-pressed="false">More than 3,000</button>
+            </div>
+          </fieldset>
+
+          <label><span class="l">Anything else <span class="opt">(optional)</span></span>
+            <textarea name="message" rows="3" maxlength="2000" placeholder="The software you use today, when you want to start, questions"></textarea>
+          </label>
+
+          <p class="err" id="err" role="alert" hidden></p>
+          <div class="send">
+            <button class="btn btn-dark" type="submit" id="submit">Send</button>
+            <small>We will call you on the number you give.</small>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>

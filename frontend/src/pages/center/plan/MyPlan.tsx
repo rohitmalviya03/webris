@@ -28,6 +28,8 @@ export default function MyPlan() {
   const [selected, setSelected] = useState<CenterPlan | null>(null)
   const [note, setNote] = useState('')
   const [wantWorkstation, setWantWorkstation] = useState<boolean | null>(null)
+  const [wantCenters, setWantCenters] = useState<number | null>(null)
+  const [wantRads, setWantRads] = useState<number | null>(null)
 
   const { data, isLoading } = useQuery<PlanInfo>({
     queryKey: ['my-plan'],
@@ -36,11 +38,12 @@ export default function MyPlan() {
 
   const requestMut = useMutation({
     mutationFn: () => api.post('/centers/my/plan/requests', {
-      requestedPlan: selected, requestedWorkstation: wantWorkstation, note: note || null,
+      requestedPlan: selected, requestedWorkstation: wantWorkstation,
+      requestedExtraBranches: wantCenters, requestedExtraRadiologists: wantRads, note: note || null,
     }),
     onSuccess: () => {
       toast.success('Request sent. We will confirm your plan change shortly.')
-      setSelected(null); setNote(''); setWantWorkstation(null)
+      setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null)
       qc.invalidateQueries({ queryKey: ['my-plan'] })
     },
     onError: (e) => toast.error(errMsg(e, 'Could not send the request')),
@@ -66,8 +69,13 @@ export default function MyPlan() {
   const ws = wantWorkstation ?? data.workstationEnabled
   const selectedOption = data.plans.find(p => p.plan === selected)
   const selectedAddon = Number(selectedOption?.workstationMonthlyPrice ?? 0)
+  const centers = wantCenters ?? data.extraBranches
+  const rads = wantRads ?? data.extraRadiologists
+  const unlimitedRads = selectedOption?.maxRadiologists === 0
   const selectedPrice = selected
     ? Number(selectedOption?.monthlyPrice ?? 0) + (ws ? selectedAddon : 0)
+      + Number(data.extraCenterPrice) * centers
+      + (unlimitedRads ? 0 : Number(data.extraRadiologistPrice) * rads)
     : 0
 
   return (
@@ -112,6 +120,25 @@ export default function MyPlan() {
           <div className="flex justify-between text-sm mb-1.5">
             <span className="text-gray-600">Studies this month</span>
             <span className="font-medium text-gray-900">{data.studiesThisMonth} / {data.maxStudiesPerMonth}</span>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3 mb-4 text-sm">
+            <div className="bg-gray-50 rounded-lg px-3 py-2">
+              <div className="text-gray-500 text-xs">Centers</div>
+              <div className="font-medium text-gray-900">
+                {data.branchesUsed} of {data.branchesAllowed} in use
+                {data.extraBranches > 0 && <span className="text-gray-500 font-normal"> (1 included + {data.extraBranches} extra)</span>}
+              </div>
+            </div>
+            <div className="bg-gray-50 rounded-lg px-3 py-2">
+              <div className="text-gray-500 text-xs">Radiologists</div>
+              <div className="font-medium text-gray-900">
+                {data.maxRadiologists === 0
+                  ? `${data.radiologistsUsed} · unlimited`
+                  : `${data.radiologistsUsed} of ${data.maxRadiologists} in use`}
+                {data.extraRadiologists > 0 && data.maxRadiologists !== 0 &&
+                  <span className="text-gray-500 font-normal"> ({data.planRadiologists} included + {data.extraRadiologists} extra)</span>}
+              </div>
+            </div>
           </div>
           {data.extraStudiesThisMonth > 0 && (
             <div className="flex justify-between text-sm mb-1.5 text-amber-700">
@@ -178,6 +205,7 @@ export default function MyPlan() {
                 <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
                 <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
                 <div className="text-xs text-gray-500">Extra study {inr(p.extraStudyPrice)}</div>
+                <div className="text-xs text-gray-500">1 center · {p.maxRadiologists === 0 ? 'unlimited' : p.maxRadiologists} radiologist{p.maxRadiologists === 1 ? '' : 's'}</div>
               </button>
             )
           })}
@@ -199,6 +227,25 @@ export default function MyPlan() {
                   </button>
                 ))}
               </div>
+              <div className="mt-3 grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Extra centers · {inr(data.extraCenterPrice)}/month each
+                  </label>
+                  <input type="number" min={0} value={centers}
+                    onChange={e => setWantCenters(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Extra radiologists · {inr(data.extraRadiologistPrice)}/month each
+                  </label>
+                  <input type="number" min={0} value={unlimitedRads ? 0 : rads} disabled={unlimitedRads}
+                    onChange={e => setWantRads(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                  {unlimitedRads && <p className="text-xs text-gray-400 mt-1">Unlimited on this plan</p>}
+                </div>
+              </div>
               <div className="mt-3 flex justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm">
                 <span className="text-gray-600">New monthly charge</span>
                 <span className="font-bold text-gray-900">{inr(selectedPrice)}/month</span>
@@ -216,7 +263,7 @@ export default function MyPlan() {
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 Request {planLabel[selected]} plan
               </button>
-              <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null) }}
+              <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null) }}
                 className="text-sm text-gray-600 px-3 py-2">Cancel</button>
             </div>
             <p className="text-xs text-gray-500">
@@ -237,6 +284,10 @@ export default function MyPlan() {
                   {planLabel[r.currentPlan]} → {planLabel[r.requestedPlan]}
                   {r.currentWorkstation !== r.requestedWorkstation &&
                     <span className="text-gray-500"> · {r.requestedWorkstation ? 'add workstation' : 'remove workstation'}</span>}
+                  {r.requestedExtraBranches != null && r.requestedExtraBranches !== r.currentExtraBranches &&
+                    <span className="text-gray-500"> · extra centers {r.currentExtraBranches ?? 0} → {r.requestedExtraBranches}</span>}
+                  {r.requestedExtraRadiologists != null && r.requestedExtraRadiologists !== r.currentExtraRadiologists &&
+                    <span className="text-gray-500"> · extra radiologists {r.currentExtraRadiologists ?? 0} → {r.requestedExtraRadiologists}</span>}
                 </span>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusStyle[r.status]}`}>{r.status}</span>
                 <span className="text-gray-400">{fmtDateTime(r.createdAt)}</span>

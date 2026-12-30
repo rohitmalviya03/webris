@@ -38,6 +38,7 @@ public class StudyService {
     private final StudyAccessGuard accessGuard;
     private final PlanService planService;
     private final BillingService billingService;
+    private final BranchService branchService;
 
     @Transactional
     public StudyResponse createStudy(StudyRequest request, Long centerId, Long userId) {
@@ -49,6 +50,7 @@ public class StudyService {
         Center center = centerRepository.findById(centerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", centerId));
         planService.assertCanCreateStudy(center);
+        var branch = branchService.branchForStudy(center, request.getBranchId());
         User createdBy = userRepository.findById(userId).orElse(null);
 
         String labNo = generateLabNo(centerId);
@@ -56,6 +58,7 @@ public class StudyService {
                 .labNo(labNo)
                 .patient(patient)
                 .center(center)
+                .branch(branch)
                 .studyDescription(request.getStudyDescription())
                 .modality(request.getModality())
                 .bodyPart(request.getBodyPart())
@@ -171,6 +174,8 @@ public class StudyService {
                 .patientCode(s.getPatient().getPatientCode())
                 .centerId(s.getCenter().getId())
                 .centerName(s.getCenter().getName())
+                .branchId(s.getBranch() != null ? s.getBranch().getId() : null)
+                .branchName(s.getBranch() != null ? s.getBranch().getName() : null)
                 .workstationEnabled(s.getCenter().usesWorkstation())
                 .studyDescription(s.getStudyDescription())
                 .modality(s.getModality())

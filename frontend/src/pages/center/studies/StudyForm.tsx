@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Save, Loader2, Search, BookOpen, PenLine, CreditCard } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
-import { Patient, PageResponse } from '../../../types'
+import { Patient, PageResponse, Branch } from '../../../types'
 
 const MODALITIES = ['CT', 'MRI', 'XRAY', 'USG', 'PET', 'MAMMOGRAPHY', 'FLUOROSCOPY', 'NUCLEAR_MEDICINE']
 
@@ -38,6 +38,13 @@ export default function StudyForm() {
   const [testMode, setTestMode] = useState<'catalog' | 'manual'>('catalog')
   const [testSearch, setTestSearch] = useState('')
   const [selectedTest, setSelectedTest] = useState<TestCatalogItem | null>(null)
+  const { data: branches = [] } = useQuery<Branch[]>({
+    queryKey: ['branches'],
+    queryFn: () => api.get('/branches').then(r => r.data),
+  })
+  const activeBranches = branches.filter(b => b.active)
+  const [branchId, setBranchId] = useState<number | null>(null)
+
   // Billing — collected on this page, saved together with the study
   const [billNow, setBillNow] = useState(true)
   const [amount, setAmount] = useState<string>('')
@@ -73,6 +80,7 @@ export default function StudyForm() {
   const mutation = useMutation({
     mutationFn: (data: FormData) => api.post('/studies', {
       ...data,
+      branchId: branchId ?? activeBranches.find(b => b.main)?.id ?? null,
       billing: billNow ? {
         amount: num(amount),
         discount: num(discount),
@@ -174,6 +182,17 @@ export default function StudyForm() {
             )}
             {errors.patientId && <p className="text-red-500 text-xs mt-1">{errors.patientId.message}</p>}
           </div>
+
+          {/* Branch — only when the center has more than one */}
+          {activeBranches.length > 1 && (
+            <div>
+              <label className="label">Branch *</label>
+              <select value={branchId ?? activeBranches.find(b => b.main)?.id ?? ''}
+                onChange={e => setBranchId(Number(e.target.value))} className="input">
+                {activeBranches.map(b => <option key={b.id} value={b.id}>{b.name}{b.main ? ' (main)' : ''}</option>)}
+              </select>
+            </div>
+          )}
 
           {/* Test selection mode toggle */}
           <div>

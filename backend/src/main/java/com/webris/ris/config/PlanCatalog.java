@@ -11,18 +11,19 @@ import java.util.List;
  */
 public final class PlanCatalog {
 
+    /** maxRadiologists 0 = unlimited. Every plan includes one center (the main branch). */
     public record PlanDefinition(CenterPlan plan, String label, String description,
-                                 int maxStudiesPerMonth, int defaultDays) {}
+                                 int maxStudiesPerMonth, int defaultDays, int maxRadiologists) {}
 
     private static final List<PlanDefinition> PLANS = List.of(
             new PlanDefinition(CenterPlan.TRIAL, "Trial",
-                    "Free 30 days, 100 studies/month", 100, 30),
+                    "Free 30 days, 100 studies/month", 100, 30, 1),
             new PlanDefinition(CenterPlan.STARTER, "Starter",
-                    "Basic plan, 300 studies/month", 300, 30),
+                    "Basic plan, 300 studies/month", 300, 30, 2),
             new PlanDefinition(CenterPlan.PROFESSIONAL, "Professional",
-                    "Advanced plan, 1000 studies/month", 1000, 30),
+                    "Advanced plan, 1000 studies/month", 1000, 30, 5),
             new PlanDefinition(CenterPlan.ENTERPRISE, "Enterprise",
-                    "3000 studies/month, priority support", 3000, 30)
+                    "3000 studies/month, priority support", 3000, 30, 0)
     );
 
     private PlanCatalog() {}

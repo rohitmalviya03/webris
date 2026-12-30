@@ -18,6 +18,9 @@ public class StudyRequest {
     private String clinicalHistory;
     private String referringDoctor;
 
+    /** Branch where the study is registered; null = main branch. */
+    private Long branchId;
+
     /** Optional: bill the study in the same request. Leave out to bill later from Billing. */
     @Valid
     private StudyBillingRequest billing;

@@ -31,6 +31,11 @@ public class Study {
     @JoinColumn(name = "center_id", nullable = false)
     private Center center;
 
+    /** Branch (center location) where the study was registered; null = main branch (older studies). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "branch_id")
+    private Branch branch;
+
     @Column(name = "study_description", nullable = false)
     private String studyDescription;
 

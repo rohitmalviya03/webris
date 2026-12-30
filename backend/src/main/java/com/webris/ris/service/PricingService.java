@@ -23,6 +23,10 @@ public class PricingService {
     public static final String WORKSTATION_PREFIX = "WORKSTATION_";
     /** Price per study above the plan's monthly limit (0 = no extra studies allowed). */
     public static final String EXTRA_PREFIX = "EXTRA_";
+    /** Monthly price of each extra center (branch) beyond the main one. */
+    public static final String EXTRA_CENTER = "ADDON_EXTRA_CENTER";
+    /** Monthly price of each extra radiologist ID beyond the plan's radiologists. */
+    public static final String EXTRA_RADIOLOGIST = "ADDON_EXTRA_RADIOLOGIST";
 
     private static final Map<String, BigDecimal> DEFAULTS = Map.ofEntries(
             Map.entry("TRIAL", BigDecimal.ZERO),
@@ -36,7 +40,9 @@ public class PricingService {
             Map.entry("EXTRA_TRIAL", BigDecimal.ZERO),
             Map.entry("EXTRA_STARTER", new BigDecimal("9")),
             Map.entry("EXTRA_PROFESSIONAL", new BigDecimal("8")),
-            Map.entry("EXTRA_ENTERPRISE", new BigDecimal("6"))
+            Map.entry("EXTRA_ENTERPRISE", new BigDecimal("6")),
+            Map.entry("ADDON_EXTRA_CENTER", new BigDecimal("1000")),
+            Map.entry("ADDON_EXTRA_RADIOLOGIST", new BigDecimal("500"))
     );
 
     private final PlanPriceRepository repository;
@@ -60,6 +66,9 @@ public class PricingService {
         }
         for (CenterPlan plan : CenterPlan.values()) {
             String code = EXTRA_PREFIX + plan.name();
+            out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
+        }
+        for (String code : new String[]{EXTRA_CENTER, EXTRA_RADIOLOGIST}) {
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         return out;
@@ -92,6 +101,23 @@ public class PricingService {
     public BigDecimal extraStudyPrice(CenterPlan plan) {
         if (plan == null || plan == CenterPlan.TRIAL) return BigDecimal.ZERO;
         return getPrices().getOrDefault(EXTRA_PREFIX + plan.name(), BigDecimal.ZERO);
+    }
+
+    public BigDecimal extraCenterPrice() {
+        return getPrices().getOrDefault(EXTRA_CENTER, BigDecimal.ZERO);
+    }
+
+    public BigDecimal extraRadiologistPrice() {
+        return getPrices().getOrDefault(EXTRA_RADIOLOGIST, BigDecimal.ZERO);
+    }
+
+    /** Full monthly charge: plan, workstation add-on, extra centers and extra radiologists. */
+    public BigDecimal monthly(CenterPlan plan, boolean workstation, int extraCenters, int extraRadiologists) {
+        // Enterprise already has unlimited radiologists, so extra radiologists are never charged there
+        int rads = plan == CenterPlan.ENTERPRISE ? 0 : Math.max(0, extraRadiologists);
+        return monthly(plan, workstation)
+                .add(extraCenterPrice().multiply(BigDecimal.valueOf(Math.max(0, extraCenters))))
+                .add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
     }
 
     /** Monthly charge for a plan with or without the workstation add-on. */

@@ -19,6 +19,7 @@ import UserManagement from './pages/center/users/UserManagement'
 import CenterSettings from './pages/center/settings/CenterSettings'
 import MyPlan from './pages/center/plan/MyPlan'
 import DeletionRequests from './pages/center/deletions/DeletionRequests'
+import Branches from './pages/center/branches/Branches'
 import PlanRequests from './pages/superadmin/PlanRequests'
 import Pricing from './pages/superadmin/Pricing'
 import ReportPrint from './pages/center/reports/ReportPrint'
@@ -172,6 +173,11 @@ export default function App() {
           <Route path="settings" element={
             <CenterRoleGuard roles={['CENTER_ADMIN']}>
               <CenterSettings />
+            </CenterRoleGuard>
+          } />
+          <Route path="branches" element={
+            <CenterRoleGuard roles={['CENTER_ADMIN']}>
+              <Branches />
             </CenterRoleGuard>
           } />
           <Route path="deletions" element={

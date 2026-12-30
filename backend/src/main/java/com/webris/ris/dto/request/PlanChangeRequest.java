@@ -13,6 +13,16 @@ public class PlanChangeRequest {
     /** Workstation add-on wanted with the plan. Null keeps the current setting. */
     private Boolean requestedWorkstation;
 
+    /** Extra centers (branches) wanted. Null keeps the current number. */
+    @jakarta.validation.constraints.Min(0)
+    @jakarta.validation.constraints.Max(100)
+    private Integer requestedExtraBranches;
+
+    /** Extra radiologist IDs wanted. Null keeps the current number. */
+    @jakarta.validation.constraints.Min(0)
+    @jakarta.validation.constraints.Max(500)
+    private Integer requestedExtraRadiologists;
+
     @Size(max = 1000)
     private String note;
 }

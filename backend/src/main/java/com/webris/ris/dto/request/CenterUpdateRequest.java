@@ -29,4 +29,8 @@ public class CenterUpdateRequest {
     private Integer maxStudiesPerMonth;
     /** Workstation add-on (DICOM viewer). Default true on create. */
     private Boolean workstationEnabled;
+    /** Extra centers (branches) beyond the main one */
+    private Integer extraBranches;
+    /** Extra radiologist IDs beyond the plan */
+    private Integer extraRadiologists;
 }

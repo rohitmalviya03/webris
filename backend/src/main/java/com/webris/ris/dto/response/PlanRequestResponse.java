@@ -21,6 +21,10 @@ public class PlanRequestResponse {
     private CenterPlan requestedPlan;
     private Boolean currentWorkstation;
     private Boolean requestedWorkstation;
+    private Integer currentExtraBranches;
+    private Integer requestedExtraBranches;
+    private Integer currentExtraRadiologists;
+    private Integer requestedExtraRadiologists;
     /** Monthly price of the requested plan + add-on */
     private java.math.BigDecimal requestedMonthlyPrice;
     private java.math.BigDecimal approvedAmount;

@@ -45,6 +45,7 @@ public class PlanService {
     private final UserRepository userRepository;
     private final PlanUpgradeRequestRepository requestRepository;
     private final PricingService pricingService;
+    private final com.webris.ris.repository.BranchRepository branchRepository;
 
     // ── Rules ────────────────────────────────────────────────────────────────
 
@@ -106,6 +107,23 @@ public class PlanService {
         // Paid plans with an extra-study price continue; studies above the limit are charged extra.
     }
 
+    /** Radiologists the center may have: plan's radiologists + purchased extra; 0 = unlimited. */
+    public static int allowedRadiologists(Center c) {
+        int base = PlanCatalog.of(c.getPlan()).maxRadiologists();
+        return base == 0 ? 0 : base + c.extraRadiologistCount();
+    }
+
+    /** Called before a new radiologist user is added to a center. */
+    public void assertCanAddRadiologist(Center c) {
+        int allowed = allowedRadiologists(c);
+        if (allowed == 0) return;
+        long active = userRepository.countByCenterIdAndRoleAndIsActiveTrue(c.getId(), com.webris.ris.enums.Role.RADIOLOGIST);
+        if (active >= allowed) {
+            throw new PlanRestrictionException("Your plan allows " + allowed + " radiologist"
+                    + (allowed == 1 ? "" : "s") + ". Add extra radiologists from My Plan.");
+        }
+    }
+
     // ── Center side ──────────────────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -135,7 +153,17 @@ public class PlanService {
                 .maxStudiesPerMonth(max)
                 .workstationEnabled(c.usesWorkstation())
                 .workstationAddonPrice(pricingService.addonPrice(c.getPlan()))
-                .currentMonthlyPrice(pricingService.monthly(c.getPlan(), c.usesWorkstation()))
+                .currentMonthlyPrice(pricingService.monthly(c.getPlan(), c.usesWorkstation(),
+                        c.extraBranchCount(), c.extraRadiologistCount()))
+                .maxRadiologists(allowedRadiologists(c))
+                .planRadiologists(PlanCatalog.of(c.getPlan()).maxRadiologists())
+                .extraRadiologists(c.extraRadiologistCount())
+                .radiologistsUsed(userRepository.countByCenterIdAndRoleAndIsActiveTrue(c.getId(), com.webris.ris.enums.Role.RADIOLOGIST))
+                .extraBranches(c.extraBranchCount())
+                .branchesAllowed(1 + c.extraBranchCount())
+                .branchesUsed(branchRepository.countByCenterIdAndIsActiveTrue(c.getId()))
+                .extraCenterPrice(pricingService.extraCenterPrice())
+                .extraRadiologistPrice(pricingService.extraRadiologistPrice())
                 .studiesThisMonth(used)
                 .limitReached(max > 0 && used >= max)
                 .extraStudyPrice(pricingService.extraStudyPrice(c.getPlan()))
@@ -153,6 +181,7 @@ public class PlanService {
                                 .monthlyPrice(pricingService.planPrice(p.plan()))
                                 .workstationMonthlyPrice(pricingService.addonPrice(p.plan()))
                                 .extraStudyPrice(pricingService.extraStudyPrice(p.plan()))
+                                .maxRadiologists(p.maxRadiologists())
                                 .build())
                         .toList())
                 .build();
@@ -167,7 +196,12 @@ public class PlanService {
         }
         boolean wantWorkstation = req.getRequestedWorkstation() != null
                 ? req.getRequestedWorkstation() : c.usesWorkstation();
-        if (req.getRequestedPlan() == c.getPlan() && wantWorkstation == c.usesWorkstation() && !isExpired(c)) {
+        int wantCenters = req.getRequestedExtraBranches() != null
+                ? Math.max(0, req.getRequestedExtraBranches()) : c.extraBranchCount();
+        int wantRads = req.getRequestedExtraRadiologists() != null
+                ? Math.max(0, req.getRequestedExtraRadiologists()) : c.extraRadiologistCount();
+        if (req.getRequestedPlan() == c.getPlan() && wantWorkstation == c.usesWorkstation()
+                && wantCenters == c.extraBranchCount() && wantRads == c.extraRadiologistCount() && !isExpired(c)) {
             throw new IllegalArgumentException("Your center is already on this plan.");
         }
         if (requestRepository.findFirstByCenterIdAndStatus(centerId, PlanRequestStatus.PENDING).isPresent()) {
@@ -181,6 +215,10 @@ public class PlanService {
                 .requestedPlan(req.getRequestedPlan())
                 .currentWorkstation(c.usesWorkstation())
                 .requestedWorkstation(wantWorkstation)
+                .currentExtraBranches(c.extraBranchCount())
+                .requestedExtraBranches(wantCenters)
+                .currentExtraRadiologists(c.extraRadiologistCount())
+                .requestedExtraRadiologists(wantRads)
                 .note(req.getNote() != null ? req.getNote().trim() : null)
                 .requestedById(userId)
                 .requestedByName(user != null ? user.getFullName() : null)
@@ -228,8 +266,12 @@ public class PlanService {
         c.setPlanEndDate(now.plusMonths(months).withHour(23).withMinute(59).withSecond(59).withNano(0));
         boolean workstation = r.getRequestedWorkstation() != null ? r.getRequestedWorkstation() : c.usesWorkstation();
         c.setWorkstationEnabled(workstation);
+        int centers = r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : c.extraBranchCount();
+        int rads = r.getRequestedExtraRadiologists() != null ? r.getRequestedExtraRadiologists() : c.extraRadiologistCount();
+        c.setExtraBranches(centers);
+        c.setExtraRadiologists(rads);
         centerRepository.save(c);
-        r.setApprovedAmount(pricingService.monthly(r.getRequestedPlan(), workstation)
+        r.setApprovedAmount(pricingService.monthly(r.getRequestedPlan(), workstation, centers, rads)
                 .multiply(java.math.BigDecimal.valueOf(months)));
 
         r.setStatus(PlanRequestStatus.APPROVED);
@@ -288,8 +330,14 @@ public class PlanService {
                 .requestedPlan(r.getRequestedPlan())
                 .currentWorkstation(r.getCurrentWorkstation())
                 .requestedWorkstation(r.getRequestedWorkstation())
+                .currentExtraBranches(r.getCurrentExtraBranches())
+                .requestedExtraBranches(r.getRequestedExtraBranches())
+                .currentExtraRadiologists(r.getCurrentExtraRadiologists())
+                .requestedExtraRadiologists(r.getRequestedExtraRadiologists())
                 .requestedMonthlyPrice(pricingService.monthly(r.getRequestedPlan(),
-                        r.getRequestedWorkstation() == null || r.getRequestedWorkstation()))
+                        r.getRequestedWorkstation() == null || r.getRequestedWorkstation(),
+                        r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0,
+                        r.getRequestedExtraRadiologists() != null ? r.getRequestedExtraRadiologists() : 0))
                 .approvedAmount(r.getApprovedAmount())
                 .status(r.getStatus())
                 .note(r.getNote())

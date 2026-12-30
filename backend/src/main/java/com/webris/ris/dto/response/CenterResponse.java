@@ -31,6 +31,8 @@ public class CenterResponse {
     private Integer maxStudiesPerMonth;
     private Boolean requireReportApproval;
     private Boolean workstationEnabled;
+    private Integer extraBranches;
+    private Integer extraRadiologists;
 
     private LocalDateTime createdAt;
 

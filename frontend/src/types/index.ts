@@ -84,6 +84,8 @@ export interface Study {
   billing: BillingInfo | null
   /** false = center reports without the DICOM viewer */
   workstationEnabled?: boolean | null
+  branchId?: number | null
+  branchName?: string | null
 }
 
 export interface Doctor {
@@ -167,6 +169,8 @@ export interface CenterDetail {
   workstationEnabled?: boolean | null
   extraStudiesThisMonth?: number
   extraChargesThisMonth?: number
+  extraBranches?: number
+  extraRadiologists?: number
 }
 
 export interface GlobalStats {
@@ -196,6 +200,10 @@ export interface PlanRequest {
   requestedPlan: CenterPlan
   currentWorkstation: boolean | null
   requestedWorkstation: boolean | null
+  currentExtraBranches: number | null
+  requestedExtraBranches: number | null
+  currentExtraRadiologists: number | null
+  requestedExtraRadiologists: number | null
   requestedMonthlyPrice: number | null
   approvedAmount: number | null
   status: PlanRequestStatus
@@ -215,6 +223,7 @@ export interface PlanOption {
   monthlyPrice: number
   workstationMonthlyPrice: number
   extraStudyPrice: number
+  maxRadiologists: number
 }
 
 export interface PlanInfo {
@@ -230,6 +239,15 @@ export interface PlanInfo {
   workstationEnabled: boolean
   workstationAddonPrice: number
   currentMonthlyPrice: number
+  maxRadiologists: number
+  planRadiologists: number
+  extraRadiologists: number
+  radiologistsUsed: number
+  extraBranches: number
+  branchesAllowed: number
+  branchesUsed: number
+  extraCenterPrice: number
+  extraRadiologistPrice: number
   studiesThisMonth: number
   limitReached: boolean
   extraStudyPrice: number
@@ -281,3 +299,13 @@ export interface DeletionRequestItem {
 
 /** Monthly prices by code: each plan (STARTER…) and each plan's add-on (WORKSTATION_STARTER…) */
 export type PriceMap = Record<string, number>
+
+export interface Branch {
+  id: number
+  name: string
+  address: string | null
+  phone: string | null
+  main: boolean
+  active: boolean
+  studies: number
+}

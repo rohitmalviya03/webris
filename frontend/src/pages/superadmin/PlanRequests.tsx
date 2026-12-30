@@ -98,6 +98,12 @@ export default function PlanRequests() {
                         : wsText(r.requestedWorkstation)}
                       {' · '}{inr(r.requestedMonthlyPrice)}/mo
                     </div>
+                    {(r.requestedExtraBranches ?? 0) + (r.requestedExtraRadiologists ?? 0) > 0 && (
+                      <div className="text-xs text-gray-500">
+                        Extra centers {r.currentExtraBranches ?? 0} → {r.requestedExtraBranches ?? 0}
+                        {' · '}Extra radiologists {r.currentExtraRadiologists ?? 0} → {r.requestedExtraRadiologists ?? 0}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-gray-500">
                     {fmtDateTime(r.createdAt)}

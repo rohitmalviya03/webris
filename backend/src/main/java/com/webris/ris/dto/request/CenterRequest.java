@@ -28,6 +28,10 @@ public class CenterRequest {
     private Integer maxStudiesPerMonth;
     /** Workstation add-on (DICOM viewer). Default true on create. */
     private Boolean workstationEnabled;
+    /** Extra centers (branches) beyond the main one */
+    private Integer extraBranches;
+    /** Extra radiologist IDs beyond the plan */
+    private Integer extraRadiologists;
 
     // Center admin credentials — both email and mobile are required and must be globally unique
     @NotBlank

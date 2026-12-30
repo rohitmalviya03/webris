@@ -52,4 +52,7 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
                                                    @Param("end") LocalDateTime end);
 
     List<Study> findByPatientId(Long patientId);
+    long countByBranchId(Long branchId);
+
+    long countByCenterIdAndBranchIsNull(Long centerId);
 }

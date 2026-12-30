@@ -3,7 +3,7 @@ import { useAuthStore } from '../../store/authStore'
 import {
   LayoutDashboard, Users, Stethoscope, CreditCard,
   UserCheck, ClipboardCheck, LogOut, Activity, Menu,
-  FileText, KeyRound, FlaskConical, Settings, Crown, Trash2
+  FileText, KeyRound, FlaskConical, Settings, Crown, Trash2, Building2
 } from 'lucide-react'
 import PlanBanner from '../common/PlanBanner'
 import { useState } from 'react'
@@ -70,6 +70,12 @@ const navItems: NavItem[] = [
     to: '/center/users',
     label: 'Users',
     icon: KeyRound,
+    roles: ['CENTER_ADMIN'],
+  },
+  {
+    to: '/center/branches',
+    label: 'Branches',
+    icon: Building2,
     roles: ['CENTER_ADMIN'],
   },
   {

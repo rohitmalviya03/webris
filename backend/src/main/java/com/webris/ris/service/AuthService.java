@@ -41,6 +41,7 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
+    private final PlanService planService;
     private final CenterRepository centerRepository;
     private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
@@ -151,6 +152,10 @@ public class AuthService {
             center = centerRepository.findById(effectiveCenterId)
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Center", "id", effectiveCenterId));
+        }
+
+        if (request.getRole() == Role.RADIOLOGIST && center != null) {
+            planService.assertCanAddRadiologist(center);
         }
 
         String plainPassword = (request.getPassword() != null && !request.getPassword().isBlank())

@@ -43,4 +43,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("SELECT u FROM User u LEFT JOIN FETCH u.center WHERE u.center.id = :centerId")
     List<User> findByCenterIdWithCenter(@Param("centerId") Long centerId);
+
+    long countByCenterIdAndRoleAndIsActiveTrue(Long centerId, com.webris.ris.enums.Role role);
 }

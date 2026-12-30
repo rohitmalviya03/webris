@@ -30,6 +30,16 @@ public class PlanInfoResponse {
     private java.math.BigDecimal workstationAddonPrice;
     /** Current plan + add-on, per month */
     private java.math.BigDecimal currentMonthlyPrice;
+    /** Radiologists allowed now (plan + extra); 0 = unlimited */
+    private int maxRadiologists;
+    private int planRadiologists;
+    private int extraRadiologists;
+    private long radiologistsUsed;
+    private int extraBranches;
+    private int branchesAllowed;
+    private long branchesUsed;
+    private java.math.BigDecimal extraCenterPrice;
+    private java.math.BigDecimal extraRadiologistPrice;
     private long studiesThisMonth;
     private boolean limitReached;
     /** Charge per study above the limit; 0 means new studies stop at the limit. */
@@ -53,5 +63,7 @@ public class PlanInfoResponse {
         /** Workstation add-on price for this plan */
         private java.math.BigDecimal workstationMonthlyPrice;
         private java.math.BigDecimal extraStudyPrice;
+        /** 0 = unlimited */
+        private int maxRadiologists;
     }
 }

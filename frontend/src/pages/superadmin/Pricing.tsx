@@ -6,10 +6,10 @@ import api from '../../services/api'
 import type { PriceMap } from '../../types'
 
 const rows: { code: string; label: string; hint: string }[] = [
-  { code: 'TRIAL', label: 'Trial', hint: '30 days · 100 studies / month' },
-  { code: 'STARTER', label: 'Starter', hint: '300 studies / month' },
-  { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies / month' },
-  { code: 'ENTERPRISE', label: 'Enterprise', hint: '3000 studies / month' },
+  { code: 'TRIAL', label: 'Trial', hint: '30 days · 100 studies · 1 radiologist' },
+  { code: 'STARTER', label: 'Starter', hint: '300 studies · 2 radiologists' },
+  { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies · 5 radiologists' },
+  { code: 'ENTERPRISE', label: 'Enterprise', hint: '3000 studies · unlimited radiologists' },
 ]
 
 export default function Pricing() {
@@ -79,6 +79,27 @@ export default function Pricing() {
             })}
           </>
         )}
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+        <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons (per month, each)</div>
+        {[
+          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch)', hint: 'Every plan includes 1 center' },
+          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist', hint: 'Above the plan: Trial 1, Starter 2, Professional 5, Enterprise unlimited' },
+        ].map(r => (
+          <div key={r.code} className="flex items-center gap-4 px-5 py-4">
+            <div className="flex-1">
+              <div className="text-sm font-medium text-gray-900">{r.label}</div>
+              <div className="text-xs text-gray-500">{r.hint}</div>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-gray-500 text-sm">₹</span>
+              <input type="number" min="0" step="1" value={draft[r.code] ?? ''}
+                onChange={e => setDraft(d => ({ ...d, [r.code]: e.target.value }))}
+                className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="flex items-center gap-3">

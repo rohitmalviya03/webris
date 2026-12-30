@@ -33,6 +33,10 @@ function addDaysIso(iso: string, days: number): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 }
 
+const PLAN_RADIOLOGISTS: Record<CenterPlan, string> = {
+  TRIAL: '1 radiologist', STARTER: '2 radiologists', PROFESSIONAL: '5 radiologists', ENTERPRISE: 'Unlimited radiologists',
+}
+
 const PLAN_MAX: Record<CenterPlan, number> = {
   TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 3000,
 }
@@ -148,6 +152,8 @@ export default function CenterForm() {
     planEndDate: isEdit ? '' : addDaysIso(todayIso(), 30),
     maxStudiesPerMonth: 100,
     workstationEnabled: true,
+    extraBranches: 0,
+    extraRadiologists: 0,
   })
 
   const [adminForm, setAdminForm] = useState({
@@ -163,7 +169,10 @@ export default function CenterForm() {
   })
   const planPrice = Number(prices?.[form.plan] ?? 0)
   const addonPrice = Number(prices?.[`WORKSTATION_${form.plan}`] ?? 0)
+  const centerPrice = Number(prices?.ADDON_EXTRA_CENTER ?? 0)
+  const radPrice = Number(prices?.ADDON_EXTRA_RADIOLOGIST ?? 0)
   const monthlyTotal = planPrice + (form.workstationEnabled ? addonPrice : 0)
+    + centerPrice * form.extraBranches + (form.plan === 'ENTERPRISE' ? 0 : radPrice * form.extraRadiologists)
 
   const { data: center } = useQuery<CenterDetail>({
     queryKey: ['admin-center', id],
@@ -190,6 +199,8 @@ export default function CenterForm() {
         planEndDate: center.planEndDate ? center.planEndDate.substring(0, 10) : '',
         maxStudiesPerMonth: center.maxStudiesPerMonth,
         workstationEnabled: center.workstationEnabled !== false,
+        extraBranches: center.extraBranches ?? 0,
+        extraRadiologists: center.extraRadiologists ?? 0,
       })
       if (center.logoUrl) setLogoPreview(center.logoUrl)
     }
@@ -371,6 +382,7 @@ export default function CenterForm() {
                     {form.plan === p.value && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-violet-600" />}
                   </div>
                   <div className="text-xs text-gray-500">{p.desc}</div>
+                  <div className="text-xs text-gray-500">1 center · {PLAN_RADIOLOGISTS[p.value]}</div>
                   {prices && (
                     <div className="text-xs font-semibold text-gray-700 mt-1">
                       ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
@@ -408,10 +420,33 @@ export default function CenterForm() {
                   </button>
                 ))}
               </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Extra centers (branches) · ₹{centerPrice.toLocaleString('en-IN')}/mo each
+                  </label>
+                  <input type="number" min={0} value={form.extraBranches}
+                    onChange={e => setForm(f => ({ ...f, extraBranches: Math.max(0, Number(e.target.value) || 0) }))}
+                    className={inputCls} />
+                  <p className="text-xs text-gray-400 mt-1">Every plan includes 1 center</p>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Extra radiologists · ₹{radPrice.toLocaleString('en-IN')}/mo each
+                  </label>
+                  <input type="number" min={0} value={form.extraRadiologists}
+                    disabled={form.plan === 'ENTERPRISE'}
+                    onChange={e => setForm(f => ({ ...f, extraRadiologists: Math.max(0, Number(e.target.value) || 0) }))}
+                    className={inputCls} />
+                  <p className="text-xs text-gray-400 mt-1">Plan includes {PLAN_RADIOLOGISTS[form.plan]}</p>
+                </div>
+              </div>
               <div className="mt-3 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 text-sm">
                 <span className="text-gray-600">
                   Monthly charge: plan ₹{planPrice.toLocaleString('en-IN')}
                   {form.workstationEnabled && <> + workstation ₹{addonPrice.toLocaleString('en-IN')}</>}
+                  {form.extraBranches > 0 && <> + {form.extraBranches} center × ₹{centerPrice.toLocaleString('en-IN')}</>}
+                  {form.extraRadiologists > 0 && <> + {form.extraRadiologists} radiologist × ₹{radPrice.toLocaleString('en-IN')}</>}
                 </span>
                 <span className="font-bold text-gray-900">₹{monthlyTotal.toLocaleString('en-IN')}/mo</span>
               </div>

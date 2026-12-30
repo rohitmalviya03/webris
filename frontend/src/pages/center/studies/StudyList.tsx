@@ -139,6 +139,7 @@ export default function StudyList() {
                         <span className="font-mono text-xs bg-primary-50 text-primary-700 px-2 py-0.5 rounded">
                           {s.labNo}
                         </span>
+                        {s.branchName && <div className="text-xs text-gray-400 mt-1">{s.branchName}</div>}
                       </td>
                       <td className="td">
                         <div className="font-medium text-gray-900">{s.patientName}</div>

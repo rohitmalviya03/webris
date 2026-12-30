@@ -77,6 +77,24 @@ public class Center {
     @Builder.Default
     private Boolean workstationEnabled = true;
 
+    /** Extra centers (branches) bought as add-ons, on top of the main branch every plan includes. */
+    @Column(name = "extra_branches")
+    @Builder.Default
+    private Integer extraBranches = 0;
+
+    /** Extra radiologist IDs bought as add-ons, on top of the plan's radiologists. */
+    @Column(name = "extra_radiologists")
+    @Builder.Default
+    private Integer extraRadiologists = 0;
+
+    public int extraBranchCount() {
+        return extraBranches != null ? Math.max(0, extraBranches) : 0;
+    }
+
+    public int extraRadiologistCount() {
+        return extraRadiologists != null ? Math.max(0, extraRadiologists) : 0;
+    }
+
     /** Effective workstation setting (null counts as enabled). */
     public boolean usesWorkstation() {
         return !Boolean.FALSE.equals(workstationEnabled);

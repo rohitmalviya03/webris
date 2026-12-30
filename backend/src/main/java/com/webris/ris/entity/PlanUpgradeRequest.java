@@ -38,6 +38,18 @@ public class PlanUpgradeRequest {
     @Column(name = "requested_workstation")
     private Boolean requestedWorkstation;
 
+    @Column(name = "current_extra_branches")
+    private Integer currentExtraBranches;
+
+    @Column(name = "requested_extra_branches")
+    private Integer requestedExtraBranches;
+
+    @Column(name = "current_extra_radiologists")
+    private Integer currentExtraRadiologists;
+
+    @Column(name = "requested_extra_radiologists")
+    private Integer requestedExtraRadiologists;
+
     /** Plan + add-on monthly price × months, recorded when approved. */
     @Column(name = "approved_amount", precision = 12, scale = 2)
     private java.math.BigDecimal approvedAmount;

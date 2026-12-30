@@ -96,6 +96,8 @@ public class SuperAdminService {
                 .planEndDate(req.getPlanEndDate())
                 .maxStudiesPerMonth(req.getMaxStudiesPerMonth() != null ? req.getMaxStudiesPerMonth() : 100)
                 .workstationEnabled(req.getWorkstationEnabled() == null || req.getWorkstationEnabled())
+                .extraBranches(req.getExtraBranches() != null ? Math.max(0, req.getExtraBranches()) : 0)
+                .extraRadiologists(req.getExtraRadiologists() != null ? Math.max(0, req.getExtraRadiologists()) : 0)
                 .build();
         PlanService.applyDefaultDates(center);
         center = centerRepository.save(center);
@@ -161,6 +163,8 @@ public class SuperAdminService {
         if (req.getPlanEndDate() != null)         center.setPlanEndDate(req.getPlanEndDate());
         if (req.getMaxStudiesPerMonth() != null)  center.setMaxStudiesPerMonth(req.getMaxStudiesPerMonth());
         if (req.getWorkstationEnabled() != null)  center.setWorkstationEnabled(req.getWorkstationEnabled());
+        if (req.getExtraBranches() != null)       center.setExtraBranches(Math.max(0, req.getExtraBranches()));
+        if (req.getExtraRadiologists() != null)   center.setExtraRadiologists(Math.max(0, req.getExtraRadiologists()));
 
         return toResponse(centerRepository.save(center));
     }
@@ -261,6 +265,8 @@ public class SuperAdminService {
                 .planEndDate(c.getPlanEndDate())
                 .maxStudiesPerMonth(c.getMaxStudiesPerMonth())
                 .workstationEnabled(c.usesWorkstation())
+                .extraBranches(c.extraBranchCount())
+                .extraRadiologists(c.extraRadiologistCount())
                 .createdAt(c.getCreatedAt())
                 .totalPatients(patientRepository.countByCenterId(c.getId()))
                 .totalStudies(studyRepository.countByCenterId(c.getId()))
@@ -299,6 +305,8 @@ public class SuperAdminService {
                 .planEndDate(c.getPlanEndDate())
                 .maxStudiesPerMonth(c.getMaxStudiesPerMonth())
                 .workstationEnabled(c.usesWorkstation())
+                .extraBranches(c.extraBranchCount())
+                .extraRadiologists(c.extraRadiologistCount())
                 .createdAt(c.getCreatedAt())
                 .totalPatients(patientCounts.getOrDefault(c.getId(), 0L))
                 .totalStudies(studyCounts.getOrDefault(c.getId(), 0L))

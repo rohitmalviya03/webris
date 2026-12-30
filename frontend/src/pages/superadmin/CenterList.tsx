@@ -9,10 +9,11 @@ import toast from 'react-hot-toast'
 import api from '../../services/api'
 import { CenterDetail, CenterPlan, SubscriptionStatus } from '../../types'
 import { fmtDateTime } from '../../utils/date'
+import { usePlanLabel } from '../../utils/plans'
 
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED'
 
-const PLAN_STYLE: Record<CenterPlan, string> = {
+const PLAN_STYLE: Record<string, string> = {
   TRIAL:        'bg-gray-100 text-gray-700 border-gray-200',
   CUSTOM:       'bg-amber-50 text-amber-700 border-amber-200',
   STARTER:      'bg-primary-50 text-primary-700 border-primary-200',
@@ -157,6 +158,7 @@ function ConfirmResetDialog({
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function CenterList() {
+  const planName = usePlanLabel()
   const qc = useQueryClient()
   const [filter, setFilter] = useState<Filter>('ALL')
   const [search, setSearch] = useState('')
@@ -332,8 +334,8 @@ export default function CenterList() {
                     <div className="text-xs text-gray-400">{c.phone ?? c.email ?? ''}</div>
                   </td>
                   <td className="td">
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${PLAN_STYLE[c.plan]}`}>
-                      {c.plan}
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${PLAN_STYLE[c.plan] ?? 'bg-primary-50 text-primary-700 border-primary-200'}`}>
+                      {planName(c.plan)}
                     </span>
                   </td>
                   <td className="td">

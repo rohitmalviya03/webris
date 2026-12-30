@@ -1,7 +1,8 @@
 package com.webris.ris.service;
 
+import com.webris.ris.config.PlanCatalog;
+
 import com.webris.ris.entity.PlanPrice;
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.repository.PlanPriceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,21 +52,21 @@ public class PricingService {
     );
 
     private final PlanPriceRepository repository;
+    private final PlanCatalogService planCatalogService;
 
-    /** All price codes in display order: each plan, then each plan's workstation add-on. */
+    /** All price codes in display order: each plan, each plan's extra-study price, then add-ons and storage. */
     @Transactional(readOnly = true)
     public Map<String, BigDecimal> getPrices() {
         Map<String, BigDecimal> stored = new LinkedHashMap<>();
         repository.findAll().forEach(p -> stored.put(p.getCode(), p.getMonthlyPrice()));
         Map<String, BigDecimal> out = new LinkedHashMap<>();
-        for (CenterPlan plan : CenterPlan.values()) {
-            if (plan == CenterPlan.CUSTOM) continue; // custom plans are priced per center
-            out.put(plan.name(), stored.getOrDefault(plan.name(), DEFAULTS.getOrDefault(plan.name(), BigDecimal.ZERO)));
+        for (PlanCatalog.PlanDefinition p : PlanCatalog.all()) {
+            if (PlanCatalog.CUSTOM.equals(p.plan())) continue; // custom plans are priced per center
+            out.put(p.plan(), p.monthlyPrice());
         }
-        for (CenterPlan plan : CenterPlan.values()) {
-            if (plan == CenterPlan.CUSTOM) continue;
-            String code = EXTRA_PREFIX + plan.name();
-            out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
+        for (PlanCatalog.PlanDefinition p : PlanCatalog.all()) {
+            if (PlanCatalog.CUSTOM.equals(p.plan())) continue;
+            out.put(EXTRA_PREFIX + p.plan(), p.extraStudyPrice());
         }
         for (String code : new String[]{EXTRA_CENTER, EXTRA_RADIOLOGIST, WORKSTATION_INSTALLATION}) {
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
@@ -88,17 +89,21 @@ public class PricingService {
             if (price == null || price.signum() < 0) {
                 throw new IllegalArgumentException("Price for " + code + " must be zero or more");
             }
-            repository.save(PlanPrice.builder().code(code).monthlyPrice(price).build());
+            // Plan prices live on the plan itself; add-ons and storage stay in plan_prices
+            if (!planCatalogService.setPrice(code, price)) {
+                repository.save(PlanPrice.builder().code(code).monthlyPrice(price).build());
+            }
         });
         return getPrices();
     }
 
-    public BigDecimal planPrice(CenterPlan plan) {
-        return getPrices().getOrDefault(plan.name(), BigDecimal.ZERO);
+    public BigDecimal planPrice(String plan) {
+        if (plan == null || PlanCatalog.CUSTOM.equals(plan)) return BigDecimal.ZERO;
+        return PlanCatalog.of(plan).monthlyPrice();
     }
 
     /** The workstation has no monthly charge, only a one-time installation charge. */
-    public BigDecimal addonPrice(CenterPlan plan) {
+    public BigDecimal addonPrice(String plan) {
         return BigDecimal.ZERO;
     }
 
@@ -108,9 +113,9 @@ public class PricingService {
     }
 
     /** Charge per study above the monthly limit. Trial never allows extra studies. */
-    public BigDecimal extraStudyPrice(CenterPlan plan) {
-        if (plan == null || plan == CenterPlan.TRIAL) return BigDecimal.ZERO;
-        return getPrices().getOrDefault(EXTRA_PREFIX + plan.name(), BigDecimal.ZERO);
+    public BigDecimal extraStudyPrice(String plan) {
+        if (plan == null || PlanCatalog.TRIAL.equals(plan) || PlanCatalog.CUSTOM.equals(plan)) return BigDecimal.ZERO;
+        return PlanCatalog.of(plan).extraStudyPrice();
     }
 
     /** Charge per study for the chosen retention (1 month is free). */
@@ -128,16 +133,16 @@ public class PricingService {
     }
 
     /** Full monthly charge: plan and extra radiologists (workstation and extra centers are one-time charges). */
-    public BigDecimal monthly(CenterPlan plan, boolean workstation, int extraCenters, int extraRadiologists) {
-        // Enterprise already has unlimited radiologists, so extra radiologists are never charged there
-        int rads = plan == CenterPlan.ENTERPRISE ? 0 : Math.max(0, extraRadiologists);
+    public BigDecimal monthly(String plan, boolean workstation, int extraCenters, int extraRadiologists) {
+        // A plan with unlimited radiologists never charges for extra ones
+        int rads = PlanCatalog.of(plan).maxRadiologists() == 0 ? 0 : Math.max(0, extraRadiologists);
         // Extra centers are a one-time charge (see extraCenterPrice), so they are not part of the monthly total
         return monthly(plan, workstation)
                 .add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
     }
 
     /** Monthly charge for a plan (the workstation adds no monthly charge). */
-    public BigDecimal monthly(CenterPlan plan, boolean workstation) {
+    public BigDecimal monthly(String plan, boolean workstation) {
         return planPrice(plan);
     }
 
@@ -169,7 +174,7 @@ public class PricingService {
     /** Recommended prices (10% below Nandico), for the Pricing page's reset button. */
     public Map<String, BigDecimal> defaultPrices() {
         Map<String, BigDecimal> out = new LinkedHashMap<>();
-        getPrices().keySet().forEach(code -> out.put(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
+        getPrices().forEach((code, now) -> out.put(code, DEFAULTS.getOrDefault(code, now)));
         return out;
     }
 }

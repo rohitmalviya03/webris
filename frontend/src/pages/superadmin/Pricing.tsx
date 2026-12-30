@@ -4,19 +4,18 @@ import { IndianRupee, Save, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
 import type { PriceMap } from '../../types'
+import PlanManager from './PlanManager'
 
-const rows: { code: string; label: string; hint: string }[] = [
-  { code: 'STARTER', label: 'Starter', hint: '300 studies · 1 center · 2 radiologists' },
-  { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies · 5 centers · 5 radiologists' },
-  { code: 'ENTERPRISE', label: 'Enterprise', hint: '3000 studies · 20 centers · unlimited radiologists' },
-]
+/** Add-on and storage prices edited on this page; plan prices are edited on each plan. */
+const ADDON_CODES = ['WORKSTATION_INSTALLATION', 'ADDON_EXTRA_CENTER', 'ADDON_EXTRA_RADIOLOGIST',
+  'STORAGE_MONTH_6', 'STORAGE_YEAR_1', 'STORAGE_YEAR_3', 'STORAGE_YEAR_5']
 
 export default function Pricing() {
   const qc = useQueryClient()
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [loadingRec, setLoadingRec] = useState(false)
 
-  const { data, isLoading } = useQuery<PriceMap>({
+  const { data } = useQuery<PriceMap>({
     queryKey: ['admin-pricing'],
     queryFn: () => api.get('/admin/pricing').then(r => r.data),
   })
@@ -28,7 +27,7 @@ export default function Pricing() {
   const saveMut = useMutation({
     mutationFn: () => api.put('/admin/pricing',
       Object.fromEntries(Object.entries(draft)
-        .filter(([k]) => !k.endsWith('TRIAL'))
+        .filter(([k]) => ADDON_CODES.includes(k))
         .map(([k, v]) => [k, Number(v || 0)]))),
     onSuccess: () => {
       toast.success('Prices saved')
@@ -38,7 +37,7 @@ export default function Pricing() {
       (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Could not save prices'),
   })
 
-  const invalid = Object.values(draft).some(v => v === '' || isNaN(Number(v)) || Number(v) < 0)
+  const invalid = Object.entries(draft).filter(([k]) => ADDON_CODES.includes(k)).some(([, v]) => v === '' || isNaN(Number(v)) || Number(v) < 0)
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -46,48 +45,18 @@ export default function Pricing() {
         <IndianRupee className="w-6 h-6 text-primary-600" />
         <div>
           <h1 className="text-xl font-bold text-gray-900">Pricing</h1>
-          <p className="text-sm text-gray-500">Plan prices, extra-study charges and add-ons</p>
+          <p className="text-sm text-gray-500">Plans, add-ons and image storage prices</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
-        {isLoading ? (
-          <div className="p-8 text-center text-gray-400">Loading…</div>
-        ) : (
-          <>
-            <div className="grid grid-cols-[1fr_9rem_8rem_7rem] gap-3 px-5 py-2 text-xs font-medium text-gray-500 uppercase">
-              <span>Plan</span><span>Monthly price</span><span>Extra study</span><span className="text-right">Total / mo</span>
-            </div>
-            {rows.map(r => {
-              const total = Number(draft[r.code] || 0)
-              return (
-                <div key={r.code} className="grid grid-cols-[1fr_9rem_8rem_7rem] gap-3 items-center px-5 py-4">
-                  <div>
-                    <div className="text-sm font-medium text-gray-900">{r.label}</div>
-                    <div className="text-xs text-gray-500">{r.hint}</div>
-                  </div>
-                  {[r.code, `EXTRA_${r.code}`].map(code => (
-                    <div key={code} className="flex items-center gap-1">
-                      <span className="text-gray-500 text-sm">₹</span>
-                      <input type="number" min="0" step="0.01" value={draft[code] ?? ''}
-                        onChange={e => setDraft(d => ({ ...d, [code]: e.target.value }))}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
-                    </div>
-                  ))}
-                  <div className="text-right text-sm font-semibold text-gray-900">₹{total.toLocaleString('en-IN')}</div>
-                </div>
-              )
-            })}
-          </>
-        )}
-      </div>
+      <PlanManager />
 
       <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
         <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons</div>
         {[
           { code: 'WORKSTATION_INSTALLATION', label: 'Workstation installation (one-time)', hint: 'DICOM viewer + PACS setup, charged once. No monthly charge.' },
-          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch), one-time', hint: 'Above the plan: Starter 1, Professional 5, Enterprise 20' },
-          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist, per month', hint: 'Above the plan: Starter 2, Professional 5, Enterprise unlimited' },
+          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch), one-time', hint: "Above the centres included in the centre's plan" },
+          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist, per month', hint: "Above the radiologists included in the centre's plan (never charged on unlimited plans)" },
         ].map(r => (
           <div key={r.code} className="flex items-center gap-4 px-5 py-4">
             <div className="flex-1">
@@ -130,14 +99,14 @@ export default function Pricing() {
         <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending || invalid}
           className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
           {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save prices
+          Save add-on prices
         </button>
         <button type="button" disabled={loadingRec}
           onClick={async () => {
             setLoadingRec(true)
             try {
               const { data: rec } = await api.get<PriceMap>('/admin/pricing/recommended')
-              setDraft(Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, String(v)])))
+              setDraft(d => ({ ...d, ...Object.fromEntries(Object.entries(rec).filter(([k]) => ADDON_CODES.includes(k)).map(([k, v]) => [k, String(v)])) }))
               toast.success('Recommended prices filled in. Review and save.')
             } catch {
               toast.error('Could not load recommended prices')
@@ -146,12 +115,10 @@ export default function Pricing() {
             }
           }}
           className="text-sm text-primary-700 border border-primary-300 hover:bg-primary-50 px-3 py-2 rounded-lg whitespace-nowrap">
-          Use recommended (10% below Nandico)
+          Use recommended add-on prices
         </button>
         <p className="text-xs text-gray-500">
-          A center pays its plan price each month. The workstation and extra centers are charged once.
-          Studies above the plan's monthly limit are charged at the extra-study price; with 0, new studies stop at the limit.
-          Approved plan requests record the amount for the approved months.
+          The workstation and extra centres are charged once; extra radiologists and storage are charged monthly.
         </p>
       </div>
     </div>

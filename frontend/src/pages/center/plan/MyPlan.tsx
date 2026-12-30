@@ -11,7 +11,7 @@ import { InvoiceStatus, downloadInvoice, fmtDate } from '../../../components/com
 import { Download } from 'lucide-react'
 import PaySection from './PaySection'
 
-const planLabel: Record<CenterPlan, string> = {
+const planLabelMap: Record<string, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
 }
 
@@ -324,7 +324,7 @@ export default function MyPlan() {
           <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
           <div className="flex-1 text-sm text-amber-900">
             <div className="font-semibold">
-              Request to move to {planLabel[data.pendingRequest.requestedPlan]} is pending
+              Request to move to {data.pendingRequest.requestedPlanLabel ?? planLabelMap[data.pendingRequest.requestedPlan] ?? data.pendingRequest.requestedPlan} is pending
             </div>
             <div className="mt-0.5">Sent {fmtDateTime(data.pendingRequest.createdAt)}. Your plan changes once it is approved.</div>
           </div>
@@ -359,6 +359,11 @@ export default function MyPlan() {
                   {isSelected && <CheckCircle className="w-4 h-4 text-primary-600" />}
                 </div>
                 <div className="text-sm text-gray-500 mt-1">{p.description}</div>
+                {p.features && (
+                  <ul className="mt-2 space-y-0.5 text-xs text-gray-600 list-disc pl-4">
+                    {p.features.split('\n').map(f => f.trim()).filter(Boolean).map(f => <li key={f}>{f}</li>)}
+                  </ul>
+                )}
                 {p.plan !== 'CUSTOM' && (
                   <div className="text-xs text-gray-400 mt-2">{p.maxStudiesPerMonth} studies / month</div>
                 )}
@@ -451,7 +456,7 @@ export default function MyPlan() {
               <button onClick={() => requestMut.mutate()} disabled={requestMut.isPending}
                 className="btn-primary">
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {selected === 'CUSTOM' ? 'Request a custom quote' : `Request ${planLabel[selected]} plan`}
+                {selected === 'CUSTOM' ? 'Request a custom quote' : `Request ${selectedOption?.label ?? planLabelMap[selected] ?? selected} plan`}
               </button>
               <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null); setWantRetention(null) }}
                 className="text-sm text-gray-600 px-3 py-2">Cancel</button>
@@ -471,7 +476,7 @@ export default function MyPlan() {
             {data.history.map(r => (
               <li key={r.id} className="px-5 py-3 text-sm flex flex-wrap items-center gap-3">
                 <span className="text-gray-900">
-                  {planLabel[r.currentPlan]} → {planLabel[r.requestedPlan]}
+                  {r.currentPlanLabel ?? planLabelMap[r.currentPlan] ?? r.currentPlan} → {r.requestedPlanLabel ?? planLabelMap[r.requestedPlan] ?? r.requestedPlan}
                   {r.currentWorkstation !== r.requestedWorkstation &&
                     <span className="text-gray-500"> · {r.requestedWorkstation ? 'add workstation' : 'remove workstation'}</span>}
                   {r.requestedExtraBranches != null && r.requestedExtraBranches !== r.currentExtraBranches &&

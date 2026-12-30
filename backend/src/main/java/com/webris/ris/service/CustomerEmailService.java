@@ -125,7 +125,7 @@ public class CustomerEmailService {
         String when = daysLeft <= 1 ? "tomorrow" : "in " + daysLeft + " days";
         StringBuilder b = new StringBuilder();
         b.append(p("Hello,"));
-        boolean renews = autoRenew && c.getPlan() != com.webris.ris.enums.CenterPlan.TRIAL;
+        boolean renews = autoRenew && !com.webris.ris.config.PlanCatalog.TRIAL.equals(c.getPlan());
         if (renews) {
             b.append(p("The current period of the LabNexa RIS plan for <b>" + esc(c.getName()) + "</b> ends " + when + ", on <b>"
                     + esc(c.getPlanEndDate().format(DATE)) + "</b>. The plan continues into the next period, and its invoice will be emailed "
@@ -333,8 +333,7 @@ public class CustomerEmailService {
     }
 
     private static String planLabel(Center c) {
-        return PlanCatalog.all().stream().filter(p -> p.plan() == c.getPlan()).map(PlanCatalog.PlanDefinition::label)
-                .findFirst().orElse(c.getPlan() != null ? c.getPlan().name() : "Plan");
+        return c.getPlan() != null ? PlanCatalog.label(c.getPlan()) : "Plan";
     }
 
     private static String inr(BigDecimal v) {

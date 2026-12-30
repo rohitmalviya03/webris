@@ -1,6 +1,5 @@
 package com.webris.ris.entity;
 
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.PlanRequestStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -24,13 +23,11 @@ public class PlanUpgradeRequest {
     @JoinColumn(name = "center_id", nullable = false)
     private Center center;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "current_plan", nullable = false)
-    private CenterPlan currentPlan;
+    @Column(name = "current_plan", nullable = false, length = 40)
+    private String currentPlan;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "requested_plan", nullable = false)
-    private CenterPlan requestedPlan;
+    @Column(name = "requested_plan", nullable = false, length = 40)
+    private String requestedPlan;
 
     @Column(name = "current_workstation")
     private Boolean currentWorkstation;

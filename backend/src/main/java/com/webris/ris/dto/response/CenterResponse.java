@@ -1,6 +1,5 @@
 package com.webris.ris.dto.response;
 
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.SubscriptionStatus;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -26,7 +25,7 @@ public class CenterResponse {
     private Boolean isActive;
     private String notes;
 
-    private CenterPlan plan;
+    private String plan;
     private SubscriptionStatus subscriptionStatus;
     private LocalDateTime planStartDate;
     private LocalDateTime planEndDate;

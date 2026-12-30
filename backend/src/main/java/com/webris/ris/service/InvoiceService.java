@@ -348,8 +348,7 @@ public class InvoiceService {
     }
 
     private static String planLabel(Center c) {
-        return PlanCatalog.all().stream().filter(p -> p.plan() == c.getPlan()).map(PlanCatalog.PlanDefinition::label)
-                .findFirst().orElse(c.getPlan() != null ? c.getPlan().name() : "Plan");
+        return c.getPlan() != null ? PlanCatalog.label(c.getPlan()) : "Plan";
     }
 
     private static Line line(String desc, int qty, BigDecimal rate, boolean oneTime) {

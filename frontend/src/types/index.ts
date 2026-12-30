@@ -11,7 +11,24 @@ export type PaymentStatus = 'PENDING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'WAIVE
 
 export type ReportStatus = 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'FINAL'
 
-export type CenterPlan = 'TRIAL' | 'STARTER' | 'PROFESSIONAL' | 'ENTERPRISE' | 'CUSTOM'
+/** Plan code: TRIAL, STARTER, PROFESSIONAL, ENTERPRISE, CUSTOM or any plan the super admin creates */
+export type CenterPlan = string
+
+export interface SubscriptionPlan {
+  code: string
+  label: string
+  description: string | null
+  maxStudiesPerMonth: number
+  defaultDays: number
+  maxRadiologists: number
+  maxCenters: number
+  monthlyPrice: number
+  extraStudyPrice: number
+  features: string | null
+  active: boolean
+  sortOrder: number
+  systemPlan: boolean
+}
 
 export type SubscriptionStatus = 'ACTIVE' | 'TRIAL' | 'EXPIRED' | 'SUSPENDED'
 
@@ -225,6 +242,8 @@ export interface PlanRequest {
   centerName: string
   currentPlan: CenterPlan
   requestedPlan: CenterPlan
+  currentPlanLabel?: string
+  requestedPlanLabel?: string
   currentWorkstation: boolean | null
   requestedWorkstation: boolean | null
   currentExtraBranches: number | null
@@ -256,6 +275,7 @@ export interface PlanOption {
   extraStudyPrice: number
   maxRadiologists: number
   maxCenters: number
+  features?: string | null
 }
 
 export interface PlanInfo {

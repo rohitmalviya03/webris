@@ -7,8 +7,9 @@ import {
 import api from '../../services/api'
 import { GlobalStats, CenterDetail, CenterPlan, SubscriptionStatus } from '../../types'
 import { fmtDateTime } from '../../utils/date'
+import { usePlanLabel } from '../../utils/plans'
 
-const PLAN_COLORS: Record<CenterPlan, string> = {
+const PLAN_COLORS: Record<string, string> = {
   TRIAL:        'bg-gray-100 text-gray-700',
   CUSTOM:       'bg-amber-100 text-amber-700',
   STARTER:      'bg-primary-100 text-primary-700',
@@ -24,6 +25,7 @@ const SUB_COLORS: Record<SubscriptionStatus, string> = {
 }
 
 export default function AdminDashboard() {
+  const planName = usePlanLabel()
   const { data: stats } = useQuery<GlobalStats>({
     queryKey: ['admin-stats'],
     queryFn: () => api.get('/admin/stats').then(r => r.data),
@@ -141,8 +143,8 @@ export default function AdminDashboard() {
                     </div>
                   </td>
                   <td className="td">
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${PLAN_COLORS[c.plan]}`}>
-                      {c.plan}
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${PLAN_COLORS[c.plan] ?? 'bg-primary-100 text-primary-700'}`}>
+                      {planName(c.plan)}
                     </span>
                   </td>
                   <td className="td">

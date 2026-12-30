@@ -1,7 +1,6 @@
 package com.webris.ris.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.SubscriptionStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -46,10 +45,10 @@ public class Center {
     @Builder.Default
     private Boolean isActive = true;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "plan")
+    /** Plan code from subscription_plans (STARTER, PROFESSIONAL ... or a plan the super admin made) */
+    @Column(name = "plan", length = 40)
     @Builder.Default
-    private CenterPlan plan = CenterPlan.STARTER;
+    private String plan = com.webris.ris.config.PlanCatalog.STARTER;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "subscription_status")
@@ -119,19 +118,19 @@ public class Center {
     private Integer customMaxRadiologists;
 
     public boolean onCustomPlan() {
-        return plan == CenterPlan.CUSTOM;
+        return com.webris.ris.config.PlanCatalog.CUSTOM.equals(plan);
     }
 
     /** Centers included in the center's plan (custom terms for CUSTOM). */
     public int planCenters() {
         if (onCustomPlan() && customMaxCenters != null) return Math.max(1, customMaxCenters);
-        return com.webris.ris.config.PlanCatalog.of(plan != null ? plan : CenterPlan.STARTER).maxCenters();
+        return com.webris.ris.config.PlanCatalog.of(plan).maxCenters();
     }
 
     /** Radiologists included in the center's plan; 0 = unlimited. */
     public int planRadiologists() {
         if (onCustomPlan() && customMaxRadiologists != null) return Math.max(0, customMaxRadiologists);
-        return com.webris.ris.config.PlanCatalog.of(plan != null ? plan : CenterPlan.STARTER).maxRadiologists();
+        return com.webris.ris.config.PlanCatalog.of(plan).maxRadiologists();
     }
 
     public int extraBranchCount() {

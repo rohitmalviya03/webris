@@ -1,6 +1,5 @@
 package com.webris.ris.dto.request;
 
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.SubscriptionStatus;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -22,7 +21,7 @@ public class CenterUpdateRequest {
     private String pincode;
     private String notes;
 
-    private CenterPlan plan;
+    private String plan;
     private SubscriptionStatus subscriptionStatus;
     private LocalDateTime planStartDate;
     private LocalDateTime planEndDate;

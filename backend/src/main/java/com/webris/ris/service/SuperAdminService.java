@@ -9,7 +9,6 @@ import com.webris.ris.dto.response.GlobalStatsResponse;
 import com.webris.ris.dto.response.ResetPasswordResponse;
 import com.webris.ris.entity.Center;
 import com.webris.ris.entity.User;
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.Role;
 import com.webris.ris.enums.SubscriptionStatus;
 import com.webris.ris.exception.ResourceNotFoundException;
@@ -79,12 +78,18 @@ public class SuperAdminService {
         return toResponse(center);
     }
 
+    /** A plan the super admin may put a center on: it exists and is offered (Trial is not). */
+    private static void requireOffered(String plan) {
+        if (!com.webris.ris.config.PlanCatalog.exists(plan)) throw new IllegalArgumentException("Unknown plan: " + plan);
+        var def = com.webris.ris.config.PlanCatalog.of(plan);
+        if (com.webris.ris.config.PlanCatalog.TRIAL.equals(plan)) throw new IllegalArgumentException("The Trial plan is no longer offered.");
+        if (!def.active()) throw new IllegalArgumentException("The " + def.label() + " plan is not offered now. Turn on \"Offer to centres\" on the Pricing page first.");
+    }
+
     @Transactional
     public CreatedCenterResponse createCenter(CenterRequest req) {
-        if (req.getPlan() == CenterPlan.TRIAL) {
-            throw new IllegalArgumentException("The Trial plan is no longer offered. Choose Starter, Professional or Enterprise.");
-        }
-        CenterPlan plan = req.getPlan() != null ? req.getPlan() : CenterPlan.STARTER;
+        String plan = req.getPlan() != null && !req.getPlan().isBlank() ? req.getPlan() : com.webris.ris.config.PlanCatalog.STARTER;
+        requireOffered(plan);
         Center center = Center.builder()
                 .name(req.getName())
                 .address(req.getAddress())
@@ -185,9 +190,7 @@ public class SuperAdminService {
         center.setState(req.getState());
         center.setPincode(req.getPincode());
         center.setNotes(req.getNotes());
-        if (req.getPlan() == CenterPlan.TRIAL && center.getPlan() != CenterPlan.TRIAL) {
-            throw new IllegalArgumentException("The Trial plan is no longer offered.");
-        }
+        if (req.getPlan() != null && !req.getPlan().equals(center.getPlan())) requireOffered(req.getPlan());
         if (req.getPlan() != null)               center.setPlan(req.getPlan());
         if (req.getSubscriptionStatus() != null) center.setSubscriptionStatus(req.getSubscriptionStatus());
         if (req.getPlanStartDate() != null)       center.setPlanStartDate(req.getPlanStartDate());
@@ -211,9 +214,7 @@ public class SuperAdminService {
         Center center = centerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", id));
 
-        if (req.getPlan() == CenterPlan.TRIAL && center.getPlan() != CenterPlan.TRIAL) {
-            throw new IllegalArgumentException("The Trial plan is no longer offered.");
-        }
+        if (req.getPlan() != null && !req.getPlan().equals(center.getPlan())) requireOffered(req.getPlan());
         if (req.getPlan() != null)               center.setPlan(req.getPlan());
         if (req.getSubscriptionStatus() != null) center.setSubscriptionStatus(req.getSubscriptionStatus());
         if (req.getPlanStartDate() != null)       center.setPlanStartDate(req.getPlanStartDate());
@@ -257,10 +258,10 @@ public class SuperAdminService {
         long activeCenters       = all.stream().filter(c -> Boolean.TRUE.equals(c.getIsActive())).count();
         long inactiveCenters     = totalCenters - activeCenters;
         long expiredSubs         = all.stream().filter(c -> c.getSubscriptionStatus() == SubscriptionStatus.EXPIRED).count();
-        long trialCenters        = all.stream().filter(c -> c.getPlan() == CenterPlan.TRIAL).count();
-        long starterCenters      = all.stream().filter(c -> c.getPlan() == CenterPlan.STARTER).count();
-        long professionalCenters = all.stream().filter(c -> c.getPlan() == CenterPlan.PROFESSIONAL).count();
-        long enterpriseCenters   = all.stream().filter(c -> c.getPlan() == CenterPlan.ENTERPRISE).count();
+        long trialCenters        = all.stream().filter(c -> com.webris.ris.config.PlanCatalog.TRIAL.equals(c.getPlan())).count();
+        long starterCenters      = all.stream().filter(c -> com.webris.ris.config.PlanCatalog.STARTER.equals(c.getPlan())).count();
+        long professionalCenters = all.stream().filter(c -> com.webris.ris.config.PlanCatalog.PROFESSIONAL.equals(c.getPlan())).count();
+        long enterpriseCenters   = all.stream().filter(c -> com.webris.ris.config.PlanCatalog.ENTERPRISE.equals(c.getPlan())).count();
 
         long totalPatients  = patientRepository.count();
         long totalStudies   = studyRepository.count();

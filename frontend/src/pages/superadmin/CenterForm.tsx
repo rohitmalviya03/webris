@@ -11,13 +11,8 @@ import api from '../../services/api'
 import { CenterDetail, CenterPlan, SubscriptionStatus, PriceMap, StorageRetention, RETENTION_LABEL } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 import { generatePassword } from '../../utils/password'
+import { useAdminPlans } from '../../utils/plans'
 
-const PLANS: { value: CenterPlan; label: string; desc: string }[] = [
-  { value: 'STARTER',      label: 'Starter',      desc: 'Basic plan, 300 studies/month' },
-  { value: 'PROFESSIONAL', label: 'Professional', desc: 'Advanced plan, 1000 studies/month' },
-  { value: 'ENTERPRISE',   label: 'Enterprise',   desc: '3000 studies/month, priority support' },
-  { value: 'CUSTOM',       label: 'Custom',       desc: 'Above 3000 studies/month, your terms' },
-]
 
 const SUB_STATUSES: SubscriptionStatus[] = ['ACTIVE', 'EXPIRED', 'SUSPENDED']
 
@@ -33,18 +28,8 @@ function addDaysIso(iso: string, days: number): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 }
 
-const PLAN_CENTERS: Record<CenterPlan, number> = {
-  TRIAL: 1, STARTER: 1, PROFESSIONAL: 5, ENTERPRISE: 20, CUSTOM: 20,
-}
 
-const PLAN_RADIOLOGISTS: Record<CenterPlan, string> = {
-  TRIAL: '1 radiologist', STARTER: '2 radiologists', PROFESSIONAL: '5 radiologists', ENTERPRISE: 'Unlimited radiologists',
-  CUSTOM: 'radiologists as agreed',
-}
 
-const PLAN_MAX: Record<CenterPlan, number> = {
-  TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 3000, CUSTOM: 5000,
-}
 
 interface CreatedCenterResponse {
   center: CenterDetail
@@ -186,11 +171,23 @@ export default function CenterForm() {
     queryKey: ['admin-pricing'],
     queryFn: () => api.get('/admin/pricing').then(r => r.data),
   })
+  // Plans come from the Pricing page (super admin can add or change them)
+  const { data: planRows = [] } = useAdminPlans()
+  const planList = planRows.map(r => r.plan)
+  const planOf = (code: string) => planList.find(p => p.code === code)
+  const PLANS = planList
+    .filter(p => (p.active && p.code !== 'TRIAL') || p.code === form.plan)
+    .map(p => ({ value: p.code, label: p.label, desc: p.description ?? '' }))
+  const PLAN_CENTERS: Record<string, number> = Object.fromEntries(planList.map(p => [p.code, p.maxCenters]))
+  const PLAN_RADIOLOGISTS: Record<string, string> = Object.fromEntries(planList.map(p => [p.code,
+    p.code === 'CUSTOM' ? 'radiologists as agreed'
+      : p.maxRadiologists === 0 ? 'Unlimited radiologists' : `${p.maxRadiologists} radiologist${p.maxRadiologists === 1 ? '' : 's'}`]))
+  const PLAN_MAX: Record<string, number> = Object.fromEntries(planList.map(p => [p.code, p.maxStudiesPerMonth]))
   const isCustom = form.plan === 'CUSTOM'
   const planPrice = isCustom ? form.customPlanPrice : Number(prices?.[form.plan] ?? 0)
   const installPrice = Number(prices?.WORKSTATION_INSTALLATION ?? 0)
   const includedCenters = isCustom ? form.customMaxCenters : PLAN_CENTERS[form.plan]
-  const unlimitedRads = isCustom ? form.customMaxRadiologists === 0 : form.plan === 'ENTERPRISE'
+  const unlimitedRads = isCustom ? form.customMaxRadiologists === 0 : planOf(form.plan)?.maxRadiologists === 0
   const centerPrice = Number(prices?.ADDON_EXTRA_CENTER ?? 0)
   const radPrice = Number(prices?.ADDON_EXTRA_RADIOLOGIST ?? 0)
   const monthlyTotal = planPrice
@@ -297,11 +294,11 @@ export default function CenterForm() {
     setForm(f => ({
       ...f,
       plan,
-      maxStudiesPerMonth: PLAN_MAX[plan],
+      maxStudiesPerMonth: PLAN_MAX[plan] ?? f.maxStudiesPerMonth,
       // New center: fill the plan period so it is never left open-ended (dates stay editable)
       ...(!isEdit ? {
         planStartDate: f.planStartDate || todayIso(),
-        planEndDate: f.planEndDate || addDaysIso(f.planStartDate || todayIso(), 30),
+        planEndDate: f.planEndDate || addDaysIso(f.planStartDate || todayIso(), planOf(plan)?.defaultDays ?? 30),
         subscriptionStatus: 'ACTIVE' as SubscriptionStatus,
       } : {}),
     }))
@@ -462,7 +459,8 @@ export default function CenterForm() {
                 This center is on the old Trial plan, which is no longer offered. Choose a plan below to move it.
               </p>
             )}
-            <div className="grid grid-cols-4 gap-3 mb-5">
+            {PLANS.length === 0 && <p className="mb-3 text-sm text-gray-500">Loading plans…</p>}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
               {PLANS.map(p => (
                 <button key={p.value} type="button" onClick={() => handlePlanChange(p.value)}
                   className={`p-3 rounded-xl border-2 text-left transition-all ${

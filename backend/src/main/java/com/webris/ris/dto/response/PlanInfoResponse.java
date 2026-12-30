@@ -1,6 +1,5 @@
 package com.webris.ris.dto.response;
 
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.SubscriptionStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,7 +16,7 @@ import java.util.List;
 public class PlanInfoResponse {
     private Long centerId;
     private String centerName;
-    private CenterPlan plan;
+    private String plan;
     private SubscriptionStatus subscriptionStatus;
     /** OK, EXPIRED or BLOCKED (center inactive or suspended). */
     private String access;
@@ -87,7 +86,7 @@ public class PlanInfoResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PlanOption {
-        private CenterPlan plan;
+        private String plan;
         private String label;
         private String description;
         private int maxStudiesPerMonth;
@@ -98,5 +97,7 @@ public class PlanInfoResponse {
         /** 0 = unlimited */
         private int maxRadiologists;
         private int maxCenters;
+        /** One feature per line */
+        private String features;
     }
 }

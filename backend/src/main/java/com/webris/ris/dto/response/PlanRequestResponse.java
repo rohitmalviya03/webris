@@ -1,6 +1,5 @@
 package com.webris.ris.dto.response;
 
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.PlanRequestStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,8 +16,10 @@ public class PlanRequestResponse {
     private Long id;
     private Long centerId;
     private String centerName;
-    private CenterPlan currentPlan;
-    private CenterPlan requestedPlan;
+    private String currentPlan;
+    private String requestedPlan;
+    private String currentPlanLabel;
+    private String requestedPlanLabel;
     private Boolean currentWorkstation;
     private Boolean requestedWorkstation;
     private Integer currentExtraBranches;

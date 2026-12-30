@@ -7,7 +7,7 @@ import type { CenterPlan, PlanRequest, PlanRequestStatus } from '../../types'
 import { RETENTION_LABEL } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 
-const planLabel: Record<CenterPlan, string> = {
+const planLabelMap: Record<string, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
 }
 
@@ -92,7 +92,7 @@ export default function PlanRequests() {
                 <tr key={r.id}>
                   <td className="px-4 py-3 font-medium text-gray-900">{r.centerName}</td>
                   <td className="px-4 py-3">
-                    {planLabel[r.currentPlan]} → <span className="font-semibold">{planLabel[r.requestedPlan]}</span>
+                    {r.currentPlanLabel ?? planLabelMap[r.currentPlan] ?? r.currentPlan} → <span className="font-semibold">{r.requestedPlanLabel ?? planLabelMap[r.requestedPlan] ?? r.requestedPlan}</span>
                     <div className="text-xs text-gray-500">
                       {r.currentWorkstation !== r.requestedWorkstation
                         ? <>{wsText(r.currentWorkstation)} → <span className="font-medium">{wsText(r.requestedWorkstation)}</span></>
@@ -152,7 +152,7 @@ export default function PlanRequests() {
               {reviewing.action === 'approve' ? 'Approve' : 'Reject'} request from {reviewing.req.centerName}
             </h2>
             <p className="text-sm text-gray-600">
-              {planLabel[reviewing.req.currentPlan]} → {planLabel[reviewing.req.requestedPlan]}
+              {reviewing.req.currentPlanLabel ?? reviewing.req.currentPlan} → {reviewing.req.requestedPlanLabel ?? reviewing.req.requestedPlan}
               {' · '}{wsText(reviewing.req.requestedWorkstation)}
             </p>
             {reviewing.action === 'approve' && reviewing.req.requestedPlan === 'CUSTOM' && (

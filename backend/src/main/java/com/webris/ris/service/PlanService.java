@@ -8,7 +8,6 @@ import com.webris.ris.dto.response.PlanRequestResponse;
 import com.webris.ris.entity.Center;
 import com.webris.ris.entity.PlanUpgradeRequest;
 import com.webris.ris.entity.User;
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.PlanRequestStatus;
 import com.webris.ris.enums.SubscriptionStatus;
 import com.webris.ris.exception.PlanRestrictionException;
@@ -147,7 +146,7 @@ public class PlanService {
         long extraStudies = max > 0 ? Math.max(0, used - max) : 0;
         java.math.BigDecimal extraNow = pricingService.extraStudyPrice(c).multiply(java.math.BigDecimal.valueOf(extraStudies));
         PlanCatalog.PlanDefinition def = PlanCatalog.all().stream()
-                .filter(p -> p.plan() == c.getPlan()).findFirst().orElse(null); // older plans (e.g. Trial) may not be listed
+                .filter(p -> p.plan().equals(c.getPlan())).findFirst().orElse(null); // older plans may not be listed
 
         Long daysLeft = c.getPlanEndDate() == null ? null
                 : ChronoUnit.DAYS.between(LocalDateTime.now().toLocalDate(), c.getPlanEndDate().toLocalDate());
@@ -192,7 +191,7 @@ public class PlanService {
                 .extraStudiesThisMonth(max > 0 ? Math.max(0, used - max) : 0)
                 .extraChargesThisMonth(pricingService.extraStudyPrice(c)
                         .multiply(java.math.BigDecimal.valueOf(max > 0 ? Math.max(0, used - max) : 0)))
-                .planLabel(def != null ? def.label() : c.getPlan().name())
+                .planLabel(def != null ? def.label() : c.getPlan())
                 .planDescription(def != null ? def.description() : null)
                 .planMonthlyPrice(planPrice)
                 .extraRadiologistsMonthly(monthlyNow.subtract(planPrice).max(java.math.BigDecimal.ZERO))
@@ -201,7 +200,7 @@ public class PlanService {
                 .oneTimeExtraCenters(pricingService.extraCenterPrice().multiply(java.math.BigDecimal.valueOf(c.extraBranchCount())))
                 .pendingRequest(pending)
                 .history(all.stream().limit(10).map(r -> toResponse(r, c)).toList())
-                .plans(PlanCatalog.all().stream()
+                .plans(PlanCatalog.offered().stream()
                         .map(p -> PlanInfoResponse.PlanOption.builder()
                                 .plan(p.plan())
                                 .label(p.label())
@@ -212,6 +211,7 @@ public class PlanService {
                                 .extraStudyPrice(pricingService.extraStudyPrice(p.plan()))
                                 .maxRadiologists(p.maxRadiologists())
                                 .maxCenters(p.maxCenters())
+                                .features(p.features())
                                 .build())
                         .toList())
                 .build();
@@ -221,10 +221,13 @@ public class PlanService {
     public PlanRequestResponse createRequest(Long centerId, Long userId, PlanChangeRequest req) {
         Center c = centerRepository.findById(centerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", centerId));
-        if (req.getRequestedPlan() == CenterPlan.TRIAL) {
+        if (req.getRequestedPlan() == null || PlanCatalog.TRIAL.equals(req.getRequestedPlan())) {
             throw new IllegalArgumentException("Please choose a paid plan.");
         }
-        if (req.getRequestedPlan() == CenterPlan.CUSTOM && c.onCustomPlan()) {
+        if (!PlanCatalog.exists(req.getRequestedPlan()) || !PlanCatalog.of(req.getRequestedPlan()).active()) {
+            throw new IllegalArgumentException("This plan is not offered now. Please choose another plan.");
+        }
+        if (PlanCatalog.CUSTOM.equals(req.getRequestedPlan()) && c.onCustomPlan()) {
             throw new IllegalArgumentException("Your center is already on a custom plan.");
         }
         boolean wantWorkstation = req.getRequestedWorkstation() != null
@@ -234,7 +237,7 @@ public class PlanService {
         int wantRads = req.getRequestedExtraRadiologists() != null
                 ? Math.max(0, req.getRequestedExtraRadiologists()) : c.extraRadiologistCount();
         com.webris.ris.enums.StorageRetention wantRetention = req.getRequestedRetention() != null ? req.getRequestedRetention() : c.retention();
-        if (req.getRequestedPlan() == c.getPlan() && wantWorkstation == c.usesWorkstation()
+        if (req.getRequestedPlan().equals(c.getPlan()) && wantWorkstation == c.usesWorkstation()
                 && wantCenters == c.extraBranchCount() && wantRads == c.extraRadiologistCount()
                 && wantRetention == c.retention() && !isExpired(c)) {
             throw new IllegalArgumentException("Your center is already on this plan.");
@@ -295,7 +298,7 @@ public class PlanService {
         int months = req != null && req.getMonths() != null ? req.getMonths() : 1;
         Center c = r.getCenter();
 
-        if (r.getRequestedPlan() == CenterPlan.CUSTOM) {
+        if (PlanCatalog.CUSTOM.equals(r.getRequestedPlan())) {
             // Terms are agreed with the customer and set in the center form; just close the request.
             r.setStatus(PlanRequestStatus.APPROVED);
             r.setReviewedById(reviewerId);
@@ -394,6 +397,8 @@ public class PlanService {
                 .centerName(c.getName())
                 .currentPlan(r.getCurrentPlan())
                 .requestedPlan(r.getRequestedPlan())
+                .currentPlanLabel(PlanCatalog.label(r.getCurrentPlan()))
+                .requestedPlanLabel(PlanCatalog.label(r.getRequestedPlan()))
                 .currentWorkstation(r.getCurrentWorkstation())
                 .requestedWorkstation(r.getRequestedWorkstation())
                 .currentExtraBranches(r.getCurrentExtraBranches())
@@ -404,7 +409,7 @@ public class PlanService {
                 .requestedRetention(r.getRequestedRetention())
                 .requestedStoragePricePerStudy(pricingService.storagePricePerStudy(r.getRequestedRetention()))
                 .oneTimeCharge(oneTimeCharge(r))
-                .requestedMonthlyPrice(r.getRequestedPlan() == CenterPlan.CUSTOM ? null : pricingService.monthly(r.getRequestedPlan(),
+                .requestedMonthlyPrice(PlanCatalog.CUSTOM.equals(r.getRequestedPlan()) ? null : pricingService.monthly(r.getRequestedPlan(),
                         r.getRequestedWorkstation() == null || r.getRequestedWorkstation(),
                         r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0,
                         r.getRequestedExtraRadiologists() != null ? r.getRequestedExtraRadiologists() : 0))

@@ -2,7 +2,6 @@ package com.webris.ris.service;
 
 import com.webris.ris.entity.Center;
 import com.webris.ris.entity.PlanInvoice;
-import com.webris.ris.enums.CenterPlan;
 import com.webris.ris.enums.SubscriptionStatus;
 import com.webris.ris.repository.CenterRepository;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +49,7 @@ public class RenewalService {
         List<Long> due = centerRepository.findAll().stream()
                 .filter(c -> Boolean.TRUE.equals(c.getIsActive()))
                 .filter(c -> c.getSubscriptionStatus() == SubscriptionStatus.ACTIVE)
-                .filter(c -> c.getPlan() != null && c.getPlan() != CenterPlan.TRIAL)
+                .filter(c -> c.getPlan() != null && !com.webris.ris.config.PlanCatalog.TRIAL.equals(c.getPlan()))
                 .filter(c -> c.getPlanEndDate() != null && c.getPlanEndDate().isBefore(now)
                         // only plans that ended in the last 3 days (a server that was down catches up; old ones are left alone)
                         && c.getPlanEndDate().isAfter(now.minusDays(3)))

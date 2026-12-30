@@ -26,6 +26,18 @@ public class BillingController {
         return ResponseEntity.ok(billingService.createBilling(request, currentUser));
     }
 
+    /** Invoices of the caller's center, newest first. */
+    @GetMapping
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+    public ResponseEntity<org.springframework.data.domain.Page<BillingResponse>> listBilling(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        var pageable = org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        return ResponseEntity.ok(billingService.listForCenter(currentUser.getCenterId(), pageable));
+    }
+
     @GetMapping("/study/{studyId}")
     @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<BillingResponse> getBillingByStudy(

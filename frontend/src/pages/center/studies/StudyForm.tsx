@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Save, Loader2, Search, BookOpen, PenLine } from 'lucide-react'
+import { ArrowLeft, Save, Loader2, Search, BookOpen, PenLine, CreditCard } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
 import { Patient, PageResponse } from '../../../types'
@@ -38,7 +38,15 @@ export default function StudyForm() {
   const [testMode, setTestMode] = useState<'catalog' | 'manual'>('catalog')
   const [testSearch, setTestSearch] = useState('')
   const [selectedTest, setSelectedTest] = useState<TestCatalogItem | null>(null)
-  const [manualPrice, setManualPrice] = useState<string>('')
+  // Billing — collected on this page, saved together with the study
+  const [billNow, setBillNow] = useState(true)
+  const [amount, setAmount] = useState<string>('')
+  const [discount, setDiscount] = useState<string>('')
+  const [tax, setTax] = useState<string>('')
+  const [paymentMode, setPaymentMode] = useState<string>('CASH')
+  const [billingNotes, setBillingNotes] = useState<string>('')
+  const num = (v: string) => (v === '' || isNaN(Number(v)) ? 0 : Number(v))
+  const netAmount = num(amount) - num(discount) + num(tax)
   const [showTestDropdown, setShowTestDropdown] = useState(false)
 
   const { data: patients } = useQuery<PageResponse<Patient>>({
@@ -62,28 +70,29 @@ export default function StudyForm() {
     resolver: zodResolver(schema),
   })
 
-  const billingMutation = useMutation({
-    mutationFn: ({ studyId, amount }: { studyId: number; amount: number }) =>
-      api.post('/billing', { studyId, amount, discount: 0, tax: 0, paymentMode: null, notes: null }),
-  })
-
   const mutation = useMutation({
-    mutationFn: (data: FormData) => api.post('/studies', data),
-    onSuccess: async (res) => {
-      const price = testMode === 'catalog' ? selectedTest?.price : parseFloat(manualPrice)
-      if (price && price > 0) {
-        try {
-          await billingMutation.mutateAsync({ studyId: res.data.id, amount: price })
-          toast.success('Study created and billing added')
-        } catch {
-          toast.success('Study created (billing could not be auto-added)')
-        }
-      } else {
-        toast.success('Study order created')
-      }
+    mutationFn: (data: FormData) => api.post('/studies', {
+      ...data,
+      billing: billNow ? {
+        amount: num(amount),
+        discount: num(discount),
+        tax: num(tax),
+        paymentMode: paymentMode || null,
+        notes: billingNotes || null,
+      } : null,
+    }),
+    onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['studies'] })
-      qc.invalidateQueries({ queryKey: ['billing'] })
-      navigate('/center/studies')
+      qc.invalidateQueries({ queryKey: ['studies-billing'] })
+      qc.invalidateQueries({ queryKey: ['billing-list'] })
+      qc.invalidateQueries({ queryKey: ['my-plan'] })
+      if (billNow) {
+        toast.success('Study created and bill saved')
+        navigate(`/center/billing/${res.data.id}/print`)
+      } else {
+        toast.success('Study created. Add the bill later from Billing.')
+        navigate('/center/studies')
+      }
     },
     onError: (err: unknown) => {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -97,13 +106,22 @@ export default function StudyForm() {
     setShowTestDropdown(false)
     setValue('studyDescription', test.testName)
     if (test.modality) setValue('modality', test.modality)
+    setAmount(test.price != null ? String(test.price) : '')
+  }
+
+  function onSubmit(d: FormData) {
+    if (billNow) {
+      if (amount === '' || num(amount) < 0) { toast.error('Enter the bill amount (0 or more)'); return }
+      if (netAmount < 0) { toast.error('Discount cannot be more than the amount'); return }
+    }
+    mutation.mutate(d)
   }
 
   function switchMode(mode: 'catalog' | 'manual') {
     setTestMode(mode)
     setSelectedTest(null)
     setTestSearch('')
-    setManualPrice('')
+    setAmount('')
     reset({ patientId: undefined as unknown as number, studyDescription: '', modality: '', bodyPart: '', clinicalHistory: '', referringDoctor: '' })
     if (selectedPatient) setValue('patientId', selectedPatient.id)
   }
@@ -118,7 +136,7 @@ export default function StudyForm() {
       </div>
 
       <div className="card p-6 max-w-2xl">
-        <form onSubmit={handleSubmit(d => mutation.mutate(d))} className="space-y-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
           {/* Patient search */}
           <div>
@@ -263,28 +281,13 @@ export default function StudyForm() {
                   <input {...register('studyDescription')} className="input" placeholder="e.g. CT Brain, MRI Spine, X-Ray Chest" />
                   {errors.studyDescription && <p className="text-red-500 text-xs mt-1">{errors.studyDescription.message}</p>}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="label">Modality *</label>
-                    <select {...register('modality')} className="input">
-                      <option value="">Select modality</option>
-                      {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
-                    </select>
-                    {errors.modality && <p className="text-red-500 text-xs mt-1">{errors.modality.message}</p>}
-                  </div>
-                  <div>
-                    <label className="label">Price (₹)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={manualPrice}
-                      onChange={e => setManualPrice(e.target.value)}
-                      className="input"
-                      placeholder="0.00"
-                    />
-                    <p className="text-xs text-gray-400 mt-1">Optional — billing will be auto-created</p>
-                  </div>
+                <div>
+                  <label className="label">Modality *</label>
+                  <select {...register('modality')} className="input">
+                    <option value="">Select modality</option>
+                    {MODALITIES.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                  {errors.modality && <p className="text-red-500 text-xs mt-1">{errors.modality.message}</p>}
                 </div>
               </div>
             )}
@@ -307,11 +310,72 @@ export default function StudyForm() {
               placeholder="Patient's clinical history and symptoms..." />
           </div>
 
+          {/* Billing */}
+          <div className="border border-gray-200 rounded-lg">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50 rounded-t-lg">
+              <div className="flex items-center gap-2 font-medium text-gray-800 text-sm">
+                <CreditCard className="w-4 h-4" /> Billing
+              </div>
+              <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                <input type="checkbox" checked={billNow} onChange={e => setBillNow(e.target.checked)} />
+                Collect payment now
+              </label>
+            </div>
+            {billNow ? (
+              <div className="p-4 space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="label">Amount (₹) *</label>
+                    <input type="number" min="0" step="0.01" value={amount}
+                      onChange={e => setAmount(e.target.value)} className="input" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label className="label">Discount (₹)</label>
+                    <input type="number" min="0" step="0.01" value={discount}
+                      onChange={e => setDiscount(e.target.value)} className="input" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label className="label">Tax (₹)</label>
+                    <input type="number" min="0" step="0.01" value={tax}
+                      onChange={e => setTax(e.target.value)} className="input" placeholder="0.00" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="label">Payment Mode</label>
+                    <select value={paymentMode} onChange={e => setPaymentMode(e.target.value)} className="input">
+                      <option value="CASH">Cash</option>
+                      <option value="UPI">UPI</option>
+                      <option value="CARD">Card</option>
+                      <option value="NETBANKING">Net Banking</option>
+                      <option value="INSURANCE">Insurance</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Bill Notes</label>
+                    <input value={billingNotes} onChange={e => setBillingNotes(e.target.value)}
+                      className="input" placeholder="Optional" />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-4 py-2.5">
+                  <span className="text-sm text-green-800">Net amount</span>
+                  <span className={`text-lg font-bold ${netAmount < 0 ? 'text-red-600' : 'text-green-800'}`}>
+                    ₹{netAmount.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="px-4 py-3 text-sm text-gray-500">
+                The study will be created without a bill. You can add it later from Billing → New Invoice.
+              </p>
+            )}
+          </div>
+
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={isSubmitting || mutation.isPending} className="btn-primary">
               {(isSubmitting || mutation.isPending)
                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Creating...</>
-                : <><Save className="w-4 h-4" /> Create Study</>}
+                : <><Save className="w-4 h-4" /> {billNow ? 'Create Study & Save Bill' : 'Create Study'}</>}
             </button>
             <button type="button" onClick={() => navigate(-1)} className="btn-secondary">Cancel</button>
           </div>

@@ -59,6 +59,7 @@ export default function BillingForm() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['studies'] })
       qc.invalidateQueries({ queryKey: ['studies-billing'] })
+      qc.invalidateQueries({ queryKey: ['billing-list'] })
       toast.success('Invoice created & payment recorded')
       navigate('/center/billing')
     },

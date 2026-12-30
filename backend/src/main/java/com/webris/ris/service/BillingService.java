@@ -41,31 +41,57 @@ public class BillingService {
         }
 
         User createdBy = userRepository.findById(caller.getId()).orElse(null);
-        BigDecimal discount = request.getDiscount() != null ? request.getDiscount() : BigDecimal.ZERO;
-        BigDecimal tax = request.getTax() != null ? request.getTax() : BigDecimal.ZERO;
-        BigDecimal netAmount = request.getAmount().subtract(discount).add(tax);
+        return toResponse(createForStudy(study, request.getAmount(), request.getDiscount(), request.getTax(),
+                request.getPaymentMode(), request.getNotes(), createdBy));
+    }
+
+    /**
+     * Saves a paid invoice for the study and moves it to READY_FOR_SCAN.
+     * Shared by the Billing page and by study creation (same transaction as the study).
+     */
+    @Transactional
+    public Billing createForStudy(Study study, BigDecimal amount, BigDecimal discountIn, BigDecimal taxIn,
+                                  String paymentMode, String notes, User createdBy) {
+        if (amount == null || amount.signum() < 0) {
+            throw new IllegalArgumentException("Amount must be zero or more");
+        }
+        BigDecimal discount = discountIn != null ? discountIn : BigDecimal.ZERO;
+        BigDecimal tax = taxIn != null ? taxIn : BigDecimal.ZERO;
+        BigDecimal netAmount = amount.subtract(discount).add(tax);
+        if (netAmount.signum() < 0) {
+            throw new IllegalArgumentException("Discount cannot be more than the amount");
+        }
+        if (billingRepository.findByStudyId(study.getId()).isPresent()) {
+            throw new IllegalArgumentException("Billing already exists for this study");
+        }
 
         String invoiceNo = generateInvoiceNo();
         Billing billing = Billing.builder()
                 .study(study)
                 .invoiceNo(invoiceNo)
                 .testName(study.getStudyDescription())
-                .amount(request.getAmount())
+                .amount(amount)
                 .discount(discount)
                 .tax(tax)
                 .netAmount(netAmount)
                 .paymentStatus(PaymentStatus.PAID)
-                .paymentMode(request.getPaymentMode())
+                .paymentMode(paymentMode)
                 .paymentDate(LocalDateTime.now())
-                .notes(request.getNotes())
+                .notes(notes)
                 .createdBy(createdBy)
                 .build();
         billing = billingRepository.save(billing);
 
         study.setStatus(StudyStatus.READY_FOR_SCAN);
         studyRepository.save(study);
+        return billing;
+    }
 
-        return toResponse(billing);
+    /** All invoices of a center, newest first. */
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<BillingResponse> listForCenter(
+            Long centerId, org.springframework.data.domain.Pageable pageable) {
+        return billingRepository.findPageByCenterId(centerId, pageable).map(this::toResponse);
     }
 
     public BillingResponse getBillingByStudy(Long studyId, UserPrincipal caller) {
@@ -86,6 +112,9 @@ public class BillingService {
                 .id(b.getId())
                 .studyId(b.getStudy().getId())
                 .labNo(b.getStudy().getLabNo())
+                .patientName(b.getStudy().getPatient() != null ? b.getStudy().getPatient().getFullName() : null)
+                .patientCode(b.getStudy().getPatient() != null ? b.getStudy().getPatient().getPatientCode() : null)
+                .studyDescription(b.getStudy().getStudyDescription())
                 .invoiceNo(b.getInvoiceNo())
                 .testName(b.getTestName())
                 .amount(b.getAmount())

@@ -13,6 +13,9 @@ public class BillingResponse {
     private Long id;
     private Long studyId;
     private String labNo;
+    private String patientName;
+    private String patientCode;
+    private String studyDescription;
     private String invoiceNo;
     private String testName;
     private BigDecimal amount;

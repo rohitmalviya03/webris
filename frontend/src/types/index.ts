@@ -220,3 +220,24 @@ export interface PlanInfo {
   history: PlanRequest[]
   plans: PlanOption[]
 }
+
+/** One invoice row from GET /billing */
+export interface BillingRecord {
+  id: number
+  studyId: number
+  labNo: string
+  patientName: string | null
+  patientCode: string | null
+  studyDescription: string | null
+  invoiceNo: string
+  testName: string | null
+  amount: number
+  discount: number
+  tax: number
+  netAmount: number
+  paymentStatus: PaymentStatus
+  paymentMode: string | null
+  paymentDate: string | null
+  notes: string | null
+  createdAt: string
+}

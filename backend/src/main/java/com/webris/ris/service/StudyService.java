@@ -37,6 +37,7 @@ public class StudyService {
     private final OrthancService orthancService;
     private final StudyAccessGuard accessGuard;
     private final PlanService planService;
+    private final BillingService billingService;
 
     @Transactional
     public StudyResponse createStudy(StudyRequest request, Long centerId, Long userId) {
@@ -65,6 +66,13 @@ public class StudyService {
                 .createdBy(createdBy)
                 .build();
         study = studyRepository.save(study);
+
+        // Bill in the same transaction: if billing fails, the study is not created either
+        if (request.getBilling() != null) {
+            var b = request.getBilling();
+            billingService.createForStudy(study, b.getAmount(), b.getDiscount(), b.getTax(),
+                    b.getPaymentMode(), b.getNotes(), createdBy);
+        }
         return toResponse(study);
     }
 

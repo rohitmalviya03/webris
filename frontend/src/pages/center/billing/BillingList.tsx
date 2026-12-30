@@ -1,18 +1,20 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Plus, CreditCard, Printer } from 'lucide-react'
 import api from '../../../services/api'
-import { Study, PageResponse } from '../../../types'
+import { BillingRecord, PageResponse } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import { fmtDateTime } from '../../../utils/date'
 
 export default function BillingList() {
-  const { data, isLoading } = useQuery<PageResponse<Study>>({
-    queryKey: ['studies-billing'],
-    queryFn: () => api.get('/studies', { params: { size: 50 } }).then(r => r.data),
+  const [page, setPage] = useState(0)
+  const { data, isLoading } = useQuery<PageResponse<BillingRecord>>({
+    queryKey: ['billing-list', page],
+    queryFn: () => api.get('/billing', { params: { page, size: 50 } }).then(r => r.data),
   })
 
-  const studies = data?.content ?? []
+  const bills = data?.content ?? []
 
   return (
     <div>
@@ -38,27 +40,28 @@ export default function BillingList() {
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i}><td colSpan={8}><div className="td animate-pulse h-4 bg-gray-100 rounded" /></td></tr>
                 ))
-              ) : studies.filter(s => s.billing).length === 0 ? (
+              ) : bills.length === 0 ? (
                 <tr><td colSpan={8} className="td text-center py-10 text-gray-400">
                   <CreditCard className="w-8 h-8 mx-auto mb-2 opacity-40" />
                   No billing records found
                 </td></tr>
-              ) : studies.filter(s => s.billing).map(s => (
-                <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="td font-mono text-xs">{s.labNo}</td>
-                  <td className="td font-medium">{s.patientName}</td>
-                  <td className="td text-gray-600">{s.studyDescription}</td>
-                  <td className="td font-mono text-xs">{s.billing!.invoiceNo}</td>
+              ) : bills.map(b => (
+                <tr key={b.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="td font-mono text-xs">{b.labNo}</td>
+                  <td className="td font-medium">{b.patientName}</td>
+                  <td className="td text-gray-600">{b.studyDescription ?? b.testName}</td>
+                  <td className="td font-mono text-xs">{b.invoiceNo}</td>
                   <td className="td">
-                    <div className="font-semibold">₹{s.billing!.netAmount}</div>
-                    {s.billing!.discount > 0 && (
-                      <div className="text-xs text-gray-400">Disc: ₹{s.billing!.discount}</div>
+                    <div className="font-semibold">₹{b.netAmount}</div>
+                    {b.discount > 0 && (
+                      <div className="text-xs text-gray-400">Disc: ₹{b.discount}</div>
                     )}
+                    {b.paymentMode && <div className="text-xs text-gray-400">{b.paymentMode}</div>}
                   </td>
-                  <td className="td"><StatusBadge status={s.billing!.paymentStatus} /></td>
-                  <td className="td text-gray-500 text-xs">{fmtDateTime(s.billing!.createdAt)}</td>
+                  <td className="td"><StatusBadge status={b.paymentStatus} /></td>
+                  <td className="td text-gray-500 text-xs">{fmtDateTime(b.createdAt)}</td>
                   <td className="td">
-                    <Link to={`/center/billing/${s.id}/print`}
+                    <Link to={`/center/billing/${b.studyId}/print`}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium rounded-lg transition-colors">
                       <Printer className="w-3 h-3" /> Print Bill
                     </Link>
@@ -68,6 +71,15 @@ export default function BillingList() {
             </tbody>
           </table>
         </div>
+        {data && data.totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 text-sm">
+            <span className="text-gray-500">Page {data.number + 1} of {data.totalPages} · {data.totalElements} bills</span>
+            <div className="flex gap-2">
+              <button className="btn-secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</button>
+              <button className="btn-secondary" disabled={page + 1 >= data.totalPages} onClick={() => setPage(p => p + 1)}>Next</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

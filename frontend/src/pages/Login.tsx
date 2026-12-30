@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -48,7 +48,7 @@ export default function Login() {
           <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 rounded-2xl mb-4">
             <Activity className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-white">WebRIS</h1>
+          <h1 className="text-3xl font-bold text-white">LabNexa RIS</h1>
           <p className="text-primary-200 mt-1">Radiology Information System</p>
         </div>
 
@@ -78,6 +78,9 @@ export default function Login() {
             </button>
           </form>
         </div>
+        <p className="text-center mt-6">
+          <Link to="/" className="text-sm text-primary-200 hover:text-white">Back to home page</Link>
+        </p>
       </div>
     </div>
   )

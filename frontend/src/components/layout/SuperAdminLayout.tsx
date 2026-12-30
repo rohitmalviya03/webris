@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import { LayoutDashboard, Building2, Users, LogOut, Shield, Crown, IndianRupee } from 'lucide-react'
+import { LayoutDashboard, Building2, Users, LogOut, Shield, Crown, IndianRupee, Inbox } from 'lucide-react'
 import clsx from 'clsx'
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { to: '/admin/users',     label: 'Users',      icon: Users },
   { to: '/admin/plan-requests', label: 'Plan Requests', icon: Crown },
   { to: '/admin/pricing', label: 'Pricing', icon: IndianRupee },
+  { to: '/admin/leads', label: 'Quote Requests', icon: Inbox },
 ]
 
 export default function SuperAdminLayout() {

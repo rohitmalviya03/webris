@@ -94,6 +94,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Only the login endpoint is truly public
                 .requestMatchers("/auth/login").permitAll()
+                // Home-page quote form (validated, rate-limited, honeypot)
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/public/contact").permitAll()
                 // Swagger / OpenAPI UI (dev convenience — no sensitive data exposed here)
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 // Health/info probes are public for load-balancer liveness checks

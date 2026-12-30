@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import Login from './pages/Login'
+import Home from './pages/Home'
+import Leads from './pages/superadmin/Leads'
 import CenterLayout from './components/layout/CenterLayout'
 import DoctorLayout from './components/layout/DoctorLayout'
 import SuperAdminLayout from './components/layout/SuperAdminLayout'
@@ -55,6 +57,12 @@ function CenterRoleGuard({ children, roles }: { children: React.ReactNode; roles
   return <>{children}</>
 }
 
+/** Visitors see the public home page; signed-in users go to their portal. */
+function HomeOrApp() {
+  const { isAuthenticated } = useAuthStore()
+  return isAuthenticated ? <RoleRouter /> : <Home />
+}
+
 function RoleRouter() {
   const { user } = useAuthStore()
   if (!user) return <Navigate to="/login" replace />
@@ -68,7 +76,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/" element={<ProtectedRoute><RoleRouter /></ProtectedRoute>} />
+        <Route path="/" element={<HomeOrApp />} />
 
         {/* Super Admin Portal */}
         <Route path="/admin" element={
@@ -83,6 +91,7 @@ export default function App() {
           <Route path="users" element={<UserList />} />
           <Route path="plan-requests" element={<PlanRequests />} />
           <Route path="pricing" element={<Pricing />} />
+          <Route path="leads" element={<Leads />} />
         </Route>
 
         {/* Center Portal — accessible by all center roles */}

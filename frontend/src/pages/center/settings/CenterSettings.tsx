@@ -3,6 +3,7 @@ import { Settings, ShieldCheck, Zap, CheckCircle, AlertCircle, Monitor, FileText
 import api from '../../../services/api'
 import { useAuthStore } from '../../../store/authStore'
 import toast from 'react-hot-toast'
+import { Link } from 'react-router-dom'
 
 interface CenterSettingsData {
   id: number
@@ -56,23 +57,6 @@ export default function CenterSettings() {
         Loading settings…
       </div>
     )
-  }
-
-  const handleWorkstation = async (value: boolean) => {
-    if (!settings) return
-    setSaving(true)
-    try {
-      const { data } = await api.patch<CenterSettingsData>('/centers/settings', { workstationEnabled: value })
-      setSettings(data)
-      if (user) login({ ...user, workstationEnabled: data.workstationEnabled })
-      toast.success(value
-        ? 'Radiologists will report from the workstation with the DICOM viewer.'
-        : 'Radiologists will use the report editor only, without the DICOM viewer.')
-    } catch {
-      toast.error('Failed to save settings')
-    } finally {
-      setSaving(false)
-    }
   }
 
   if (!settings) return null
@@ -156,8 +140,9 @@ export default function CenterSettings() {
           <div className="flex-1 min-w-0">
             <h2 className="text-base font-semibold text-gray-900">Reporting Mode</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Choose how radiologists write reports for your center. Use the report editor only if your
-              center does not send images to the PACS.
+              How radiologists write reports for your center. The workstation (DICOM viewer) is a paid
+              add-on that is part of your plan.{' '}
+              <Link to="/center/plan" className="text-primary-600 font-medium hover:underline">Change it from My Plan</Link>.
             </p>
             <div className="mt-4 grid grid-cols-1 gap-3">
               <WorkflowOption
@@ -165,8 +150,8 @@ export default function CenterSettings() {
                 icon={<Monitor className="w-4 h-4 text-blue-600" />}
                 title="Workstation (DICOM viewer + report)"
                 description="Images open in the viewer next to the report editor. Studies are linked to PACS images by accession number."
-                onClick={() => !workstationOn && handleWorkstation(true)}
-                disabled={saving || workstationOn}
+                onClick={() => {}}
+                disabled
                 colorActive="blue"
               />
               <WorkflowOption
@@ -174,8 +159,8 @@ export default function CenterSettings() {
                 icon={<FileText className="w-4 h-4 text-green-600" />}
                 title="Report editor only"
                 description="No viewer and no PACS sync. Radiologists open the case and write the report directly."
-                onClick={() => workstationOn && handleWorkstation(false)}
-                disabled={saving || !workstationOn}
+                onClick={() => {}}
+                disabled
                 colorActive="green"
               />
             </div>
@@ -189,7 +174,7 @@ export default function CenterSettings() {
         <span>
           The report verification setting applies to new report submissions only. Reports already
           in <strong>Submitted</strong> or <strong>Approved</strong> status are not affected. The reporting
-          mode applies as soon as a radiologist opens a case.
+          mode changes when your plan request is approved, and applies as soon as a radiologist opens a case.
         </span>
       </div>
     </div>

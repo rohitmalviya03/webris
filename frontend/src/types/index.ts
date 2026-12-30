@@ -164,6 +164,7 @@ export interface CenterDetail {
   totalStudies: number
   totalUsers: number
   monthlyStudies: number
+  workstationEnabled?: boolean | null
 }
 
 export interface GlobalStats {
@@ -191,6 +192,10 @@ export interface PlanRequest {
   centerName: string
   currentPlan: CenterPlan
   requestedPlan: CenterPlan
+  currentWorkstation: boolean | null
+  requestedWorkstation: boolean | null
+  requestedMonthlyPrice: number | null
+  approvedAmount: number | null
   status: PlanRequestStatus
   note: string | null
   requestedByName: string | null
@@ -205,6 +210,7 @@ export interface PlanOption {
   label: string
   description: string
   maxStudiesPerMonth: number
+  monthlyPrice: number
 }
 
 export interface PlanInfo {
@@ -217,6 +223,9 @@ export interface PlanInfo {
   planEndDate: string | null
   daysLeft: number | null
   maxStudiesPerMonth: number
+  workstationEnabled: boolean
+  workstationAddonPrice: number
+  currentMonthlyPrice: number
   studiesThisMonth: number
   limitReached: boolean
   pendingRequest: PlanRequest | null
@@ -262,3 +271,6 @@ export interface DeletionRequestItem {
   createdAt: string
   reviewedAt: string | null
 }
+
+/** Monthly prices by code: TRIAL, STARTER, PROFESSIONAL, ENTERPRISE, WORKSTATION_ADDON */
+export type PriceMap = Record<string, number>

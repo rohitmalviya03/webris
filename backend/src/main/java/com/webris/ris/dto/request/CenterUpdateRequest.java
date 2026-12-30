@@ -27,4 +27,6 @@ public class CenterUpdateRequest {
     private LocalDateTime planStartDate;
     private LocalDateTime planEndDate;
     private Integer maxStudiesPerMonth;
+    /** Workstation add-on (DICOM viewer). Default true on create. */
+    private Boolean workstationEnabled;
 }

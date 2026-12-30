@@ -26,6 +26,8 @@ public class CenterRequest {
     private LocalDateTime planStartDate;
     private LocalDateTime planEndDate;
     private Integer maxStudiesPerMonth;
+    /** Workstation add-on (DICOM viewer). Default true on create. */
+    private Boolean workstationEnabled;
 
     // Center admin credentials — both email and mobile are required and must be globally unique
     @NotBlank

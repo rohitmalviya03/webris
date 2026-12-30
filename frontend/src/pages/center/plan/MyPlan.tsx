@@ -10,6 +10,8 @@ const planLabel: Record<CenterPlan, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise',
 }
 
+const inr = (v: number | null | undefined) => `₹${Number(v ?? 0).toLocaleString('en-IN')}`
+
 const statusStyle: Record<PlanRequest['status'], string> = {
   PENDING: 'bg-amber-100 text-amber-700',
   APPROVED: 'bg-green-100 text-green-700',
@@ -25,6 +27,7 @@ export default function MyPlan() {
   const qc = useQueryClient()
   const [selected, setSelected] = useState<CenterPlan | null>(null)
   const [note, setNote] = useState('')
+  const [wantWorkstation, setWantWorkstation] = useState<boolean | null>(null)
 
   const { data, isLoading } = useQuery<PlanInfo>({
     queryKey: ['my-plan'],
@@ -32,10 +35,12 @@ export default function MyPlan() {
   })
 
   const requestMut = useMutation({
-    mutationFn: () => api.post('/centers/my/plan/requests', { requestedPlan: selected, note: note || null }),
+    mutationFn: () => api.post('/centers/my/plan/requests', {
+      requestedPlan: selected, requestedWorkstation: wantWorkstation, note: note || null,
+    }),
     onSuccess: () => {
       toast.success('Request sent. We will confirm your plan change shortly.')
-      setSelected(null); setNote('')
+      setSelected(null); setNote(''); setWantWorkstation(null)
       qc.invalidateQueries({ queryKey: ['my-plan'] })
     },
     onError: (e) => toast.error(errMsg(e, 'Could not send the request')),
@@ -58,6 +63,10 @@ export default function MyPlan() {
   const usagePct = data.maxStudiesPerMonth > 0
     ? Math.min(100, Math.round((data.studiesThisMonth / data.maxStudiesPerMonth) * 100)) : 0
   const paidPlans = data.plans.filter(p => p.plan !== 'TRIAL')
+  const ws = wantWorkstation ?? data.workstationEnabled
+  const selectedPrice = selected
+    ? Number(data.plans.find(p => p.plan === selected)?.monthlyPrice ?? 0) + (ws ? Number(data.workstationAddonPrice) : 0)
+    : 0
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -75,6 +84,10 @@ export default function MyPlan() {
           <div>
             <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">Current plan</div>
             <div className="text-2xl font-bold text-gray-900 mt-1">{planLabel[data.plan]}</div>
+            <div className="text-sm text-gray-600 mt-1">
+              {data.workstationEnabled ? 'Workstation (DICOM viewer + report)' : 'Report editor only'}
+              {' · '}<span className="font-semibold text-gray-900">{inr(data.currentMonthlyPrice)}/month</span>
+            </div>
             <span className={`inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-full ${
               expired ? 'bg-red-100 text-red-700'
                 : data.subscriptionStatus === 'TRIAL' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
@@ -130,7 +143,7 @@ export default function MyPlan() {
         <div className="grid sm:grid-cols-3 gap-4">
           {paidPlans.map(p => {
             const isCurrent = p.plan === data.plan
-            const disabled = !!data.pendingRequest || (isCurrent && !expired)
+            const disabled = !!data.pendingRequest
             const isSelected = selected === p.plan
             return (
               <button key={p.plan} type="button" disabled={disabled}
@@ -149,6 +162,7 @@ export default function MyPlan() {
                 <div className="text-xs text-gray-400 mt-2">
                   {p.maxStudiesPerMonth >= 99999 ? 'Unlimited studies' : `${p.maxStudiesPerMonth} studies / month`}
                 </div>
+                <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
               </button>
             )
           })}
@@ -156,6 +170,25 @@ export default function MyPlan() {
 
         {selected && (
           <div className="mt-4 bg-white rounded-xl border border-gray-200 p-5 space-y-3">
+            <div>
+              <div className="text-sm font-medium text-gray-700 mb-2">Reporting mode</div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {[
+                  { on: true, title: 'Workstation add-on', desc: `DICOM viewer + report · + ${inr(data.workstationAddonPrice)}/month` },
+                  { on: false, title: 'Report editor only', desc: 'No viewer · no extra charge' },
+                ].map(o => (
+                  <button key={o.title} type="button" onClick={() => setWantWorkstation(o.on)}
+                    className={`text-left rounded-lg border-2 p-3 ${ws === o.on ? 'border-violet-500 bg-violet-50' : 'border-gray-200 hover:border-violet-300'}`}>
+                    <div className="text-sm font-semibold text-gray-900">{o.title}</div>
+                    <div className="text-xs text-gray-500">{o.desc}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 flex justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm">
+                <span className="text-gray-600">New monthly charge</span>
+                <span className="font-bold text-gray-900">{inr(selectedPrice)}/month</span>
+              </div>
+            </div>
             <label className="block text-sm font-medium text-gray-700">
               Note for our team (optional)
             </label>
@@ -168,7 +201,7 @@ export default function MyPlan() {
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 Request {planLabel[selected]} plan
               </button>
-              <button onClick={() => { setSelected(null); setNote('') }}
+              <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null) }}
                 className="text-sm text-gray-600 px-3 py-2">Cancel</button>
             </div>
             <p className="text-xs text-gray-500">
@@ -185,7 +218,11 @@ export default function MyPlan() {
           <ul className="divide-y divide-gray-100">
             {data.history.map(r => (
               <li key={r.id} className="px-5 py-3 text-sm flex flex-wrap items-center gap-3">
-                <span className="text-gray-900">{planLabel[r.currentPlan]} → {planLabel[r.requestedPlan]}</span>
+                <span className="text-gray-900">
+                  {planLabel[r.currentPlan]} → {planLabel[r.requestedPlan]}
+                  {r.currentWorkstation !== r.requestedWorkstation &&
+                    <span className="text-gray-500"> · {r.requestedWorkstation ? 'add workstation' : 'remove workstation'}</span>}
+                </span>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusStyle[r.status]}`}>{r.status}</span>
                 <span className="text-gray-400">{fmtDateTime(r.createdAt)}</span>
                 {r.adminNote && <span className="w-full text-gray-500">Note: {r.adminNote}</span>}

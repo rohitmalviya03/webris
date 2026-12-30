@@ -26,6 +26,10 @@ public class PlanInfoResponse {
     /** Days until planEndDate (negative once past); null when there is no end date. */
     private Long daysLeft;
     private int maxStudiesPerMonth;
+    private boolean workstationEnabled;
+    private java.math.BigDecimal workstationAddonPrice;
+    /** Current plan + add-on, per month */
+    private java.math.BigDecimal currentMonthlyPrice;
     private long studiesThisMonth;
     private boolean limitReached;
     private PlanRequestResponse pendingRequest;
@@ -41,5 +45,6 @@ public class PlanInfoResponse {
         private String label;
         private String description;
         private int maxStudiesPerMonth;
+        private java.math.BigDecimal monthlyPrice;
     }
 }

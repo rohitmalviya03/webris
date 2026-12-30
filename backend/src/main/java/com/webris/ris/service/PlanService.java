@@ -44,6 +44,7 @@ public class PlanService {
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
     private final PlanUpgradeRequestRepository requestRepository;
+    private final PricingService pricingService;
 
     // ── Rules ────────────────────────────────────────────────────────────────
 
@@ -129,6 +130,9 @@ public class PlanService {
                 .planEndDate(c.getPlanEndDate())
                 .daysLeft(daysLeft)
                 .maxStudiesPerMonth(max)
+                .workstationEnabled(c.usesWorkstation())
+                .workstationAddonPrice(pricingService.addonPrice())
+                .currentMonthlyPrice(pricingService.monthly(c.getPlan(), c.usesWorkstation()))
                 .studiesThisMonth(used)
                 .limitReached(max > 0 && used >= max)
                 .pendingRequest(pending)
@@ -139,6 +143,7 @@ public class PlanService {
                                 .label(p.label())
                                 .description(p.description())
                                 .maxStudiesPerMonth(p.maxStudiesPerMonth())
+                                .monthlyPrice(pricingService.planPrice(p.plan()))
                                 .build())
                         .toList())
                 .build();
@@ -151,7 +156,9 @@ public class PlanService {
         if (req.getRequestedPlan() == CenterPlan.TRIAL) {
             throw new IllegalArgumentException("Please choose a paid plan.");
         }
-        if (req.getRequestedPlan() == c.getPlan() && !isExpired(c)) {
+        boolean wantWorkstation = req.getRequestedWorkstation() != null
+                ? req.getRequestedWorkstation() : c.usesWorkstation();
+        if (req.getRequestedPlan() == c.getPlan() && wantWorkstation == c.usesWorkstation() && !isExpired(c)) {
             throw new IllegalArgumentException("Your center is already on this plan.");
         }
         if (requestRepository.findFirstByCenterIdAndStatus(centerId, PlanRequestStatus.PENDING).isPresent()) {
@@ -163,6 +170,8 @@ public class PlanService {
                 .center(c)
                 .currentPlan(c.getPlan())
                 .requestedPlan(req.getRequestedPlan())
+                .currentWorkstation(c.usesWorkstation())
+                .requestedWorkstation(wantWorkstation)
                 .note(req.getNote() != null ? req.getNote().trim() : null)
                 .requestedById(userId)
                 .requestedByName(user != null ? user.getFullName() : null)
@@ -208,7 +217,11 @@ public class PlanService {
         c.setMaxStudiesPerMonth(PlanCatalog.of(r.getRequestedPlan()).maxStudiesPerMonth());
         c.setPlanStartDate(now);
         c.setPlanEndDate(now.plusMonths(months).withHour(23).withMinute(59).withSecond(59).withNano(0));
+        boolean workstation = r.getRequestedWorkstation() != null ? r.getRequestedWorkstation() : c.usesWorkstation();
+        c.setWorkstationEnabled(workstation);
         centerRepository.save(c);
+        r.setApprovedAmount(pricingService.monthly(r.getRequestedPlan(), workstation)
+                .multiply(java.math.BigDecimal.valueOf(months)));
 
         r.setStatus(PlanRequestStatus.APPROVED);
         r.setApprovedMonths(months);
@@ -264,6 +277,11 @@ public class PlanService {
                 .centerName(c.getName())
                 .currentPlan(r.getCurrentPlan())
                 .requestedPlan(r.getRequestedPlan())
+                .currentWorkstation(r.getCurrentWorkstation())
+                .requestedWorkstation(r.getRequestedWorkstation())
+                .requestedMonthlyPrice(pricingService.monthly(r.getRequestedPlan(),
+                        r.getRequestedWorkstation() == null || r.getRequestedWorkstation()))
+                .approvedAmount(r.getApprovedAmount())
                 .status(r.getStatus())
                 .note(r.getNote())
                 .requestedByName(r.getRequestedByName())

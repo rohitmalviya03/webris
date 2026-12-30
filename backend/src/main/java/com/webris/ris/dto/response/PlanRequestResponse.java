@@ -19,6 +19,11 @@ public class PlanRequestResponse {
     private String centerName;
     private CenterPlan currentPlan;
     private CenterPlan requestedPlan;
+    private Boolean currentWorkstation;
+    private Boolean requestedWorkstation;
+    /** Monthly price of the requested plan + add-on */
+    private java.math.BigDecimal requestedMonthlyPrice;
+    private java.math.BigDecimal approvedAmount;
     private PlanRequestStatus status;
     private String note;
     private String requestedByName;

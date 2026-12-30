@@ -32,6 +32,16 @@ public class PlanUpgradeRequest {
     @Column(name = "requested_plan", nullable = false)
     private CenterPlan requestedPlan;
 
+    @Column(name = "current_workstation")
+    private Boolean currentWorkstation;
+
+    @Column(name = "requested_workstation")
+    private Boolean requestedWorkstation;
+
+    /** Plan + add-on monthly price × months, recorded when approved. */
+    @Column(name = "approved_amount", precision = 12, scale = 2)
+    private java.math.BigDecimal approvedAmount;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

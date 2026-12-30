@@ -10,6 +10,9 @@ public class PlanChangeRequest {
     @NotNull
     private CenterPlan requestedPlan;
 
+    /** Workstation add-on wanted with the plan. Null keeps the current setting. */
+    private Boolean requestedWorkstation;
+
     @Size(max = 1000)
     private String note;
 }

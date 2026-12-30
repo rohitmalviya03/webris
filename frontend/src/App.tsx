@@ -20,6 +20,7 @@ import CenterSettings from './pages/center/settings/CenterSettings'
 import MyPlan from './pages/center/plan/MyPlan'
 import DeletionRequests from './pages/center/deletions/DeletionRequests'
 import PlanRequests from './pages/superadmin/PlanRequests'
+import Pricing from './pages/superadmin/Pricing'
 import ReportPrint from './pages/center/reports/ReportPrint'
 import BillingPrint from './pages/center/billing/BillingPrint'
 import DoctorDashboard from './pages/radiologist/Dashboard'
@@ -79,6 +80,7 @@ export default function App() {
           <Route path="centers/:id/edit" element={<CenterForm />} />
           <Route path="users" element={<UserList />} />
           <Route path="plan-requests" element={<PlanRequests />} />
+          <Route path="pricing" element={<Pricing />} />
         </Route>
 
         {/* Center Portal — accessible by all center roles */}

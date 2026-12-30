@@ -10,6 +10,9 @@ const planLabel: Record<CenterPlan, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise',
 }
 
+const inr = (v: number | null | undefined) => `₹${Number(v ?? 0).toLocaleString('en-IN')}`
+const wsText = (v: boolean | null) => (v === false ? 'Editor only' : 'Workstation')
+
 const statusStyle: Record<PlanRequestStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-700',
   APPROVED: 'bg-green-100 text-green-700',
@@ -87,7 +90,15 @@ export default function PlanRequests() {
               {data.map(r => (
                 <tr key={r.id}>
                   <td className="px-4 py-3 font-medium text-gray-900">{r.centerName}</td>
-                  <td className="px-4 py-3">{planLabel[r.currentPlan]} → <span className="font-semibold">{planLabel[r.requestedPlan]}</span></td>
+                  <td className="px-4 py-3">
+                    {planLabel[r.currentPlan]} → <span className="font-semibold">{planLabel[r.requestedPlan]}</span>
+                    <div className="text-xs text-gray-500">
+                      {r.currentWorkstation !== r.requestedWorkstation
+                        ? <>{wsText(r.currentWorkstation)} → <span className="font-medium">{wsText(r.requestedWorkstation)}</span></>
+                        : wsText(r.requestedWorkstation)}
+                      {' · '}{inr(r.requestedMonthlyPrice)}/mo
+                    </div>
+                  </td>
                   <td className="px-4 py-3 text-gray-500">
                     {fmtDateTime(r.createdAt)}
                     {r.requestedByName && <div className="text-xs">by {r.requestedByName}</div>}
@@ -98,7 +109,7 @@ export default function PlanRequests() {
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusStyle[r.status]}`}>{r.status}</span>
-                    {r.approvedMonths && <div className="text-xs text-gray-400 mt-1">{r.approvedMonths} month(s)</div>}
+                    {r.approvedMonths && <div className="text-xs text-gray-400 mt-1">{r.approvedMonths} month(s){r.approvedAmount != null && ` · ${inr(r.approvedAmount)}`}</div>}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {r.status === 'PENDING' && (
@@ -129,6 +140,7 @@ export default function PlanRequests() {
             </h2>
             <p className="text-sm text-gray-600">
               {planLabel[reviewing.req.currentPlan]} → {planLabel[reviewing.req.requestedPlan]}
+              {' · '}{wsText(reviewing.req.requestedWorkstation)}
             </p>
             {reviewing.action === 'approve' && (
               <div>
@@ -137,8 +149,12 @@ export default function PlanRequests() {
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
                   {[1, 3, 6, 12].map(m => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}
                 </select>
+                <div className="mt-2 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                  <span className="text-gray-600">{inr(reviewing.req.requestedMonthlyPrice)}/mo × {months}</span>
+                  <span className="font-bold text-gray-900">{inr(Number(reviewing.req.requestedMonthlyPrice ?? 0) * months)}</span>
+                </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  The center moves to this plan today, with the plan's study limit and status Active.
+                  The center moves to this plan today, with the plan's study limit, reporting mode and status Active.
                 </p>
               </div>
             )}

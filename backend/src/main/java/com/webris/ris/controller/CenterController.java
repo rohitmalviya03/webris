@@ -95,8 +95,10 @@ public class CenterController {
         if (request.getRequireReportApproval() != null) {
             center.setRequireReportApproval(request.getRequireReportApproval());
         }
-        if (request.getWorkstationEnabled() != null) {
-            center.setWorkstationEnabled(request.getWorkstationEnabled());
+        if (request.getWorkstationEnabled() != null
+                && request.getWorkstationEnabled() != center.usesWorkstation()) {
+            throw new IllegalArgumentException(
+                    "The workstation is a paid add-on. Request the change from My Plan.");
         }
         centerRepository.save(center);
         return ResponseEntity.ok(toCenterResponse(center));

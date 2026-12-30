@@ -106,6 +106,7 @@ FOOTER = f"""
     <nav aria-label="Footer">
       <a href="/lims/">LIMS for pathology labs</a>
       <a href="/ris/">RIS for radiology centres</a>
+      <a href="https://ris.labnexa.in">LabNexa RIS site</a>
       <a href="https://ris.labnexa.in/login">Sign in</a>
       <a href="mailto:{EMAIL}">{EMAIL}</a>
     </nav>
@@ -243,7 +244,7 @@ def build():
          "RIS and PACS software for radiology centres.",
          "LabNexa RIS brings registration, billing, DICOM images and reporting for every branch of your imaging centre into one system that runs in the browser.",
          "For radiology and imaging centres", "#2C6E8F", "ris", RIS_FEATURES, RIS_FAQ,
-         '<a class="btn btn-line" href="https://ris.labnexa.in/login">Sign in to LabNexa RIS</a>', "LabNexa RIS"),
+         '<a class="btn btn-line" href="https://ris.labnexa.in">Visit the LabNexa RIS site</a>', "LabNexa RIS"),
     ]:
         app_ld = {"@type": "SoftwareApplication", "@id": SITE + path + "#app", "name": app,
                   "applicationCategory": "BusinessApplication", "applicationSubCategory": "Healthcare software",

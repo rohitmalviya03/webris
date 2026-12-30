@@ -6,6 +6,7 @@ import api from '../../../services/api'
 import { Study, StudyStatus, PageResponse } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import { fmtDateTime } from '../../../utils/date'
+import DeleteRecordButton from '../../../components/common/DeleteRecordButton'
 
 const STATUSES: { value: StudyStatus | ''; label: string }[] = [
   { value: '',                 label: 'All' },
@@ -168,7 +169,12 @@ export default function StudyList() {
                         {fmtDateTime(s.createdAt)}
                       </td>
                       <td className="td">
-                        <StudyAction study={s} />
+                        <div className="flex items-center gap-3">
+                          <StudyAction study={s} />
+                          <DeleteRecordButton targetType="STUDY" targetId={s.id}
+                            label={`Study ${s.labNo} · ${s.studyDescription} · ${s.patientName}`}
+                            refresh={['studies', 'billing-list', 'dashboard']} />
+                        </div>
                       </td>
                     </tr>
                   ))

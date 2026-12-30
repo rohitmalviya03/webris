@@ -11,6 +11,7 @@ import { Report, ReportStatus } from '../../types'
 import StatusBadge from '../../components/common/StatusBadge'
 import { fmtDateTime } from '../../utils/date'
 import { useAuthStore } from '../../store/authStore'
+import DeleteRecordButton from '../../components/common/DeleteRecordButton'
 
 type Filter = 'ALL' | 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'
 
@@ -311,6 +312,9 @@ export default function MyReports() {
                           Modify
                         </button>
                       )}
+                      <DeleteRecordButton targetType="REPORT" targetId={r.id}
+                        label={`Report · ${r.labNo} · ${r.studyDescription} · ${r.patientName}`}
+                        refresh={['my-reports', 'my-cases']} />
                       <Link to={`/doctor/workstation/${r.studyId}`}
                         className="btn-primary text-xs py-1 px-2.5 flex items-center gap-1">
                         <Monitor className="w-3 h-3" />

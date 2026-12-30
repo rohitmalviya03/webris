@@ -76,4 +76,17 @@ public class OrthancService {
             return Optional.empty();
         }
     }
+
+    /** Deletes a study and all its images from Orthanc. Returns false if Orthanc could not do it. */
+    public boolean deleteStudy(String orthancStudyId) {
+        if (orthancStudyId == null || orthancStudyId.isBlank()) return true;
+        try {
+            webClient.delete().uri("/studies/{id}", orthancStudyId).retrieve().toBodilessEntity().block();
+            log.info("Deleted Orthanc study {}", orthancStudyId);
+            return true;
+        } catch (Exception e) {
+            log.warn("Could not delete Orthanc study {}: {}", orthancStudyId, e.getMessage());
+            return false;
+        }
+    }
 }

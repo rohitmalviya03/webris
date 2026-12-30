@@ -5,6 +5,7 @@ import { Plus, Search, User, Phone, Edit } from 'lucide-react'
 import api from '../../../services/api'
 import { Patient, PageResponse } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
+import DeleteRecordButton from '../../../components/common/DeleteRecordButton'
 
 export default function PatientList() {
   const [search, setSearch] = useState('')
@@ -77,9 +78,13 @@ export default function PatientList() {
                   <td className="td text-gray-500">{p.referringDoctor ?? '—'}</td>
                   <td className="td text-gray-500 text-xs">{fmtDateTime(p.createdAt)}</td>
                   <td className="td">
-                    <Link to={`/center/patients/${p.id}/edit`} className="inline-flex items-center gap-1 text-primary-600 hover:text-primary-800 text-xs font-medium">
-                      <Edit className="w-3 h-3" /> Edit
-                    </Link>
+                    <div className="flex items-center gap-3">
+                      <Link to={`/center/patients/${p.id}/edit`} className="inline-flex items-center gap-1 text-primary-600 hover:text-primary-800 text-xs font-medium">
+                        <Edit className="w-3 h-3" /> Edit
+                      </Link>
+                      <DeleteRecordButton targetType="PATIENT" targetId={p.id}
+                        label={`Patient ${p.patientCode} · ${p.fullName}`} refresh={['patients', 'studies']} />
+                    </div>
                   </td>
                 </tr>
               ))}

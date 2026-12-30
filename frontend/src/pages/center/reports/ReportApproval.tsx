@@ -8,6 +8,7 @@ import { Report } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import Modal from '../../../components/common/Modal'
 import { fmtDateTime } from '../../../utils/date'
+import DeleteRecordButton from '../../../components/common/DeleteRecordButton'
 
 type Tab = 'pending' | 'approved'
 
@@ -155,6 +156,10 @@ export default function ReportApproval() {
                   <button onClick={() => setViewReport(r)} className="btn-secondary text-xs py-1.5 gap-1.5">
                     <Eye className="w-3.5 h-3.5" /> View
                   </button>
+                  <DeleteRecordButton targetType="REPORT" targetId={r.id}
+                    label={`Report · ${r.labNo} · ${r.studyDescription} · ${r.patientName}`}
+                    refresh={['pending-approvals', 'approved-reports', 'studies', 'dashboard']}
+                    className="btn-secondary text-xs py-1.5 gap-1.5 text-red-600" />
 
                   {tab === 'pending' && (
                     <>

@@ -241,3 +241,21 @@ export interface BillingRecord {
   notes: string | null
   createdAt: string
 }
+
+// ── Deletion ───────────────────────────────────────────────────────────────
+
+export type DeletionTarget = 'PATIENT' | 'STUDY' | 'REPORT'
+export type DeletionRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+
+export interface DeletionRequestItem {
+  id: number
+  targetType: DeletionTarget
+  targetId: number
+  targetLabel: string | null
+  reason: string
+  status: DeletionRequestStatus
+  requestedByName: string | null
+  reviewNote: string | null
+  createdAt: string
+  reviewedAt: string | null
+}

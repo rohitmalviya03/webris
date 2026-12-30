@@ -18,6 +18,7 @@ import TestCatalog from './pages/center/tests/TestCatalog'
 import UserManagement from './pages/center/users/UserManagement'
 import CenterSettings from './pages/center/settings/CenterSettings'
 import MyPlan from './pages/center/plan/MyPlan'
+import DeletionRequests from './pages/center/deletions/DeletionRequests'
 import PlanRequests from './pages/superadmin/PlanRequests'
 import ReportPrint from './pages/center/reports/ReportPrint'
 import BillingPrint from './pages/center/billing/BillingPrint'
@@ -169,6 +170,11 @@ export default function App() {
           <Route path="settings" element={
             <CenterRoleGuard roles={['CENTER_ADMIN']}>
               <CenterSettings />
+            </CenterRoleGuard>
+          } />
+          <Route path="deletions" element={
+            <CenterRoleGuard roles={['CENTER_ADMIN']}>
+              <DeletionRequests />
             </CenterRoleGuard>
           } />
           <Route path="plan" element={

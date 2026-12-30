@@ -50,4 +50,6 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
     List<Object[]> countMonthlyGroupedByCenterIds(@Param("centerIds") List<Long> centerIds,
                                                    @Param("start") LocalDateTime start,
                                                    @Param("end") LocalDateTime end);
+
+    List<Study> findByPatientId(Long patientId);
 }

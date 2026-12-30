@@ -32,6 +32,10 @@ function addDaysIso(iso: string, days: number): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 }
 
+const PLAN_CENTERS: Record<CenterPlan, number> = {
+  TRIAL: 1, STARTER: 1, PROFESSIONAL: 5, ENTERPRISE: 20,
+}
+
 const PLAN_RADIOLOGISTS: Record<CenterPlan, string> = {
   TRIAL: '1 radiologist', STARTER: '2 radiologists', PROFESSIONAL: '5 radiologists', ENTERPRISE: 'Unlimited radiologists',
 }
@@ -388,7 +392,9 @@ export default function CenterForm() {
                     {form.plan === p.value && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-violet-600" />}
                   </div>
                   <div className="text-xs text-gray-500">{p.desc}</div>
-                  <div className="text-xs text-gray-500">1 center · {PLAN_RADIOLOGISTS[p.value]}</div>
+                  <div className="text-xs text-gray-500">
+                    {PLAN_CENTERS[p.value]} center{PLAN_CENTERS[p.value] === 1 ? '' : 's'} · {PLAN_RADIOLOGISTS[p.value]}
+                  </div>
                   {prices && (
                     <div className="text-xs font-semibold text-gray-700 mt-1">
                       ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
@@ -432,7 +438,9 @@ export default function CenterForm() {
                   <input type="number" min={0} value={form.extraBranches}
                     onChange={e => setForm(f => ({ ...f, extraBranches: Math.max(0, Number(e.target.value) || 0) }))}
                     className={inputCls} />
-                  <p className="text-xs text-gray-400 mt-1">Every plan includes 1 center</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    Plan includes {PLAN_CENTERS[form.plan]} center{PLAN_CENTERS[form.plan] === 1 ? '' : 's'}
+                  </p>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">

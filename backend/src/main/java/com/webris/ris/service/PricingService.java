@@ -23,7 +23,7 @@ public class PricingService {
     public static final String WORKSTATION_PREFIX = "WORKSTATION_";
     /** Price per study above the plan's monthly limit (0 = no extra studies allowed). */
     public static final String EXTRA_PREFIX = "EXTRA_";
-    /** Monthly price of each extra center (branch) beyond the main one. */
+    /** Monthly price of each extra center (branch) beyond the plan's included centers. */
     public static final String EXTRA_CENTER = "ADDON_EXTRA_CENTER";
     /** Monthly price of each extra radiologist ID beyond the plan's radiologists. */
     public static final String EXTRA_RADIOLOGIST = "ADDON_EXTRA_RADIOLOGIST";

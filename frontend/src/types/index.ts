@@ -229,6 +229,7 @@ export interface PlanOption {
   workstationMonthlyPrice: number
   extraStudyPrice: number
   maxRadiologists: number
+  maxCenters: number
 }
 
 export interface PlanInfo {
@@ -250,6 +251,7 @@ export interface PlanInfo {
   radiologistsUsed: number
   extraBranches: number
   branchesAllowed: number
+  planBranches: number
   branchesUsed: number
   extraCenterPrice: number
   extraRadiologistPrice: number

@@ -129,7 +129,7 @@ export default function MyPlan() {
               <div className="text-gray-500 text-xs">Centers</div>
               <div className="font-medium text-gray-900">
                 {data.branchesUsed} of {data.branchesAllowed} in use
-                {data.extraBranches > 0 && <span className="text-gray-500 font-normal"> (1 included + {data.extraBranches} extra)</span>}
+                {data.extraBranches > 0 && <span className="text-gray-500 font-normal"> ({data.planBranches} included + {data.extraBranches} extra)</span>}
               </div>
             </div>
             <div className="bg-gray-50 rounded-lg px-3 py-2">
@@ -223,7 +223,9 @@ export default function MyPlan() {
                 <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
                 <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
                 <div className="text-xs text-gray-500">Extra study {inr(p.extraStudyPrice)}</div>
-                <div className="text-xs text-gray-500">1 center · {p.maxRadiologists === 0 ? 'unlimited' : p.maxRadiologists} radiologist{p.maxRadiologists === 1 ? '' : 's'}</div>
+                <div className="text-xs text-gray-500">
+                  {p.maxCenters} center{p.maxCenters === 1 ? '' : 's'} · {p.maxRadiologists === 0 ? 'unlimited' : p.maxRadiologists} radiologist{p.maxRadiologists === 1 ? '' : 's'}
+                </div>
               </button>
             )
           })}

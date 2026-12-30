@@ -24,9 +24,9 @@ public class BranchService {
     private final CenterRepository centerRepository;
     private final StudyRepository studyRepository;
 
-    /** Main branch + purchased extra centers. */
+    /** Centers included in the plan + purchased extra centers. */
     public static int allowedBranches(Center c) {
-        return 1 + c.extraBranchCount();
+        return com.webris.ris.config.PlanCatalog.of(c.getPlan()).maxCenters() + c.extraBranchCount();
     }
 
     /** The center's main branch, created on first use. */

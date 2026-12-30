@@ -77,7 +77,7 @@ public class Center {
     @Builder.Default
     private Boolean workstationEnabled = true;
 
-    /** Extra centers (branches) bought as add-ons, on top of the main branch every plan includes. */
+    /** Extra centers (branches) bought as add-ons, on top of the centers the plan includes. */
     @Column(name = "extra_branches")
     @Builder.Default
     private Integer extraBranches = 0;

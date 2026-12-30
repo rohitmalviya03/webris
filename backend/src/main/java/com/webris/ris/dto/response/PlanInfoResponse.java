@@ -37,6 +37,8 @@ public class PlanInfoResponse {
     private long radiologistsUsed;
     private int extraBranches;
     private int branchesAllowed;
+    /** Centers included in the current plan */
+    private int planBranches;
     private long branchesUsed;
     private java.math.BigDecimal extraCenterPrice;
     private java.math.BigDecimal extraRadiologistPrice;
@@ -81,5 +83,6 @@ public class PlanInfoResponse {
         private java.math.BigDecimal extraStudyPrice;
         /** 0 = unlimited */
         private int maxRadiologists;
+        private int maxCenters;
     }
 }

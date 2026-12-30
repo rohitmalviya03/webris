@@ -160,7 +160,8 @@ public class PlanService {
                 .extraRadiologists(c.extraRadiologistCount())
                 .radiologistsUsed(userRepository.countByCenterIdAndRoleAndIsActiveTrue(c.getId(), com.webris.ris.enums.Role.RADIOLOGIST))
                 .extraBranches(c.extraBranchCount())
-                .branchesAllowed(1 + c.extraBranchCount())
+                .branchesAllowed(BranchService.allowedBranches(c))
+                .planBranches(PlanCatalog.of(c.getPlan()).maxCenters())
                 .branchesUsed(branchRepository.countByCenterIdAndIsActiveTrue(c.getId()))
                 .extraCenterPrice(pricingService.extraCenterPrice())
                 .extraRadiologistPrice(pricingService.extraRadiologistPrice())
@@ -192,6 +193,7 @@ public class PlanService {
                                 .workstationMonthlyPrice(pricingService.addonPrice(p.plan()))
                                 .extraStudyPrice(pricingService.extraStudyPrice(p.plan()))
                                 .maxRadiologists(p.maxRadiologists())
+                                .maxCenters(p.maxCenters())
                                 .build())
                         .toList())
                 .build();

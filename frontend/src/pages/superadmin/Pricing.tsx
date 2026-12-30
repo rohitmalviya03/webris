@@ -6,9 +6,9 @@ import api from '../../services/api'
 import type { PriceMap } from '../../types'
 
 const rows: { code: string; label: string; hint: string }[] = [
-  { code: 'STARTER', label: 'Starter', hint: '300 studies · 2 radiologists' },
-  { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies · 5 radiologists' },
-  { code: 'ENTERPRISE', label: 'Enterprise', hint: '3000 studies · unlimited radiologists' },
+  { code: 'STARTER', label: 'Starter', hint: '300 studies · 1 center · 2 radiologists' },
+  { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies · 5 centers · 5 radiologists' },
+  { code: 'ENTERPRISE', label: 'Enterprise', hint: '3000 studies · 20 centers · unlimited radiologists' },
 ]
 
 export default function Pricing() {
@@ -85,7 +85,7 @@ export default function Pricing() {
       <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
         <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons (per month, each)</div>
         {[
-          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch)', hint: 'Every plan includes 1 center' },
+          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch)', hint: 'Above the plan: Starter 1, Professional 5, Enterprise 20' },
           { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist', hint: 'Above the plan: Starter 2, Professional 5, Enterprise unlimited' },
         ].map(r => (
           <div key={r.code} className="flex items-center gap-4 px-5 py-4">

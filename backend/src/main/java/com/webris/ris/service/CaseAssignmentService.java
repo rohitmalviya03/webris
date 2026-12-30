@@ -28,6 +28,7 @@ public class CaseAssignmentService {
     private final StudyService studyService;
     private final StudyAccessGuard accessGuard;
     private final AvailabilityService availabilityService;
+    private final com.webris.ris.repository.ReportRepository reportRepository;
 
     @Transactional
     public StudyResponse assignStudy(AssignStudyRequest request, UserPrincipal caller) {
@@ -64,6 +65,79 @@ public class CaseAssignmentService {
                         .thenComparing(r -> !r.isHasSchedule())
                         .thenComparingInt(DoctorResponse::getPendingCases))
                 .toList();
+    }
+
+    /** The radiologist's own numbers: pending work, final reports by period, turnaround and hours. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public com.webris.ris.dto.response.DoctorStatsResponse getDoctorStats(Long userId) {
+        com.webris.ris.entity.Doctor doctor = doctorRepository.findByUserId(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor profile not found for user id: " + userId));
+        java.time.LocalDate today = java.time.LocalDate.now();
+        LocalDateTime dayStart = today.atStartOfDay();
+        LocalDateTime weekStart = today.with(java.time.DayOfWeek.MONDAY).atStartOfDay();
+        LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+        LocalDateTime end = dayStart.plusDays(1);
+
+        List<Study> pending = studyRepository.findByAssignedDoctorIdAndStatusIn(doctor.getId(),
+                List.of(StudyStatus.ASSIGNED, StudyStatus.REPORT_PENDING));
+        long drafts = pending.stream().filter(st -> st.getStatus() == StudyStatus.REPORT_PENDING).count();
+        LocalDateTime oldest = pending.stream().map(Study::getAssignedAt).filter(java.util.Objects::nonNull)
+                .min(LocalDateTime::compareTo).orElse(null);
+
+        List<com.webris.ris.entity.Report> month = reportRepository.findFinalBetween(doctor.getId(),
+                com.webris.ris.enums.ReportStatus.APPROVED, monthStart, end);
+        java.util.function.Predicate<com.webris.ris.entity.Report> since =
+                r -> r.getApprovedAt() != null;
+        long reportedToday = month.stream().filter(since).filter(r -> !r.getApprovedAt().isBefore(dayStart)).count();
+        long reportedWeek = weekStart.isBefore(monthStart)
+                ? reportRepository.findFinalBetween(doctor.getId(), com.webris.ris.enums.ReportStatus.APPROVED, weekStart, end).size()
+                : month.stream().filter(since).filter(r -> !r.getApprovedAt().isBefore(weekStart)).count();
+
+        java.util.OptionalDouble avg = month.stream()
+                .map(this::turnaroundHours).filter(java.util.Objects::nonNull)
+                .mapToDouble(Double::doubleValue).average();
+
+        long assignedToday = studyRepository.countByAssignedDoctorIdAndAssignedAtBetween(doctor.getId(), dayStart, end);
+
+        AvailabilityService.Summary hours = availabilityService.summaries(List.of(doctor.getId())).get(doctor.getId());
+
+        // Latest final reports: this month first, else the most recent ever
+        List<com.webris.ris.entity.Report> recentSrc = month.isEmpty()
+                ? reportRepository.findByDoctorIdAndStatus(doctor.getId(), com.webris.ris.enums.ReportStatus.APPROVED).stream()
+                        .filter(since).sorted(java.util.Comparator.comparing(com.webris.ris.entity.Report::getApprovedAt).reversed())
+                        .limit(10).toList()
+                : month.stream().limit(10).toList();
+
+        return com.webris.ris.dto.response.DoctorStatsResponse.builder()
+                .pending(pending.size())
+                .drafts(drafts)
+                .assignedToday(assignedToday)
+                .reportedToday(reportedToday)
+                .reportedThisWeek(reportedWeek)
+                .reportedThisMonth(month.size())
+                .reportedAllTime(reportRepository.countByDoctorIdAndStatus(doctor.getId(), com.webris.ris.enums.ReportStatus.APPROVED))
+                .avgTurnaroundHoursThisMonth(avg.isPresent() ? Math.round(avg.getAsDouble() * 10) / 10.0 : null)
+                .oldestPendingAssignedAt(oldest)
+                .hasSchedule(hours != null && hours.hasSchedule())
+                .availableNow(hours != null && hours.availableNow())
+                .todayHours(hours != null ? hours.todayHours() : null)
+                .nextAvailable(hours != null ? hours.nextAvailable() : null)
+                .recent(recentSrc.stream().map(r -> com.webris.ris.dto.response.DoctorStatsResponse.RecentReport.builder()
+                        .studyId(r.getStudy().getId())
+                        .labNo(r.getStudy().getLabNo())
+                        .patientName(r.getStudy().getPatient() != null ? r.getStudy().getPatient().getFullName() : null)
+                        .studyDescription(r.getStudy().getStudyDescription())
+                        .modality(r.getStudy().getModality() != null ? r.getStudy().getModality().name() : null)
+                        .finalisedAt(r.getApprovedAt())
+                        .turnaroundHours(turnaroundHours(r))
+                        .build()).toList())
+                .build();
+    }
+
+    private Double turnaroundHours(com.webris.ris.entity.Report r) {
+        LocalDateTime from = r.getStudy().getAssignedAt();
+        if (from == null || r.getApprovedAt() == null || r.getApprovedAt().isBefore(from)) return null;
+        return Math.round(java.time.Duration.between(from, r.getApprovedAt()).toMinutes() / 6.0) / 10.0;
     }
 
     private static DoctorResponse withAvailability(DoctorResponse r, AvailabilityService.Summary s) {

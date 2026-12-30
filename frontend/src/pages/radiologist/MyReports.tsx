@@ -171,7 +171,7 @@ export default function MyReports() {
     mutationFn: (reportId: number) => api.post(`/reports/${reportId}/request-modification`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-reports'] })
-      qc.invalidateQueries({ queryKey: ['my-cases'] })
+      qc.invalidateQueries({ queryKey: ['my-cases'] }); qc.invalidateQueries({ queryKey: ['my-stats'] })
       toast.success('Report reopened for editing')
     },
     onError: () => toast.error('Failed to reopen report'),

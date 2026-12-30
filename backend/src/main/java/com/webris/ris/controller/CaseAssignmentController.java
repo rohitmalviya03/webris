@@ -36,6 +36,13 @@ public class CaseAssignmentController {
         return ResponseEntity.ok(caseAssignmentService.getAvailableDoctors(currentUser.getCenterId()));
     }
 
+    @GetMapping("/my-stats")
+    @PreAuthorize("hasRole('RADIOLOGIST')")
+    public ResponseEntity<com.webris.ris.dto.response.DoctorStatsResponse> getMyStats(
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        return ResponseEntity.ok(caseAssignmentService.getDoctorStats(currentUser.getId()));
+    }
+
     @GetMapping("/my-cases")
     @PreAuthorize("hasRole('RADIOLOGIST')")
     public ResponseEntity<List<StudyResponse>> getMyCases(

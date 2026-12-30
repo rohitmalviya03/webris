@@ -30,6 +30,7 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
                                           @Param("end") LocalDateTime end);
 
     long countByCenterId(Long centerId);
+    long countByAssignedDoctorIdAndAssignedAtBetween(Long doctorId, LocalDateTime start, LocalDateTime end);
 
     // ── Branch-scoped counts (studies with no branch belong to the main branch) ──
     @Query("SELECT COUNT(s) FROM Study s LEFT JOIN s.branch br WHERE s.center.id = :centerId AND (br.id = :branchId OR (:inclMain = true AND br IS NULL))")

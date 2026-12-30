@@ -97,7 +97,7 @@ export default function Workstation() {
     mutationFn: () => api.post(`/reports/${report?.id}/request-modification`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['report-study', studyId] })
-      qc.invalidateQueries({ queryKey: ['my-cases'] })
+      qc.invalidateQueries({ queryKey: ['my-cases'] }); qc.invalidateQueries({ queryKey: ['my-stats'] })
       qc.invalidateQueries({ queryKey: ['my-reports'] })
       toast.success('Report reopened for editing')
     },
@@ -110,7 +110,7 @@ export default function Workstation() {
     }),
     onSuccess: (_, submit) => {
       qc.invalidateQueries({ queryKey: ['report-study', studyId] })
-      qc.invalidateQueries({ queryKey: ['my-cases'] })
+      qc.invalidateQueries({ queryKey: ['my-cases'] }); qc.invalidateQueries({ queryKey: ['my-stats'] })
       toast.success(
         submit
           ? requiresApproval

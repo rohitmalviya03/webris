@@ -19,6 +19,14 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     List<Report> findByDoctorIdAndStatus(Long doctorId, ReportStatus status);
 
+    /** Final reports of a doctor in a time range (by the time they were finalised). */
+    @Query("SELECT r FROM Report r JOIN FETCH r.study s JOIN FETCH s.patient WHERE r.doctor.id = :doctorId " +
+           "AND r.status = :status AND r.approvedAt >= :from AND r.approvedAt < :to ORDER BY r.approvedAt DESC")
+    List<Report> findFinalBetween(@Param("doctorId") Long doctorId, @Param("status") ReportStatus status,
+                                  @Param("from") java.time.LocalDateTime from, @Param("to") java.time.LocalDateTime to);
+
+    long countByDoctorIdAndStatus(Long doctorId, ReportStatus status);
+
     @Query("SELECT r FROM Report r JOIN FETCH r.study s JOIN FETCH s.patient JOIN FETCH r.doctor " +
            "LEFT JOIN FETCH r.approvedBy WHERE s.center.id = :centerId AND r.status = :status")
     List<Report> findByStudyCenterIdAndStatus(@Param("centerId") Long centerId,

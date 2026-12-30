@@ -14,9 +14,6 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
     List<Billing> findByStudyIdIn(List<Long> studyIds);
 
     @org.springframework.data.jpa.repository.Query(
-            value = "SELECT b FROM Billing b JOIN FETCH b.study s JOIN FETCH s.patient WHERE s.center.id = :centerId",
-            countQuery = "SELECT COUNT(b) FROM Billing b WHERE b.study.center.id = :centerId")
-    @org.springframework.data.jpa.repository.Query(
             value = "SELECT b FROM Billing b JOIN FETCH b.study s JOIN FETCH s.patient LEFT JOIN s.branch br " +
                     "WHERE s.center.id = :centerId AND (br.id = :branchId OR (:includeUnassigned = true AND br IS NULL))",
             countQuery = "SELECT COUNT(b) FROM Billing b JOIN b.study s LEFT JOIN s.branch br " +
@@ -27,6 +24,9 @@ public interface BillingRepository extends JpaRepository<Billing, Long> {
             @org.springframework.data.repository.query.Param("includeUnassigned") boolean includeUnassigned,
             org.springframework.data.domain.Pageable pageable);
 
+    @org.springframework.data.jpa.repository.Query(
+            value = "SELECT b FROM Billing b JOIN FETCH b.study s JOIN FETCH s.patient WHERE s.center.id = :centerId",
+            countQuery = "SELECT COUNT(b) FROM Billing b WHERE b.study.center.id = :centerId")
     org.springframework.data.domain.Page<Billing> findPageByCenterId(
             @org.springframework.data.repository.query.Param("centerId") Long centerId,
             org.springframework.data.domain.Pageable pageable);

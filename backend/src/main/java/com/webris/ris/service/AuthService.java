@@ -45,6 +45,7 @@ public class AuthService {
     private final com.webris.ris.repository.BranchRepository branchRepository;
     private final CenterRepository centerRepository;
     private final DoctorRepository doctorRepository;
+    private final UsernameService usernameService;
     private final AvailabilityService availabilityService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
@@ -114,6 +115,7 @@ public class AuthService {
                 .role(principal.getRole())
                 .centerId(principal.getCenterId())
                 .centerName(centerName)
+                .centerCode(user.getCenter() != null ? usernameService.codeFor(user.getCenter()) : null)
                 .requireReportApproval(requireReportApproval)
                 .workstationEnabled(user.getCenter() != null ? user.getCenter().usesWorkstation() : null)
                 .branchId(user.getBranchId())
@@ -133,17 +135,12 @@ public class AuthService {
     @Transactional
     public UserCreatedResponse createUser(UserCreateRequest request, Long callerCenterId, Long forcedBranchId) {
 
-        // Uniqueness guards
-        if (userRepository.existsByUsername(request.getUsername())) {
-            throw new IllegalArgumentException(
-                    "Username '" + request.getUsername() + "' is already taken");
-        }
-        if (userRepository.existsByEmail(request.getEmail())) {
+        // Uniqueness guards — checked across ALL centers (the tenant filter must not narrow them)
+        if (usernameService.emailTaken(request.getEmail())) {
             throw new IllegalArgumentException(
                     "Email '" + request.getEmail() + "' is already registered");
         }
-        if (request.getMobile() != null && !request.getMobile().isBlank()
-                && userRepository.existsByMobile(request.getMobile())) {
+        if (usernameService.mobileTaken(request.getMobile())) {
             throw new IllegalArgumentException(
                     "Mobile '" + request.getMobile() + "' is already registered");
         }
@@ -165,6 +162,12 @@ public class AuthService {
 
         if (request.getRole() == Role.RADIOLOGIST && center != null) {
             planService.assertCanAddRadiologist(center);
+        }
+
+        // Username = "name@centercode", unique across every center
+        String username = usernameService.build(request.getUsername(), center);
+        if (usernameService.usernameTaken(username)) {
+            throw new IllegalArgumentException("Username '" + username + "' is already taken. Choose another name.");
         }
 
         // Branch: forced for branch managers, otherwise optional and checked against the center
@@ -189,7 +192,7 @@ public class AuthService {
                 ? request.getMobile() : null;
 
         User user = User.builder()
-                .username(request.getUsername())
+                .username(username)
                 .email(request.getEmail())
                 .mobile(mobile)
                 .password(passwordEncoder.encode(plainPassword))

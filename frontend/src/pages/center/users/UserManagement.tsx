@@ -2,7 +2,7 @@ import AvailabilityEditor, { AvailabilitySlot, hasInvalidSlot } from '../../../c
 import HoursModal from '../../../components/common/HoursModal'
 import Modal from '../../../components/common/Modal'
 import { SignatureEditor } from '../../../components/common/Signature'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Users, Plus, X, Eye, EyeOff, Copy, CheckCircle,
@@ -168,12 +168,25 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
     },
   })
 
+  // Live username check across all centers (after a short pause in typing)
+  const [nameCheck, setNameCheck] = useState<{ username: string; available: boolean } | null>(null)
+  useEffect(() => {
+    const raw = form.username.trim()
+    if (!raw) { setNameCheck(null); return }
+    const t = setTimeout(() => {
+      api.get('/auth/users/username-check', { params: { username: raw } })
+        .then(r => setNameCheck(r.data)).catch(() => setNameCheck(null))
+    }, 350)
+    return () => clearTimeout(t)
+  }, [form.username])
+
   const set = (k: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
 
   const inputCls = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500'
 
   const isValid = form.username.trim() && form.fullName.trim() && form.email.trim()
+    && nameCheck?.available !== false
     && (role !== 'BRANCH_ADMIN' || !!branchId)
     && (role !== 'RADIOLOGIST' || !hasInvalidSlot(hours))
 
@@ -245,8 +258,20 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Username *</label>
-              <input value={form.username} onChange={set('username')} placeholder="priya.sharma"
-                className={inputCls} />
+              <div className="flex rounded-lg border border-gray-200 focus-within:ring-2 focus-within:ring-primary-500/25 focus-within:border-primary-600 overflow-hidden">
+                <input value={form.username} onChange={set('username')} placeholder="priya.sharma"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm outline-none" autoComplete="off" />
+                {me?.centerCode && (
+                  <span className="px-2.5 py-2 text-sm text-gray-500 bg-gray-50 border-l border-gray-200 whitespace-nowrap">@{me.centerCode}</span>
+                )}
+              </div>
+              {nameCheck && (
+                <p className={`text-xs mt-1 ${nameCheck.available ? 'text-green-700' : 'text-red-600'}`}>
+                  {nameCheck.username
+                    ? nameCheck.available ? `${nameCheck.username} is free` : `${nameCheck.username} is already taken`
+                    : 'Use at least 3 letters or numbers'}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Email *</label>

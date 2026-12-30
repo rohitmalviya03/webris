@@ -21,6 +21,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
     boolean existsByMobile(String mobile);
 
+    // Across ALL centers. Native SQL is not narrowed by the tenant filter, so these see every user.
+    @Query(value = "SELECT COUNT(*) FROM users WHERE LOWER(username) = LOWER(:v)", nativeQuery = true)
+    long countUsernameGlobal(@Param("v") String username);
+
+    @Query(value = "SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(:v)", nativeQuery = true)
+    long countEmailGlobal(@Param("v") String email);
+
+    @Query(value = "SELECT COUNT(*) FROM users WHERE mobile = :v", nativeQuery = true)
+    long countMobileGlobal(@Param("v") String mobile);
+
     List<User> findByCenterId(Long centerId);
     List<User> findByRoleAndIsActiveTrue(Role role);
 

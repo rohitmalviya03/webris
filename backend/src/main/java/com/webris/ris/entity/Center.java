@@ -23,6 +23,10 @@ public class Center {
     @Column(nullable = false)
     private String name;
 
+    /** Short, unique code added to every username of this center, e.g. "priya@sunrise". */
+    @Column(name = "code", length = 20, unique = true)
+    private String code;
+
     private String address;
     private String phone;
     private String email;

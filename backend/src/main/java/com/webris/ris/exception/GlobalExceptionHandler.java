@@ -73,6 +73,20 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /** A unique rule in the database stopped a duplicate (e.g. two people saving the same username at once). */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicate(org.springframework.dao.DataIntegrityViolationException ex) {
+        String m = String.valueOf(ex.getMostSpecificCause().getMessage()).toLowerCase();
+        String what = m.contains("username") ? "This username"
+                : m.contains("email") ? "This email"
+                : m.contains("mobile") ? "This mobile number" : "This value";
+        if (m.contains("duplicate")) {
+            return buildError(HttpStatus.CONFLICT, what + " is already in use. Choose another.");
+        }
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return buildError(HttpStatus.BAD_REQUEST, "The data could not be saved because it breaks a rule. Check the fields and try again.");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneral(Exception ex) {
         log.error("Unhandled exception", ex);

@@ -42,6 +42,7 @@ import java.util.stream.Collectors;
 public class SuperAdminService {
 
     private final CenterRepository centerRepository;
+    private final UsernameService usernameService;
     private final PatientRepository patientRepository;
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
@@ -111,6 +112,7 @@ public class SuperAdminService {
                 .customMaxRadiologists(req.getCustomMaxRadiologists())
                 .build();
         PlanService.applyDefaultDates(center);
+        center.setCode(usernameService.newCode(center.getName()));
         center = centerRepository.save(center);
 
         // Always create the CENTER_ADMIN user — email and mobile are both required and must be unique
@@ -130,7 +132,7 @@ public class SuperAdminService {
                 : generatePassword();
 
         User admin = User.builder()
-                .username(adminEmail)   // email is the login identifier
+                .username("admin@" + center.getCode())   // they sign in with email or mobile; username follows name@centercode
                 .email(adminEmail)
                 .mobile(adminMobile)
                 .password(passwordEncoder.encode(plainPassword))
@@ -271,6 +273,7 @@ public class SuperAdminService {
         return CenterResponse.builder()
                 .id(c.getId())
                 .name(c.getName())
+                .code(c.getCode())
                 .address(c.getAddress())
                 .phone(c.getPhone())
                 .email(c.getEmail())
@@ -317,6 +320,7 @@ public class SuperAdminService {
         return CenterResponse.builder()
                 .id(c.getId())
                 .name(c.getName())
+                .code(c.getCode())
                 .address(c.getAddress())
                 .phone(c.getPhone())
                 .email(c.getEmail())

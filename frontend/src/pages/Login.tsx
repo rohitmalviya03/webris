@@ -71,11 +71,11 @@ export default function Login() {
           </Link>
 
           <h1 className="font-display text-[32px] leading-tight font-semibold tracking-tight text-gray-900">Sign in</h1>
-          <p className="mt-2 text-gray-500">Use the email or mobile number your centre admin gave you.</p>
+          <p className="mt-2 text-gray-500">Use your email, mobile number or username (like priya@yourcentre).</p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
             <div>
-              <label className="label" htmlFor="identifier">Email or mobile</label>
+              <label className="label" htmlFor="identifier">Email, mobile or username</label>
               <input id="identifier" {...register('identifier')} className="input py-2.5 text-[15px]" autoComplete="username" />
               {errors.identifier && <p className="text-red-600 text-xs mt-1">{errors.identifier.message}</p>}
             </div>

@@ -108,6 +108,7 @@ public class CenterController {
         return CenterResponse.builder()
                 .id(center.getId())
                 .name(center.getName())
+                .code(center.getCode())
                 .address(center.getAddress())
                 .phone(center.getPhone())
                 .email(center.getEmail())

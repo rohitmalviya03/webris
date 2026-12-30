@@ -28,6 +28,8 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.webris.ris.repository.CenterRepository centerRepository;
+    private final com.webris.ris.service.UsernameService usernameService;
 
     // ── Public ────────────────────────────────────────────────────────────────
 
@@ -94,6 +96,18 @@ public class AuthController {
      * Lists users belonging to the caller's center.
      * Returns UserDto — never the raw User entity (which contains the password hash).
      */
+    /** Live check while typing: the full username this name will get, and whether it is free (across all centers). */
+    @GetMapping("/users/username-check")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN')")
+    public ResponseEntity<Map<String, Object>> usernameCheck(@RequestParam String username,
+                                                             @AuthenticationPrincipal UserPrincipal currentUser) {
+        var center = centerRepository.findById(currentUser.getCenterId()).orElseThrow();
+        String base = com.webris.ris.service.UsernameService.cleanBase(username);
+        if (base.length() < 3) return ResponseEntity.ok(Map.of("username", "", "available", false));
+        String full = usernameService.build(base, center);
+        return ResponseEntity.ok(Map.of("username", full, "available", !usernameService.usernameTaken(full)));
+    }
+
     @GetMapping("/users/center")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN', 'BRANCH_ADMIN')")
     public ResponseEntity<List<UserDto>> getCenterUsers(

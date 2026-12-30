@@ -16,6 +16,8 @@ public class AuthResponse {
     private String role;
     private Long centerId;
     private String centerName;
+    /** Suffix added to usernames of this center */
+    private String centerCode;
     private Boolean requireReportApproval;
     private Boolean workstationEnabled;
     private Long branchId;

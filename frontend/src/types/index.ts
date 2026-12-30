@@ -23,6 +23,8 @@ export interface AuthUser {
   role: Role
   centerId: number | null
   centerName: string | null
+  /** Suffix of this center's usernames, e.g. "sunrise" */
+  centerCode?: string | null
   requireReportApproval: boolean | null
   workstationEnabled?: boolean | null
   /** Branch the user works at; null = all branches */

@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 public class CenterResponse {
     private Long id;
     private String name;
+    /** Suffix of this center's usernames, e.g. "sunrise" */
+    private String code;
     private String address;
     private String phone;
     private String email;

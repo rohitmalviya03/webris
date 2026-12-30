@@ -107,7 +107,6 @@ FOOTER = f"""
       <a href="/lims/">LIMS for pathology labs</a>
       <a href="/ris/">RIS for radiology centres</a>
       <a href="https://ris.labnexa.in">LabNexa RIS site</a>
-      <a href="https://ris.labnexa.in/login">Sign in</a>
       <a href="mailto:{EMAIL}">{EMAIL}</a>
     </nav>
   </div>

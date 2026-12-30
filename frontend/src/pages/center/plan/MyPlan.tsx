@@ -6,6 +6,9 @@ import api from '../../../services/api'
 import type { CenterPlan, PlanInfo, PlanRequest, StorageRetention } from '../../../types'
 import { RETENTION_LABEL } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
+import type { PlanInvoice } from '../../../types'
+import { InvoiceStatus, downloadInvoice, fmtDate } from '../../../components/common/InvoiceBits'
+import { Download } from 'lucide-react'
 
 const planLabel: Record<CenterPlan, string> = {
   TRIAL: 'Trial', STARTER: 'Starter', PROFESSIONAL: 'Professional', ENTERPRISE: 'Enterprise', CUSTOM: 'Custom',
@@ -39,6 +42,10 @@ export default function MyPlan() {
   const { data, isLoading } = useQuery<PlanInfo>({
     queryKey: ['my-plan'],
     queryFn: () => api.get('/centers/my/plan').then(r => r.data),
+  })
+  const { data: invoices = [] } = useQuery<PlanInvoice[]>({
+    queryKey: ['my-invoices'],
+    queryFn: () => api.get('/centers/my/invoices').then(r => r.data),
   })
 
   const requestMut = useMutation({
@@ -260,6 +267,49 @@ export default function MyPlan() {
           </div>
         )}
         <p className="px-6 pb-5 pt-1 text-xs text-gray-400">Estimate based on this month's usage. Taxes, if any, are added on the invoice.</p>
+      </section>
+
+      {/* Invoices */}
+      <section className="card">
+        <div className="px-6 pt-5 pb-3 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-gray-900">Invoices</h2>
+          <span className="text-xs text-gray-500">Questions: <a href="mailto:hello@labnexa.in" className="text-primary-700 hover:underline">hello@labnexa.in</a></span>
+        </div>
+        {invoices.length === 0 ? (
+          <p className="px-6 pb-5 text-sm text-gray-500">No invoices yet.</p>
+        ) : (
+          <table className="w-full text-sm border-t border-gray-200">
+            <thead>
+              <tr className="text-left text-xs text-gray-500 bg-gray-50">
+                <th className="px-6 py-2 font-medium">Invoice</th>
+                <th className="px-3 py-2 font-medium">Date</th>
+                <th className="px-3 py-2 font-medium">For</th>
+                <th className="px-3 py-2 font-medium text-right">Amount</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-6 py-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {invoices.map(i => (
+                <tr key={i.id}>
+                  <td className="px-6 py-3 font-medium text-gray-900">{i.invoiceNo}</td>
+                  <td className="px-3 py-3 text-gray-600">{fmtDate(i.issueDate)}</td>
+                  <td className="px-3 py-3 text-gray-600">
+                    {i.planLabel} plan{i.periodStart && i.periodEnd ? `, ${fmtDate(i.periodStart)} to ${fmtDate(i.periodEnd)}` : ''}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums text-gray-900">{inr(i.total)}</td>
+                  <td className="px-3 py-3"><InvoiceStatus status={i.status} /></td>
+                  <td className="px-6 py-3 text-right">
+                    <button onClick={() => downloadInvoice(`/centers/my/invoices/${i.id}/pdf`, i.invoiceNo)}
+                      className="inline-flex items-center gap-1 text-primary-700 hover:text-primary-900 text-sm font-medium">
+                      <Download className="w-4 h-4" /> PDF
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       {/* Pending request */}

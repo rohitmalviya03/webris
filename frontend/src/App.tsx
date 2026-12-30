@@ -3,6 +3,7 @@ import { useAuthStore } from './store/authStore'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import Leads from './pages/superadmin/Leads'
+import Invoices from './pages/superadmin/Invoices'
 import CenterLayout from './components/layout/CenterLayout'
 import DoctorLayout from './components/layout/DoctorLayout'
 import SuperAdminLayout from './components/layout/SuperAdminLayout'
@@ -94,6 +95,7 @@ export default function App() {
           <Route path="plan-requests" element={<PlanRequests />} />
           <Route path="pricing" element={<Pricing />} />
           <Route path="leads" element={<Leads />} />
+          <Route path="invoices" element={<Invoices />} />
         </Route>
 
         {/* Center Portal — accessible by all center roles */}

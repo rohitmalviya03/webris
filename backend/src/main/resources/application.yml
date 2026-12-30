@@ -68,6 +68,23 @@ app:
     # When true, a nightly job removes DICOM images from Orthanc once a study is older than its
     # center's storage retention. Off by default: turn on only after centers have chosen retention.
     purge-enabled: ${STORAGE_PURGE_ENABLED:false}
+  # Address used in emails (sign-in link) and on invoices
+  public-url: ${APP_PUBLIC_URL:https://ris.labnexa.in}
+  mail:
+    # Emails go out only when SMTP is set (SPRING_MAIL_HOST, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD ...)
+    from: ${MAIL_FROM:hello@labnexa.in}
+    from-name: ${MAIL_FROM_NAME:LabNexa}
+    # Copy of every customer email (optional), e.g. for your own records
+    bcc: ${MAIL_BCC:}
+  billing:
+    company: ${BILLING_COMPANY:LabNexa}
+    address: ${BILLING_ADDRESS:}
+    email: ${BILLING_EMAIL:hello@labnexa.in}
+    # Set GSTIN to add GST on invoices; leave empty if not registered
+    gstin: ${BILLING_GSTIN:}
+    gst-rate: ${BILLING_GST_RATE:18}
+    # Bank / UPI details printed on invoices (optional)
+    payment-details: ${BILLING_PAYMENT_DETAILS:}
 
 # First-run accounts. An account is created only if its password is set.
 seed:

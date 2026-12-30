@@ -45,6 +45,8 @@ public class PlanService {
     private final UserRepository userRepository;
     private final PlanUpgradeRequestRepository requestRepository;
     private final PricingService pricingService;
+    private final InvoiceService invoiceService;
+    private final CustomerEmailService customerEmailService;
     private final com.webris.ris.repository.BranchRepository branchRepository;
 
     // ── Rules ────────────────────────────────────────────────────────────────
@@ -326,6 +328,8 @@ public class PlanService {
         r.setReviewedById(reviewerId);
         r.setReviewedAt(now);
         r.setAdminNote(req != null ? req.getAdminNote() : null);
+        com.webris.ris.entity.PlanInvoice invoice = invoiceService.createForPlanChange(r, c, months);
+        customerEmailService.planApproved(c, invoice, r.getAdminNote());
         log.info("Plan request {} approved: center {} now {} for {} month(s)", r.getId(), c.getId(), c.getPlan(), months);
         return toResponse(r, c);
     }
@@ -337,6 +341,7 @@ public class PlanService {
         r.setReviewedById(reviewerId);
         r.setReviewedAt(LocalDateTime.now());
         r.setAdminNote(req != null ? req.getAdminNote() : null);
+        customerEmailService.planRejected(r.getCenter(), PlanCatalog.of(r.getRequestedPlan()).label(), r.getAdminNote());
         return toResponse(r, r.getCenter());
     }
 
@@ -363,8 +368,22 @@ public class PlanService {
                 .toList();
         overdue.forEach(c -> c.setSubscriptionStatus(SubscriptionStatus.EXPIRED));
         centerRepository.saveAll(overdue);
+        overdue.forEach(customerEmailService::planExpired);
         if (!overdue.isEmpty()) {
             log.info("Marked {} center plan(s) as EXPIRED", overdue.size());
+        }
+    }
+
+    /** Every day at 09:15 IST, remind centers whose plan ends in 7 days or tomorrow. */
+    @Scheduled(cron = "0 15 9 * * *", zone = "Asia/Kolkata")
+    @Transactional(readOnly = true)
+    public void sendRenewalReminders() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        for (Center c : centerRepository.findAll()) {
+            if (c.getPlanEndDate() == null || !Boolean.TRUE.equals(c.getIsActive())) continue;
+            if (c.getSubscriptionStatus() != SubscriptionStatus.ACTIVE && c.getSubscriptionStatus() != SubscriptionStatus.TRIAL) continue;
+            long days = ChronoUnit.DAYS.between(today, c.getPlanEndDate().toLocalDate());
+            if (days == 7 || days == 1) customerEmailService.renewalReminder(c, days);
         }
     }
 

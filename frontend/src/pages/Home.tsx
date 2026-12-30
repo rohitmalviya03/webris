@@ -408,6 +408,10 @@ export default function Home() {
               The price depends on your monthly cases, branches and whether you need the image viewer.
               Tell us a little about your centre and we will send a quote and show you a live demo.
             </p>
+            <p className="mt-6 text-[15px] text-[#B9C8D2]">
+              Prefer email? Write to{' '}
+              <a href="mailto:hello@labnexa.in" className="text-white underline underline-offset-4 decoration-[#7FC4E0] hover:decoration-white">hello@labnexa.in</a>
+            </p>
             <ul className="mt-8 space-y-3 text-[15px] text-[#DCE5EB]">
               {['A live demo of the full workflow', 'A quote for your actual case volume', 'Start with one branch, add branches and radiologists later'].map(t => (
                 <li key={t} className="flex gap-3">
@@ -425,6 +429,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row gap-3 sm:items-center justify-between text-sm text-[#4E606C]">
           <span>LabNexa RIS, by <a href="https://labnexa.in" className="hover:text-[#10212E] underline-offset-2 hover:underline">LabNexa</a></span>
           <div className="flex gap-5">
+            <a href="mailto:hello@labnexa.in" className="hover:text-[#10212E]">hello@labnexa.in</a>
             <a href="#quote" className="hover:text-[#10212E]">Contact</a>
             <Link to="/login" className="hover:text-[#10212E]">Sign in</Link>
           </div>

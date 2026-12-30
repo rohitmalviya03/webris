@@ -386,3 +386,32 @@ export interface BranchTestPriceItem {
   defaultPrice: number | null
   branchPrice: number | null
 }
+
+export interface PlanInvoiceLine {
+  description: string
+  quantity: number
+  rate: number
+  amount: number
+  oneTime: boolean
+}
+
+export interface PlanInvoice {
+  id: number
+  invoiceNo: string
+  centerId: number
+  centerName: string
+  issueDate: string
+  dueDate: string | null
+  periodStart: string | null
+  periodEnd: string | null
+  planLabel: string | null
+  source: 'NEW_CENTER' | 'PLAN_CHANGE' | null
+  lines: PlanInvoiceLine[]
+  subtotal: number
+  taxRate: number | null
+  tax: number | null
+  total: number
+  status: 'UNPAID' | 'PAID' | 'CANCELLED'
+  paidAt: string | null
+  paymentNote: string | null
+}

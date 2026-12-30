@@ -53,6 +53,8 @@ interface CreatedCenterResponse {
   adminPassword: string | null
   adminFullName: string | null
   adminEmail: string | null
+  invoiceNo?: string | null
+  welcomeEmail?: 'QUEUED' | 'SKIPPED' | 'NOT_SET_UP' | null
 }
 
 function CredentialsDialog({ data, onClose }: { data: CreatedCenterResponse; onClose: () => void }) {
@@ -115,8 +117,11 @@ function CredentialsDialog({ data, onClose }: { data: CreatedCenterResponse; onC
               </div>
             </div>
 
-            <div className="bg-primary-50 border border-primary-100 rounded-lg p-3 text-xs text-primary-700">
-              <strong>Role:</strong> Center Admin · Can log in at <strong>localhost:3000</strong>
+            <div className="bg-primary-50 border border-primary-100 rounded-lg p-3 text-xs text-primary-700 space-y-1">
+              <div><strong>Role:</strong> Center Admin. Signs in at <strong>{window.location.origin}</strong> with email, mobile or username.</div>
+              {data.invoiceNo && <div><strong>Invoice:</strong> {data.invoiceNo} created (Invoices page).</div>}
+              {data.welcomeEmail === 'QUEUED' && <div><strong>Welcome email</strong> with sign-in, plan and invoice is on its way to {data.adminEmail}.</div>}
+              {data.welcomeEmail === 'NOT_SET_UP' && <div className="text-amber-700"><strong>Welcome email not sent:</strong> email (SMTP) is not set up on the server yet. Share these details yourself.</div>}
             </div>
           </div>
         ) : (
@@ -173,6 +178,8 @@ export default function CenterForm() {
     adminEmail: '',
     adminPassword: '',
   })
+  const [sendWelcome, setSendWelcome] = useState(true)
+  const [emailPassword, setEmailPassword] = useState(true)
 
   const { data: prices } = useQuery<PriceMap>({
     queryKey: ['admin-pricing'],
@@ -233,7 +240,7 @@ export default function CenterForm() {
         ...form,
         planStartDate: form.planStartDate ? `${form.planStartDate}T00:00:00` : null,
         planEndDate:   form.planEndDate   ? `${form.planEndDate}T23:59:59`   : null,
-        ...(isEdit ? {} : adminForm),
+        ...(isEdit ? {} : { ...adminForm, sendWelcomeEmail: sendWelcome, emailPassword: sendWelcome && emailPassword }),
       }
       if (isEdit) {
         const center = await api.put(`/admin/centers/${id}`, payload).then(r => r.data)
@@ -624,6 +631,18 @@ export default function CenterForm() {
                   The credentials will be shown after the center is created.
                 </p>
               )}
+              <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
+                <label className="flex items-start gap-2 text-sm text-gray-700">
+                  <input type="checkbox" className="mt-0.5" checked={sendWelcome} onChange={e => setSendWelcome(e.target.checked)} />
+                  <span>Email a welcome note, the plan details and the first invoice from <strong>hello@labnexa.in</strong> to the admin and centre email</span>
+                </label>
+                {sendWelcome && (
+                  <label className="flex items-start gap-2 text-sm text-gray-700 pl-6">
+                    <input type="checkbox" className="mt-0.5" checked={emailPassword} onChange={e => setEmailPassword(e.target.checked)} />
+                    <span>Include the temporary password in that email</span>
+                  </label>
+                )}
+              </div>
             </div>
           )}
 

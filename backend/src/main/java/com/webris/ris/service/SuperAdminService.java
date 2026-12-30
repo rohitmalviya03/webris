@@ -43,6 +43,9 @@ public class SuperAdminService {
 
     private final CenterRepository centerRepository;
     private final UsernameService usernameService;
+    private final InvoiceService invoiceService;
+    private final CustomerEmailService customerEmailService;
+    private final MailService mailService;
     private final PatientRepository patientRepository;
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
@@ -145,9 +148,21 @@ public class SuperAdminService {
         log.info("Created CENTER_ADMIN for center '{}' with email '{}' and mobile '{}'",
                 center.getName(), adminEmail, adminMobile);
 
+        // First invoice, and the welcome email with sign-in, plan details and that invoice
+        com.webris.ris.entity.PlanInvoice invoice = invoiceService.createForNewCenter(center);
+        String welcome = "SKIPPED";
+        if (!Boolean.FALSE.equals(req.getSendWelcomeEmail())) {
+            customerEmailService.welcome(center, adminFullName, adminEmail, adminMobile, admin.getUsername(),
+                    plainPassword, !Boolean.FALSE.equals(req.getEmailPassword()), invoice);
+            welcome = mailService.configured() ? "QUEUED" : "NOT_SET_UP";
+        }
+
         return CreatedCenterResponse.builder()
                 .center(toResponse(center))
                 .adminCreated(true)
+                .adminUsername(admin.getUsername())
+                .invoiceNo(invoice.getInvoiceNo())
+                .welcomeEmail(welcome)
                 .adminEmail(adminEmail)
                 .adminMobile(adminMobile)
                 .adminPassword(plainPassword)

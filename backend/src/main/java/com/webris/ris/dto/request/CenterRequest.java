@@ -49,4 +49,8 @@ public class CenterRequest {
     private String adminMobile;
     private String adminFullName;
     private String adminPassword;
+    /** Email the welcome note, plan details and first invoice to the client (default yes) */
+    private Boolean sendWelcomeEmail;
+    /** Put the temporary password in that email (default yes) */
+    private Boolean emailPassword;
 }

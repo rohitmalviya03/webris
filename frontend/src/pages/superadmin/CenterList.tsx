@@ -15,14 +15,14 @@ type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED'
 const PLAN_STYLE: Record<CenterPlan, string> = {
   TRIAL:        'bg-gray-100 text-gray-700 border-gray-200',
   CUSTOM:       'bg-amber-50 text-amber-700 border-amber-200',
-  STARTER:      'bg-blue-50 text-blue-700 border-blue-200',
-  PROFESSIONAL: 'bg-violet-50 text-violet-700 border-violet-200',
+  STARTER:      'bg-primary-50 text-primary-700 border-primary-200',
+  PROFESSIONAL: 'bg-primary-50 text-primary-700 border-primary-200',
   ENTERPRISE:   'bg-amber-50 text-amber-700 border-amber-200',
 }
 
 const SUB_STYLE: Record<SubscriptionStatus, string> = {
   ACTIVE:    'bg-green-50 text-green-700',
-  TRIAL:     'bg-blue-50 text-blue-700',
+  TRIAL:     'bg-primary-50 text-primary-700',
   EXPIRED:   'bg-red-50 text-red-700',
   SUSPENDED: 'bg-orange-50 text-orange-700',
 }
@@ -76,7 +76,7 @@ function NewPasswordDialog({ result, onClose }: { result: ResetResult; onClose: 
               <label className="block text-xs font-medium text-gray-500 mb-1">{label}</label>
               <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
                 <span className="flex-1 text-sm font-mono text-gray-800">{value}</span>
-                <button onClick={() => copy(value, label)} className="text-gray-400 hover:text-violet-600">
+                <button onClick={() => copy(value, label)} className="text-gray-400 hover:text-primary-600">
                   <Copy className="w-4 h-4" />
                 </button>
               </div>
@@ -93,7 +93,7 @@ function NewPasswordDialog({ result, onClose }: { result: ResetResult; onClose: 
               <button onClick={() => setShow(v => !v)} className="text-gray-400 hover:text-gray-600">
                 {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
-              <button onClick={() => copy(result.newPassword, 'Password')} className="text-gray-400 hover:text-violet-600">
+              <button onClick={() => copy(result.newPassword, 'Password')} className="text-gray-400 hover:text-primary-600">
                 <Copy className="w-4 h-4" />
               </button>
             </div>
@@ -277,7 +277,7 @@ export default function CenterList() {
               }`}>
               {f}
               <span className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full ${
-                filter === f ? 'bg-violet-100 text-violet-700' : 'bg-gray-200 text-gray-600'
+                filter === f ? 'bg-primary-100 text-primary-700' : 'bg-gray-200 text-gray-600'
               }`}>{counts[f]}</span>
             </button>
           ))}
@@ -286,7 +286,7 @@ export default function CenterList() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search centers..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500" />
         </div>
       </div>
 
@@ -317,7 +317,7 @@ export default function CenterList() {
                     <div className="flex items-center gap-2.5">
                       {c.logoUrl
                         ? <img src={c.logoUrl} alt="" className="w-8 h-8 rounded-lg object-cover border border-gray-100" />
-                        : <div className="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center text-violet-700 font-bold text-sm">{c.name[0]}</div>
+                        : <div className="w-8 h-8 rounded-lg bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-sm">{c.name[0]}</div>
                       }
                       <div>
                         <div className="font-semibold text-gray-800">{c.name}</div>

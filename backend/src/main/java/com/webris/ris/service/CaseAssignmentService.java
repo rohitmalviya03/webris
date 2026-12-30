@@ -38,6 +38,9 @@ public class CaseAssignmentService {
         Doctor doctor = doctorRepository.findById(request.getDoctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor", "id", request.getDoctorId()));
 
+        if (!Boolean.TRUE.equals(doctor.getIsActive())) {
+            throw new IllegalArgumentException("This radiologist is inactive. Choose another radiologist.");
+        }
         // Doctor must belong to the same center as the study
         Long studyCenterId = study.getCenter().getId();
         if (doctor.getCenter() == null || !doctor.getCenter().getId().equals(studyCenterId)) {

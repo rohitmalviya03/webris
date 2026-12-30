@@ -82,7 +82,7 @@ export default function MyPlan() {
   return (
     <div className="max-w-4xl space-y-6">
       <div className="flex items-center gap-3">
-        <Crown className="w-6 h-6 text-violet-600" />
+        <Crown className="w-6 h-6 text-primary-600" />
         <div>
           <h1 className="text-xl font-bold text-gray-900">My Plan</h1>
           <p className="text-sm text-gray-500">{data.centerName}</p>
@@ -101,7 +101,7 @@ export default function MyPlan() {
             </div>
             <span className={`inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-full ${
               expired ? 'bg-red-100 text-red-700'
-                : data.subscriptionStatus === 'TRIAL' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
+                : data.subscriptionStatus === 'TRIAL' ? 'bg-primary-100 text-primary-700' : 'bg-green-100 text-green-700'
             }`}>
               {expired ? 'EXPIRED' : data.subscriptionStatus}
             </span>
@@ -163,7 +163,7 @@ export default function MyPlan() {
             </div>
           )}
           <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-            <div className={`h-full rounded-full ${usagePct >= 100 ? 'bg-red-500' : usagePct >= 90 ? 'bg-amber-500' : 'bg-violet-500'}`}
+            <div className={`h-full rounded-full ${usagePct >= 100 ? 'bg-red-500' : usagePct >= 90 ? 'bg-amber-500' : 'bg-primary-500'}`}
               style={{ width: `${usagePct}%` }} />
           </div>
           <p className="text-xs text-gray-500 mt-1.5">
@@ -205,14 +205,14 @@ export default function MyPlan() {
               <button key={p.plan} type="button" disabled={disabled}
                 onClick={() => setSelected(p.plan)}
                 className={`text-left rounded-xl border-2 p-4 transition-colors ${
-                  isSelected ? 'border-violet-500 bg-violet-50'
+                  isSelected ? 'border-primary-500 bg-primary-50'
                     : disabled ? 'border-gray-100 bg-gray-50 opacity-70 cursor-not-allowed'
-                    : 'border-gray-200 bg-white hover:border-violet-300'
+                    : 'border-gray-200 bg-white hover:border-primary-300'
                 }`}>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-gray-900">{p.label}</span>
-                  {isCurrent && <span className="text-xs text-violet-700 font-medium">Current</span>}
-                  {isSelected && <CheckCircle className="w-4 h-4 text-violet-600" />}
+                  {isCurrent && <span className="text-xs text-primary-700 font-medium">Current</span>}
+                  {isSelected && <CheckCircle className="w-4 h-4 text-primary-600" />}
                 </div>
                 <div className="text-sm text-gray-500 mt-1">{p.description}</div>
                 {p.plan !== 'CUSTOM' && (
@@ -251,7 +251,7 @@ export default function MyPlan() {
                   { on: false, title: 'Report editor only', desc: 'No viewer · no extra charge' },
                 ].map(o => (
                   <button key={o.title} type="button" onClick={() => setWantWorkstation(o.on)}
-                    className={`text-left rounded-lg border-2 p-3 ${ws === o.on ? 'border-violet-500 bg-violet-50' : 'border-gray-200 hover:border-violet-300'}`}>
+                    className={`text-left rounded-lg border-2 p-3 ${ws === o.on ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-primary-300'}`}>
                     <div className="text-sm font-semibold text-gray-900">{o.title}</div>
                     <div className="text-xs text-gray-500">{o.desc}</div>
                   </button>
@@ -302,10 +302,10 @@ export default function MyPlan() {
             </label>
             <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3}
               placeholder="For example: billing contact, preferred start date, number of months"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             <div className="flex gap-2">
               <button onClick={() => requestMut.mutate()} disabled={requestMut.isPending}
-                className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
+                className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 {selected === 'CUSTOM' ? 'Request a custom quote' : `Request ${planLabel[selected]} plan`}
               </button>
@@ -313,7 +313,7 @@ export default function MyPlan() {
                 className="text-sm text-gray-600 px-3 py-2">Cancel</button>
             </div>
             <p className="text-xs text-gray-500">
-              Your request goes to the WebRIS team. The new plan and its study limit start as soon as it is approved.
+              Your request goes to the LabNexa team. The new plan and its study limit start as soon as it is approved.
             </p>
           </div>
         )}

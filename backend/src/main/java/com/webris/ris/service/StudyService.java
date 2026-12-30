@@ -126,6 +126,21 @@ public class StudyService {
         Study study = studyRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Study", "id", id));
         accessGuard.check(study, caller);
+        // Only front-desk / scan steps can be set by hand; reporting steps follow the report itself
+        if (status != StudyStatus.READY_FOR_SCAN && status != StudyStatus.SCAN_COMPLETED
+                && status != StudyStatus.IMAGE_AVAILABLE && status != StudyStatus.DELIVERED) {
+            throw new IllegalArgumentException("This status is set automatically and cannot be changed by hand.");
+        }
+        if (status == StudyStatus.DELIVERED && study.getStatus() != StudyStatus.APPROVED
+                && study.getStatus() != StudyStatus.DELIVERED) {
+            throw new IllegalArgumentException("A study can be marked delivered only after its report is final.");
+        }
+        boolean reportingStarted = study.getStatus() == StudyStatus.ASSIGNED
+                || study.getStatus() == StudyStatus.REPORT_PENDING || study.getStatus() == StudyStatus.REPORT_COMPLETED
+                || study.getStatus() == StudyStatus.APPROVED || study.getStatus() == StudyStatus.DELIVERED;
+        if (reportingStarted && status != StudyStatus.DELIVERED) {
+            throw new IllegalArgumentException("Reporting has already started on this study.");
+        }
         study.setStatus(status);
         return toResponse(studyRepository.save(study));
     }
@@ -169,8 +184,13 @@ public class StudyService {
     private String generateLabNo(Long centerId) {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         long count = studyRepository.countByCenterId(centerId) + 1;
-        // C{centerId} prefix makes lab numbers globally unique across centers
-        return String.format("C%d-LAB%s%03d", centerId, date, count);
+        // C{centerId} prefix makes lab numbers globally unique across centers.
+        // Skip numbers already taken (a deleted study lowers the count).
+        String labNo = String.format("C%d-LAB%s%03d", centerId, date, count);
+        while (studyRepository.findByLabNo(labNo).isPresent()) {
+            labNo = String.format("C%d-LAB%s%03d", centerId, date, ++count);
+        }
+        return labNo;
     }
 
     public StudyResponse toResponse(Study s) {

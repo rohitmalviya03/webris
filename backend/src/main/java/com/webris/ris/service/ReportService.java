@@ -37,6 +37,9 @@ public class ReportService {
         Report report = reportRepository.findByStudyId(studyId).orElse(
                 Report.builder().study(study).doctor(doctor).build()
         );
+        if (report.getId() != null && report.getStatus() == ReportStatus.APPROVED) {
+            throw new IllegalArgumentException("This report is final. Choose Modify to reopen it first.");
+        }
 
         report.setClinicalHistory(request.getClinicalHistory());
         report.setFindings(request.getFindings());
@@ -62,6 +65,7 @@ public class ReportService {
 
     @Transactional
     public ReportResponse approveReport(Long reportId, UserPrincipal caller) {
+        if (true) throw new IllegalArgumentException("Report approval has been removed: submitted reports are final.");
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
         accessGuard.check(report.getStudy(), caller);
@@ -78,6 +82,7 @@ public class ReportService {
 
     @Transactional
     public ReportResponse rejectReport(Long reportId, String reason, UserPrincipal caller) {
+        if (true) throw new IllegalArgumentException("Report approval has been removed: submitted reports are final.");
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
         accessGuard.check(report.getStudy(), caller);

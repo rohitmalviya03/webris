@@ -25,7 +25,7 @@ interface Lead {
 }
 
 const statusStyle: Record<LeadStatus, string> = {
-  NEW: 'bg-blue-100 text-blue-700',
+  NEW: 'bg-primary-100 text-primary-700',
   CONTACTED: 'bg-amber-100 text-amber-700',
   CLOSED: 'bg-gray-100 text-gray-600',
 }
@@ -101,7 +101,7 @@ export default function Leads() {
                 {l.branches && <span className="px-2 py-1 rounded bg-gray-100 text-gray-700">Branches: {l.branches}</span>}
                 {l.needsViewer && <span className="px-2 py-1 rounded bg-gray-100 text-gray-700">{viewerLabel[l.needsViewer] ?? l.needsViewer}</span>}
                 {l.modalities?.split(',').map(m => (
-                  <span key={m} className="px-2 py-1 rounded bg-blue-50 text-blue-700">{m}</span>
+                  <span key={m} className="px-2 py-1 rounded bg-primary-50 text-primary-700">{m}</span>
                 ))}
               </div>
               {l.message && <p className="mt-3 text-sm text-gray-600 whitespace-pre-wrap">{l.message}</p>}

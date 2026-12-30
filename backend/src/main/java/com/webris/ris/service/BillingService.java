@@ -112,7 +112,12 @@ public class BillingService {
     private String generateInvoiceNo() {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         long count = billingRepository.count() + 1;
-        return String.format("INV%s%04d", date, count);
+        // Skip numbers already taken (a deleted bill lowers the count)
+        String no = String.format("INV%s%04d", date, count);
+        while (billingRepository.findByInvoiceNo(no).isPresent()) {
+            no = String.format("INV%s%04d", date, ++count);
+        }
+        return no;
     }
 
     public BillingResponse toResponse(Billing b) {

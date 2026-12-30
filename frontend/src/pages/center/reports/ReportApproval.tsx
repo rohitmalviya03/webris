@@ -121,8 +121,8 @@ export default function ReportApproval() {
                     <div className="text-xs text-gray-400 mt-0.5">Radiologist: {r.doctorName}</div>
                   </div>
                   {r.impression && (
-                    <div className="mt-2 p-3 bg-blue-50 rounded-lg text-sm text-gray-700 line-clamp-2">
-                      <span className="font-medium text-blue-700">Impression: </span>{r.impression}
+                    <div className="mt-2 p-3 bg-primary-50 rounded-lg text-sm text-gray-700 line-clamp-2">
+                      <span className="font-medium text-primary-700">Impression: </span>{r.impression}
                     </div>
                   )}
                 </div>
@@ -193,7 +193,7 @@ export default function ReportApproval() {
             {viewReport.impression && (
               <div>
                 <h4 className="font-semibold text-gray-700 mb-1 text-sm uppercase tracking-wide">Impression</h4>
-                <p className="text-sm text-gray-700 font-medium bg-blue-50 p-3 rounded-lg">{viewReport.impression}</p>
+                <p className="text-sm text-gray-700 font-medium bg-primary-50 p-3 rounded-lg">{viewReport.impression}</p>
               </div>
             )}
             {viewReport.conclusion && (

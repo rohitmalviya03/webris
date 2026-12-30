@@ -387,7 +387,7 @@ export default function ReportTemplates() {
                       </span>
                     )}
                     {t.docxTemplateUrl && (
-                      <span className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs bg-primary-50 text-primary-700 border border-primary-200 px-2 py-0.5 rounded-full font-medium">
                         <FileDown className="w-3 h-3" /> Word format
                       </span>
                     )}
@@ -426,7 +426,7 @@ export default function ReportTemplates() {
                     <button
                       onClick={() => fileInputRefs.current[t.id]?.click()}
                       disabled={uploadingId === t.id}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:border-blue-300 hover:text-blue-700 hover:bg-blue-50 transition-colors disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-gray-200 text-gray-600 hover:border-primary-300 hover:text-primary-700 hover:bg-primary-50 transition-colors disabled:opacity-50"
                     >
                       {uploadingId === t.id
                         ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -437,7 +437,7 @@ export default function ReportTemplates() {
                       <a
                         href={t.docxTemplateUrl}
                         download
-                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border border-primary-200 text-primary-700 bg-primary-50 hover:bg-primary-100 transition-colors"
                       >
                         <FileDown className="w-3.5 h-3.5" /> Download
                       </a>
@@ -559,10 +559,10 @@ export default function ReportTemplates() {
         <div className="space-y-5">
 
           {/* Instruction banner */}
-          <div className="flex gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
-            <Sparkles className="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-500" />
+          <div className="flex gap-3 p-3 bg-primary-50 border border-primary-200 rounded-lg text-sm text-primary-800">
+            <Sparkles className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary-500" />
             <span>
-              Open your existing Word report, select all text (<kbd className="px-1 py-0.5 bg-white border border-blue-200 rounded text-xs">Ctrl+A</kbd>),
+              Open your existing Word report, select all text (<kbd className="px-1 py-0.5 bg-white border border-primary-200 rounded text-xs">Ctrl+A</kbd>),
               copy it, then paste below. Sections like <strong>Findings</strong>, <strong>Impression</strong> etc.
               will be detected automatically.
             </span>

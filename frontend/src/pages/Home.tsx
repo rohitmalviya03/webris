@@ -2,11 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { Check, Loader2 } from 'lucide-react'
-import '@fontsource/familjen-grotesk/500.css'
-import '@fontsource/familjen-grotesk/600.css'
-import '@fontsource/ibm-plex-sans/400.css'
-import '@fontsource/ibm-plex-sans/500.css'
-import '@fontsource/ibm-plex-sans/600.css'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Public home page for LabNexa RIS. No pricing here: visitors ask for a quote.
@@ -60,7 +55,7 @@ const VIEWER = [['YES', 'Yes'], ['NO', 'No, report only'], ['NOT_SURE', 'Not sur
 
 /* ── Hero: the reading room ─────────────────────────────────────────────── */
 
-function ReadingRoom() {
+export function ReadingRoom() {
   return (
     <div
       className="relative rounded-[20px] p-3 sm:p-4 shadow-[0_30px_80px_-30px_rgba(19,41,58,0.55)]"

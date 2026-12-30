@@ -233,7 +233,7 @@ export default function StudyForm() {
                 onClick={() => switchMode('catalog')}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                   testMode === 'catalog'
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-primary-600 text-white border-primary-600'
                     : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                 }`}>
                 <BookOpen className="w-4 h-4" />
@@ -243,7 +243,7 @@ export default function StudyForm() {
                 onClick={() => switchMode('manual')}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                   testMode === 'manual'
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-primary-600 text-white border-primary-600'
                     : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                 }`}>
                 <PenLine className="w-4 h-4" />
@@ -269,7 +269,7 @@ export default function StudyForm() {
                       {filteredTests.length === 0 ? (
                         <div className="px-3 py-3 text-sm text-gray-400">
                           No tests found.{' '}
-                          <button type="button" className="text-blue-600 hover:underline" onClick={() => switchMode('manual')}>
+                          <button type="button" className="text-primary-600 hover:underline" onClick={() => switchMode('manual')}>
                             Switch to manual entry
                           </button>
                         </div>
@@ -286,7 +286,7 @@ export default function StudyForm() {
                             )}
                           </div>
                           {t.modality && (
-                            <span className="text-xs text-blue-600 mt-0.5 inline-block">{t.modality}</span>
+                            <span className="text-xs text-primary-600 mt-0.5 inline-block">{t.modality}</span>
                           )}
                         </button>
                       ))}
@@ -295,13 +295,13 @@ export default function StudyForm() {
                 </div>
 
                 {selectedTest && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="p-3 bg-primary-50 border border-primary-200 rounded-lg">
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="text-sm font-semibold text-blue-900">{selectedTest.testName}</div>
+                        <div className="text-sm font-semibold text-primary-900">{selectedTest.testName}</div>
                         <div className="flex gap-3 mt-1">
                           {selectedTest.modality && (
-                            <span className="text-xs text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">{selectedTest.modality}</span>
+                            <span className="text-xs text-primary-700 bg-primary-100 px-2 py-0.5 rounded-full">{selectedTest.modality}</span>
                           )}
                           {priceFor(selectedTest) != null && (
                             <span className="text-xs text-green-700 font-medium">Price: ₹{priceFor(selectedTest)}</span>

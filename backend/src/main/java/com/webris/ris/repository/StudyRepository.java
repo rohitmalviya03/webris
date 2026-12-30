@@ -30,6 +30,19 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
                                           @Param("end") LocalDateTime end);
 
     long countByCenterId(Long centerId);
+
+    // ── Branch-scoped counts (studies with no branch belong to the main branch) ──
+    @Query("SELECT COUNT(s) FROM Study s LEFT JOIN s.branch br WHERE s.center.id = :centerId AND (br.id = :branchId OR (:inclMain = true AND br IS NULL))")
+    long countScoped(@Param("centerId") Long centerId, @Param("branchId") Long branchId, @Param("inclMain") boolean inclMain);
+
+    @Query("SELECT COUNT(s) FROM Study s LEFT JOIN s.branch br WHERE s.center.id = :centerId AND (br.id = :branchId OR (:inclMain = true AND br IS NULL)) AND s.status IN :statuses")
+    long countScopedByStatusIn(@Param("centerId") Long centerId, @Param("branchId") Long branchId, @Param("inclMain") boolean inclMain, @Param("statuses") List<StudyStatus> statuses);
+
+    @Query("SELECT COUNT(s) FROM Study s LEFT JOIN s.branch br WHERE s.center.id = :centerId AND (br.id = :branchId OR (:inclMain = true AND br IS NULL)) AND s.createdAt >= :start AND s.createdAt < :end")
+    long countScopedCreatedBetween(@Param("centerId") Long centerId, @Param("branchId") Long branchId, @Param("inclMain") boolean inclMain, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("SELECT COUNT(DISTINCT s.patient.id) FROM Study s LEFT JOIN s.branch br WHERE s.center.id = :centerId AND (br.id = :branchId OR (:inclMain = true AND br IS NULL))")
+    long countScopedPatients(@Param("centerId") Long centerId, @Param("branchId") Long branchId, @Param("inclMain") boolean inclMain);
     long countByCenterIdAndStatus(Long centerId, StudyStatus status);
     long countByCenterIdAndStatusIn(Long centerId, List<StudyStatus> statuses);
     long countByCenterIdAndCreatedAtBetween(Long centerId, LocalDateTime start, LocalDateTime end);

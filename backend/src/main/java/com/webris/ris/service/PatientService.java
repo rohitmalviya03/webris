@@ -86,8 +86,13 @@ public class PatientService {
     private String generatePatientCode(Long centerId) {
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         long count = patientRepository.countByCenterId(centerId) + 1;
-        // C{centerId} prefix makes codes globally unique across centers
-        return String.format("C%d-PAT%s%04d", centerId, date, count);
+        // C{centerId} prefix makes codes globally unique across centers.
+        // Skip codes already taken (a deleted patient lowers the count).
+        String code = String.format("C%d-PAT%s%04d", centerId, date, count);
+        while (patientRepository.findByPatientCode(code).isPresent()) {
+            code = String.format("C%d-PAT%s%04d", centerId, date, ++count);
+        }
+        return code;
     }
 
     public PatientResponse toResponse(Patient p) {

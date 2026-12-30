@@ -54,7 +54,7 @@ export default function PlanRequests() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Crown className="w-6 h-6 text-violet-600" />
+          <Crown className="w-6 h-6 text-primary-600" />
           <div>
             <h1 className="text-xl font-bold text-gray-900">Plan Requests</h1>
             <p className="text-sm text-gray-500">Plan changes and renewals requested by center admins</p>

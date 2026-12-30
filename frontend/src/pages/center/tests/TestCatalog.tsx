@@ -460,7 +460,7 @@ export default function TestCatalog() {
                       </span>
                     )}
                     {t.department && (
-                      <span className="inline-flex items-center gap-1 text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs bg-primary-50 text-primary-700 px-2 py-0.5 rounded-full">
                         <Building2 className="w-3 h-3" /> {t.department}
                       </span>
                     )}
@@ -624,8 +624,8 @@ export default function TestCatalog() {
           {/* Step 1 — download template */}
           {importRows.length === 0 && (
             <>
-              <div className="flex items-start gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
-                <FileSpreadsheet className="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-500" />
+              <div className="flex items-start gap-3 p-3 bg-primary-50 border border-primary-200 rounded-lg text-sm text-primary-800">
+                <FileSpreadsheet className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary-500" />
                 <span>
                   Download the Excel template, fill in your tests, then upload it below.
                   Column headers are flexible — common aliases are accepted.

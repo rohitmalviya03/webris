@@ -35,8 +35,8 @@ interface UserCreated {
 type CreatableRole = 'RECEPTIONIST' | 'TECHNICIAN' | 'REPORT_APPROVER' | 'RADIOLOGIST' | 'BRANCH_ADMIN'
 
 const ROLES: { value: CreatableRole; label: string; icon: React.ElementType; color: string; desc: string }[] = [
-  { value: 'RECEPTIONIST',   label: 'Receptionist',    icon: UserCheck,   color: 'bg-cyan-50 text-cyan-700 border-cyan-200',   desc: 'Register patients, manage billing' },
-  { value: 'TECHNICIAN',     label: 'Technician',      icon: UserCheck,   color: 'bg-indigo-50 text-indigo-700 border-indigo-200', desc: 'Scan operations, update study status' },
+  { value: 'RECEPTIONIST',   label: 'Receptionist',    icon: UserCheck,   color: 'bg-primary-50 text-primary-700 border-primary-200',   desc: 'Register patients, manage billing' },
+  { value: 'TECHNICIAN',     label: 'Technician',      icon: UserCheck,   color: 'bg-primary-50 text-primary-700 border-primary-200', desc: 'Scan operations, update study status' },
   { value: 'RADIOLOGIST',    label: 'Radiologist / Doctor', icon: Stethoscope, color: 'bg-green-50 text-green-700 border-green-200', desc: 'Write and submit radiology reports' },
   { value: 'BRANCH_ADMIN',   label: 'Branch Manager',  icon: Building2,   color: 'bg-purple-50 text-purple-700 border-purple-200', desc: 'Runs one branch: patients, studies, bills, staff, deletion requests' },
 ]
@@ -45,9 +45,9 @@ const ROLES: { value: CreatableRole; label: string; icon: React.ElementType; col
 const BRANCH_ROLES: CreatableRole[] = ['RECEPTIONIST', 'TECHNICIAN', 'BRANCH_ADMIN']
 
 const ROLE_BADGE: Record<string, string> = {
-  CENTER_ADMIN:   'bg-blue-100 text-blue-700',
-  RECEPTIONIST:   'bg-cyan-100 text-cyan-700',
-  TECHNICIAN:     'bg-indigo-100 text-indigo-700',
+  CENTER_ADMIN:   'bg-primary-100 text-primary-700',
+  RECEPTIONIST:   'bg-primary-100 text-primary-700',
+  TECHNICIAN:     'bg-primary-100 text-primary-700',
   REPORT_APPROVER:'bg-amber-100 text-amber-700',
   RADIOLOGIST:    'bg-green-100 text-green-700',
   BRANCH_ADMIN:   'bg-purple-100 text-purple-700',

@@ -67,6 +67,9 @@ public class BranchController {
     @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<List<com.webris.ris.dto.response.BranchTestPriceItem>> testPrices(
             @PathVariable Long id, @AuthenticationPrincipal UserPrincipal currentUser) {
+        if (currentUser.getBranchId() != null && !currentUser.getBranchId().equals(id)) {
+            throw new org.springframework.security.access.AccessDeniedException("You can only see your own branch's prices");
+        }
         return ResponseEntity.ok(branchService.testPrices(currentUser.getCenterId(), id));
     }
 

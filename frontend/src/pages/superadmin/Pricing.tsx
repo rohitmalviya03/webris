@@ -43,7 +43,7 @@ export default function Pricing() {
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex items-center gap-3">
-        <IndianRupee className="w-6 h-6 text-violet-600" />
+        <IndianRupee className="w-6 h-6 text-primary-600" />
         <div>
           <h1 className="text-xl font-bold text-gray-900">Pricing</h1>
           <p className="text-sm text-gray-500">Plan prices, extra-study charges and add-ons</p>
@@ -128,7 +128,7 @@ export default function Pricing() {
 
       <div className="flex items-center gap-3">
         <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending || invalid}
-          className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
+          className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">
           {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save prices
         </button>
@@ -145,7 +145,7 @@ export default function Pricing() {
               setLoadingRec(false)
             }
           }}
-          className="text-sm text-violet-700 border border-violet-300 hover:bg-violet-50 px-3 py-2 rounded-lg whitespace-nowrap">
+          className="text-sm text-primary-700 border border-primary-300 hover:bg-primary-50 px-3 py-2 rounded-lg whitespace-nowrap">
           Use recommended (10% below Nandico)
         </button>
         <p className="text-xs text-gray-500">

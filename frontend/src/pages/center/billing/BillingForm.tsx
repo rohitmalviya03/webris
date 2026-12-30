@@ -104,12 +104,12 @@ export default function BillingForm() {
               )}
             </div>
           ) : (
-            <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="p-4 bg-primary-50 border border-primary-200 rounded-lg">
               <div className="flex justify-between">
                 <div>
-                  <div className="font-semibold text-blue-900">{selectedStudy.labNo}</div>
-                  <div className="text-sm text-blue-700">{selectedStudy.patientName} — {selectedStudy.studyDescription}</div>
-                  <div className="text-xs text-blue-500 mt-1">{selectedStudy.modality} · {selectedStudy.status}</div>
+                  <div className="font-semibold text-primary-900">{selectedStudy.labNo}</div>
+                  <div className="text-sm text-primary-700">{selectedStudy.patientName} — {selectedStudy.studyDescription}</div>
+                  <div className="text-xs text-primary-500 mt-1">{selectedStudy.modality} · {selectedStudy.status}</div>
                 </div>
                 {!preStudyId && <button type="button" onClick={() => setSelectedStudy(null)} className="text-xs text-red-500">Change</button>}
               </div>

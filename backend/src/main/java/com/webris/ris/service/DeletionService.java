@@ -42,6 +42,7 @@ public class DeletionService {
     private final UserRepository userRepository;
     private final DeletionRequestRepository requestRepository;
     private final BranchRepository branchRepository;
+    private final com.webris.ris.security.StudyAccessGuard accessGuard;
     private final OrthancService orthancService;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
@@ -169,10 +170,22 @@ public class DeletionService {
     @Transactional
     public DeletionRequestResponse createRequest(DeletionRequestCreate req, UserPrincipal caller) {
         if (caller.getCenterId() == null) throw new AccessDeniedException("Center users only");
+        if (Role.RADIOLOGIST.name().equals(caller.getRole()) && req.getTargetType() != DeletionTarget.REPORT) {
+            throw new AccessDeniedException("Radiologists can only ask to delete a report");
+        }
+        // Branch users can only ask about records of their own branch (and radiologists about their own cases)
         String label = switch (req.getTargetType()) {
             case PATIENT -> patientLabel(loadPatient(req.getTargetId(), caller.getCenterId()));
-            case STUDY -> studyLabel(loadStudy(req.getTargetId(), caller.getCenterId()));
-            case REPORT -> "Report for " + studyLabel(loadReport(req.getTargetId(), caller.getCenterId()).getStudy());
+            case STUDY -> {
+                Study st = loadStudy(req.getTargetId(), caller.getCenterId());
+                accessGuard.check(st, caller);
+                yield studyLabel(st);
+            }
+            case REPORT -> {
+                Study st = loadReport(req.getTargetId(), caller.getCenterId()).getStudy();
+                accessGuard.check(st, caller);
+                yield "Report for " + studyLabel(st);
+            }
         };
         if (requestRepository.existsByTargetTypeAndTargetIdAndStatus(
                 req.getTargetType(), req.getTargetId(), DeletionRequestStatus.PENDING)) {

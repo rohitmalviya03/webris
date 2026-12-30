@@ -26,10 +26,10 @@ interface PasswordResult {
 }
 
 const ROLE_STYLE: Record<string, string> = {
-  SUPER_ADMIN:    'bg-violet-100 text-violet-700',
-  CENTER_ADMIN:   'bg-blue-100 text-blue-700',
-  RECEPTIONIST:   'bg-cyan-100 text-cyan-700',
-  TECHNICIAN:     'bg-indigo-100 text-indigo-700',
+  SUPER_ADMIN:    'bg-primary-100 text-primary-700',
+  CENTER_ADMIN:   'bg-primary-100 text-primary-700',
+  RECEPTIONIST:   'bg-primary-100 text-primary-700',
+  TECHNICIAN:     'bg-primary-100 text-primary-700',
   RADIOLOGIST:    'bg-green-100 text-green-700',
   REPORT_APPROVER:'bg-amber-100 text-amber-700',
 }
@@ -270,7 +270,7 @@ export default function UserList() {
                 <tr key={u.id} className="hover:bg-gray-50 transition-colors">
                   <td className="td">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-violet-100 text-violet-700 font-bold text-sm flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-full bg-primary-100 text-primary-700 font-bold text-sm flex items-center justify-center">
                         {u.fullName?.[0] ?? '?'}
                       </div>
                       <div>

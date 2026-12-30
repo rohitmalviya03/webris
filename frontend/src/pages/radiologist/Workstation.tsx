@@ -200,7 +200,7 @@ export default function Workstation() {
         </Link>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-sm bg-gray-700 text-cyan-400 px-2 py-0.5 rounded">{study?.labNo}</span>
+            <span className="font-mono text-sm bg-gray-700 text-primary-400 px-2 py-0.5 rounded">{study?.labNo}</span>
             <span className="text-white font-medium">{study?.patientName}</span>
             <span className="text-gray-400 text-sm">{study?.studyDescription}</span>
             <span className="bg-gray-700 text-gray-300 text-xs px-2 py-0.5 rounded">{study?.modality}</span>
@@ -237,8 +237,8 @@ export default function Workstation() {
             <div className="flex-1 flex flex-col items-center justify-center text-gray-500">
               {syncMutation.isPending ? (
                 <>
-                  <Loader2 className="w-10 h-10 animate-spin text-cyan-400 mb-4" />
-                  <p className="text-cyan-400 font-medium">Connecting to PACS...</p>
+                  <Loader2 className="w-10 h-10 animate-spin text-primary-400 mb-4" />
+                  <p className="text-primary-400 font-medium">Connecting to PACS...</p>
                   <p className="text-xs text-gray-600 mt-1">Searching Orthanc for accession {study?.accessionNumber}</p>
                 </>
               ) : (
@@ -248,7 +248,7 @@ export default function Workstation() {
                   <p className="text-xs text-gray-600 mt-1">Accession: {study?.accessionNumber}</p>
                   <button
                     onClick={() => syncMutation.mutate()}
-                    className="mt-5 flex items-center gap-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors"
+                    className="mt-5 flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors"
                   >
                     <RefreshCw className="w-4 h-4" /> Retry Sync
                   </button>
@@ -273,7 +273,7 @@ export default function Workstation() {
                 {report && (
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                     report.status === 'APPROVED'  ? 'bg-green-100 text-green-700' :
-                    report.status === 'SUBMITTED' ? 'bg-blue-100 text-blue-700'  :
+                    report.status === 'SUBMITTED' ? 'bg-primary-100 text-primary-700'  :
                     'bg-gray-100 text-gray-600'
                   }`}>
                     {report.status}
@@ -322,7 +322,7 @@ export default function Workstation() {
                       href={activeTemplate.docxTemplateUrl}
                       download
                       title="Download Word format for this template"
-                      className="shrink-0 flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors"
+                      className="shrink-0 flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-primary-200 text-primary-700 bg-primary-50 hover:bg-primary-100 transition-colors"
                     >
                       <FileDown className="w-3.5 h-3.5" /> Word
                     </a>
@@ -332,7 +332,7 @@ export default function Workstation() {
             </div>
 
             {/* Study info */}
-            <div className="px-5 py-3 border-b bg-blue-50">
+            <div className="px-5 py-3 border-b bg-primary-50">
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                 {[
                   ['Patient', study?.patientName],
@@ -408,8 +408,8 @@ export default function Workstation() {
             )}
 
             {report?.status === 'SUBMITTED' && (
-              <div className="px-5 py-3 border-t bg-blue-50 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-blue-700">
+              <div className="px-5 py-3 border-t bg-primary-50 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-primary-700">
                   <Send className="w-4 h-4" />
                   <span className="text-sm font-medium">Submitted — awaiting approval</span>
                 </div>

@@ -1,5 +1,7 @@
 package com.webris.ris.controller;
 
+import org.springframework.web.bind.annotation.RequestParam;
+
 import com.webris.ris.dto.response.DashboardResponse;
 import com.webris.ris.security.UserPrincipal;
 import com.webris.ris.service.DashboardService;
@@ -18,10 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class DashboardController {
 
     private final DashboardService dashboardService;
+    private final com.webris.ris.service.BranchService branchService;
 
     @GetMapping
     public ResponseEntity<DashboardResponse> getDashboard(
+            @RequestParam(required = false) Long branchId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(dashboardService.getCenterDashboard(currentUser.getCenterId()));
+        // Branch users always see their own branch; the center admin can pick a branch or see all
+        return ResponseEntity.ok(dashboardService.getDashboard(currentUser.getCenterId(),
+                branchService.scope(currentUser, branchId)));
     }
 }

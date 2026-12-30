@@ -1,3 +1,4 @@
+import { SidebarBrand } from '../brand/Logo'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { LayoutDashboard, LogOut, Activity, Stethoscope, FileText, Building2 } from 'lucide-react'
@@ -16,23 +17,15 @@ export default function DoctorLayout() {
 
   return (
     <div className="flex h-screen bg-gray-50">
-      <aside className="w-64 bg-gray-900 text-white flex flex-col">
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-gray-700">
-          <div className="w-9 h-9 bg-blue-500 rounded-lg flex items-center justify-center">
-            <Activity className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="font-bold text-lg leading-none">WebRIS</div>
-            <div className="text-gray-400 text-xs">Radiologist Portal</div>
-          </div>
-        </div>
+      <aside className="w-64 bg-primary-900 text-white flex flex-col">
+        <SidebarBrand subtitle="Radiologist portal" />
 
         <nav className="flex-1 px-3 py-4 space-y-1">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to}
               className={({ isActive }) => clsx(
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                isActive ? 'bg-gray-700 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                isActive ? 'bg-white/10 text-white' : 'text-primary-200 hover:bg-white/5 hover:text-white'
               )}>
               <Icon className="w-4 h-4" />
               {label}
@@ -40,24 +33,24 @@ export default function DoctorLayout() {
           ))}
         </nav>
 
-        <div className="px-3 py-4 border-t border-gray-700">
+        <div className="px-3 py-4 border-t border-white/10">
           <div className="flex items-center gap-3 px-3 mb-3">
-            <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-sm font-bold shrink-0">
+            <div className="w-8 h-8 rounded-full bg-primary-700 flex items-center justify-center text-sm font-semibold shrink-0">
               {user?.fullName?.[0] ?? 'D'}
             </div>
             <div className="min-w-0">
               <div className="text-sm font-medium truncate">{user?.fullName}</div>
-              <div className="text-xs text-gray-400">Radiologist</div>
+              <div className="text-xs text-primary-300">Radiologist</div>
               {user?.centerName && (
                 <div className="flex items-center gap-1 mt-0.5">
-                  <Building2 className="w-3 h-3 text-blue-400 shrink-0" />
-                  <span className="text-xs text-blue-300 truncate">{user.centerName}</span>
+                  <Building2 className="w-3 h-3 text-primary-300 shrink-0" />
+                  <span className="text-xs text-primary-200 truncate">{user.centerName}</span>
                 </div>
               )}
             </div>
           </div>
           <button onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white text-sm transition-colors">
+            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-primary-200 hover:bg-white/5 hover:text-white text-sm transition-colors">
             <LogOut className="w-4 h-4" /> Logout
           </button>
         </div>

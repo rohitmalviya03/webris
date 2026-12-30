@@ -21,6 +21,28 @@ public class DashboardService {
     private final PatientRepository patientRepository;
     private final ReportRepository reportRepository;
 
+    /** Dashboard for the whole center, or for one branch when scope is set. */
+    public DashboardResponse getDashboard(Long centerId, BranchService.Scope scope) {
+        if (scope == null) return getCenterDashboard(centerId);
+        Long b = scope.branchId();
+        boolean m = scope.includeUnassigned();
+        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        long assigned = studyRepository.countScopedByStatusIn(centerId, b, m, List.of(StudyStatus.ASSIGNED));
+        long pending = studyRepository.countScopedByStatusIn(centerId, b, m,
+                List.of(StudyStatus.ASSIGNED, StudyStatus.REPORT_PENDING));
+        return DashboardResponse.builder()
+                .totalPatients(studyRepository.countScopedPatients(centerId, b, m))
+                .todaysStudies(studyRepository.countScopedCreatedBetween(centerId, b, m, startOfDay, startOfDay.plusDays(1)))
+                .totalStudies(studyRepository.countScoped(centerId, b, m))
+                .pendingReports(pending)
+                .completedReports(reportRepository.countScopedByStatusIn(centerId, b, m,
+                        List.of(ReportStatus.SUBMITTED, ReportStatus.APPROVED)))
+                .assignedCases(assigned)
+                .approvedReports(studyRepository.countScopedByStatusIn(centerId, b, m,
+                        List.of(StudyStatus.REPORT_COMPLETED, StudyStatus.APPROVED)))
+                .build();
+    }
+
     public DashboardResponse getCenterDashboard(Long centerId) {
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         LocalDateTime endOfDay = startOfDay.plusDays(1);

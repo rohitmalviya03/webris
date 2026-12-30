@@ -3,7 +3,9 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Activity, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { LogoMark } from '../components/brand/Logo'
+import { ReadingRoom } from './Home'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 import { useAuthStore } from '../store/authStore'
@@ -41,47 +43,68 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-900 via-primary-800 to-primary-700 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white/10 rounded-2xl mb-4">
-            <Activity className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-white">LabNexa RIS</h1>
-          <p className="text-primary-200 mt-1">Radiology Information System</p>
+    <div className="min-h-screen grid lg:grid-cols-[1.05fr_1fr] bg-[#FAFBFB]">
+      {/* Left: reading room */}
+      <aside className="hidden lg:flex flex-col justify-between bg-primary-900 px-12 xl:px-16 py-12 text-white">
+        <Link to="/" className="flex items-center gap-2.5 w-fit rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-300">
+          <LogoMark size={30} onDark />
+          <span className="font-display text-lg font-semibold">LabNexa RIS</span>
+        </Link>
+        <div className="max-w-lg">
+          <ReadingRoom />
+          <p className="mt-10 font-display text-[28px] leading-[1.2] font-semibold tracking-tight">
+            Every scan, from the front desk to the final report.
+          </p>
+          <p className="mt-3 text-primary-200 leading-relaxed">
+            Registration, billing, PACS images and reporting for every branch of your centre.
+          </p>
         </div>
+        <p className="text-sm text-primary-300">LabNexa RIS, by LabNexa</p>
+      </aside>
 
-        {/* Card */}
-        <div className="bg-white rounded-2xl shadow-2xl p-8">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Sign in to your account</h2>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      {/* Right: form */}
+      <main className="flex flex-col justify-center px-6 sm:px-12 py-12">
+        <div className="w-full max-w-sm mx-auto">
+          <Link to="/" className="lg:hidden flex items-center gap-2.5 mb-10 w-fit">
+            <LogoMark size={28} />
+            <span className="font-display text-lg font-semibold text-gray-900">LabNexa RIS</span>
+          </Link>
+
+          <h1 className="font-display text-[32px] leading-tight font-semibold tracking-tight text-gray-900">Sign in</h1>
+          <p className="mt-2 text-gray-500">Use the email or mobile number your centre admin gave you.</p>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
             <div>
-              <label className="label">Email or Mobile</label>
-              <input {...register('identifier')} className="input" placeholder="Enter email or mobile number" autoComplete="username" />
-              {errors.identifier && <p className="text-red-500 text-xs mt-1">{errors.identifier.message}</p>}
+              <label className="label" htmlFor="identifier">Email or mobile</label>
+              <input id="identifier" {...register('identifier')} className="input py-2.5 text-[15px]" autoComplete="username" />
+              {errors.identifier && <p className="text-red-600 text-xs mt-1">{errors.identifier.message}</p>}
             </div>
             <div>
-              <label className="label">Password</label>
+              <label className="label" htmlFor="password">Password</label>
               <div className="relative">
-                <input {...register('password')} type={showPass ? 'text' : 'password'}
-                  className="input pr-10" placeholder="Enter password" autoComplete="current-password" />
+                <input id="password" {...register('password')} type={showPass ? 'text' : 'password'}
+                  className="input py-2.5 text-[15px] pr-10" autoComplete="current-password" />
                 <button type="button" onClick={() => setShowPass(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
+              {errors.password && <p className="text-red-600 text-xs mt-1">{errors.password.message}</p>}
             </div>
-            <button type="submit" disabled={isSubmitting} className="btn-primary w-full justify-center py-3">
-              {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Signing in...</> : 'Sign In'}
+            <button type="submit" disabled={isSubmitting} className="btn-primary w-full justify-center py-3 text-[15px]">
+              {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Signing in</> : 'Sign in'}
             </button>
           </form>
+
+          <p className="mt-8 text-sm text-gray-500">
+            Forgot your password? Ask your centre admin to reset it.
+          </p>
+          <p className="mt-10 text-sm">
+            <Link to="/" className="text-gray-500 hover:text-gray-900">Back to home page</Link>
+          </p>
         </div>
-        <p className="text-center mt-6">
-          <Link to="/" className="text-sm text-primary-200 hover:text-white">Back to home page</Link>
-        </p>
-      </div>
+      </main>
     </div>
   )
 }

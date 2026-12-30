@@ -1,3 +1,4 @@
+import { SidebarBrand } from '../brand/Logo'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import {
@@ -136,16 +137,7 @@ export default function CenterLayout() {
         'fixed inset-y-0 left-0 z-30 w-64 bg-primary-900 text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       )}>
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-primary-700">
-          <div className="w-9 h-9 bg-primary-400 rounded-lg flex items-center justify-center">
-            <Activity className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="font-bold text-lg leading-none">WebRIS</div>
-            <div className="text-primary-300 text-xs truncate max-w-[130px]">{user?.centerName ?? 'Center Portal'}</div>
-          </div>
-        </div>
+        <SidebarBrand subtitle={user?.centerName ?? 'Center portal'} />
 
         {/* Branch filter / own branch */}
         <div className="pt-3"><BranchSelector /></div>
@@ -156,7 +148,7 @@ export default function CenterLayout() {
             <NavLink key={to} to={to} onClick={() => setSidebarOpen(false)}
               className={({ isActive }) => clsx(
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                isActive ? 'bg-primary-700 text-white' : 'text-primary-200 hover:bg-primary-800 hover:text-white'
+                isActive ? 'bg-white/10 text-white' : 'text-primary-200 hover:bg-white/5 hover:text-white'
               )}>
               <Icon className="w-4 h-4 flex-shrink-0" />
               {label}
@@ -165,9 +157,9 @@ export default function CenterLayout() {
         </nav>
 
         {/* User */}
-        <div className="px-3 py-4 border-t border-primary-700">
+        <div className="px-3 py-4 border-t border-white/10">
           <div className="flex items-center gap-3 px-3 mb-3">
-            <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center text-sm font-bold">
+            <div className="w-8 h-8 rounded-full bg-primary-700 flex items-center justify-center text-sm font-semibold">
               {user?.fullName?.[0] ?? 'U'}
             </div>
             <div className="overflow-hidden">
@@ -178,7 +170,7 @@ export default function CenterLayout() {
             </div>
           </div>
           <button onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-primary-200 hover:bg-primary-800 hover:text-white text-sm transition-colors">
+            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-primary-200 hover:bg-white/5 hover:text-white text-sm transition-colors">
             <LogOut className="w-4 h-4" /> Logout
           </button>
         </div>
@@ -190,7 +182,7 @@ export default function CenterLayout() {
           <button onClick={() => setSidebarOpen(true)} className="text-gray-600">
             <Menu className="w-5 h-5" />
           </button>
-          <span className="font-semibold text-gray-800">WebRIS</span>
+          <span className="font-display font-semibold text-gray-900">LabNexa RIS</span>
         </header>
         <PlanBanner />
         <main className="flex-1 overflow-y-auto p-6">

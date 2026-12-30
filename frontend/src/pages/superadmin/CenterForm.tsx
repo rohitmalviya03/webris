@@ -93,7 +93,7 @@ function CredentialsDialog({ data, onClose }: { data: CreatedCenterResponse; onC
                 <label className="block text-xs font-medium text-gray-500 mb-1">{label}</label>
                 <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
                   <span className="flex-1 text-sm font-mono text-gray-800">{value}</span>
-                  <button onClick={() => copy(value, label)} className="text-gray-400 hover:text-violet-600">
+                  <button onClick={() => copy(value, label)} className="text-gray-400 hover:text-primary-600">
                     <Copy className="w-4 h-4" />
                   </button>
                 </div>
@@ -109,13 +109,13 @@ function CredentialsDialog({ data, onClose }: { data: CreatedCenterResponse; onC
                 <button onClick={() => setShowPass(v => !v)} className="text-gray-400 hover:text-gray-600">
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
-                <button onClick={() => copy(data.adminPassword ?? '', 'Password')} className="text-gray-400 hover:text-violet-600">
+                <button onClick={() => copy(data.adminPassword ?? '', 'Password')} className="text-gray-400 hover:text-primary-600">
                   <Copy className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="bg-violet-50 border border-violet-100 rounded-lg p-3 text-xs text-violet-700">
+            <div className="bg-primary-50 border border-primary-100 rounded-lg p-3 text-xs text-primary-700">
               <strong>Role:</strong> Center Admin · Can log in at <strong>localhost:3000</strong>
             </div>
           </div>
@@ -296,7 +296,7 @@ export default function CenterForm() {
     reader.readAsDataURL(file)
   }
 
-  const inputCls = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500'
+  const inputCls = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
 
   return (
     <div>
@@ -332,7 +332,7 @@ export default function CenterForm() {
           {/* Basic Info */}
           <div className="card p-6">
             <h2 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-violet-500" /> Center Details
+              <Building2 className="w-4 h-4 text-primary-500" /> Center Details
             </h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
@@ -390,7 +390,7 @@ export default function CenterForm() {
           {/* Subscription Plan */}
           <div className="card p-6">
             <h2 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-violet-500" /> Subscription Plan
+              <Calendar className="w-4 h-4 text-primary-500" /> Subscription Plan
             </h2>
             {form.plan === 'TRIAL' && (
               <p className="mb-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
@@ -401,11 +401,11 @@ export default function CenterForm() {
               {PLANS.map(p => (
                 <button key={p.value} type="button" onClick={() => handlePlanChange(p.value)}
                   className={`p-3 rounded-xl border-2 text-left transition-all ${
-                    form.plan === p.value ? 'border-violet-500 bg-violet-50' : 'border-gray-200 hover:border-gray-300'
+                    form.plan === p.value ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'
                   }`}>
-                  <div className={`text-sm font-semibold mb-1 ${form.plan === p.value ? 'text-violet-700' : 'text-gray-700'}`}>
+                  <div className={`text-sm font-semibold mb-1 ${form.plan === p.value ? 'text-primary-700' : 'text-gray-700'}`}>
                     {p.label}
-                    {form.plan === p.value && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-violet-600" />}
+                    {form.plan === p.value && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-primary-600" />}
                   </div>
                   <div className="text-xs text-gray-500">{p.desc}</div>
                   {p.value !== 'CUSTOM' && (
@@ -457,11 +457,11 @@ export default function CenterForm() {
                   <button key={o.title} type="button"
                     onClick={() => setForm(f => ({ ...f, workstationEnabled: o.on }))}
                     className={`p-3 rounded-xl border-2 text-left transition-all ${
-                      form.workstationEnabled === o.on ? 'border-violet-500 bg-violet-50' : 'border-gray-200 hover:border-gray-300'
+                      form.workstationEnabled === o.on ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'
                     }`}>
-                    <div className={`text-sm font-semibold ${form.workstationEnabled === o.on ? 'text-violet-700' : 'text-gray-700'}`}>
+                    <div className={`text-sm font-semibold ${form.workstationEnabled === o.on ? 'text-primary-700' : 'text-gray-700'}`}>
                       {o.title}
-                      {form.workstationEnabled === o.on && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-violet-600" />}
+                      {form.workstationEnabled === o.on && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-primary-600" />}
                     </div>
                     <div className="text-xs text-gray-500">{o.desc}</div>
                     <div className="text-xs font-semibold text-gray-700 mt-1">
@@ -516,14 +516,14 @@ export default function CenterForm() {
                 <span className="font-bold text-gray-900">₹{monthlyTotal.toLocaleString('en-IN')}/mo</span>
               </div>
               {oneTimeTotal > 0 && (
-                <div className="mt-2 flex items-center justify-between bg-violet-50 border border-violet-200 rounded-lg px-4 py-2 text-sm">
-                  <span className="text-violet-800">
+                <div className="mt-2 flex items-center justify-between bg-primary-50 border border-primary-200 rounded-lg px-4 py-2 text-sm">
+                  <span className="text-primary-800">
                     One-time:
                     {form.workstationEnabled && <> workstation installation ₹{installPrice.toLocaleString('en-IN')}</>}
                     {form.workstationEnabled && form.extraBranches > 0 && ' +'}
                     {form.extraBranches > 0 && <> {form.extraBranches} extra center × ₹{centerPrice.toLocaleString('en-IN')}</>}
                   </span>
-                  <span className="font-bold text-violet-900">₹{oneTimeTotal.toLocaleString('en-IN')}</span>
+                  <span className="font-bold text-primary-900">₹{oneTimeTotal.toLocaleString('en-IN')}</span>
                 </div>
               )}
               {prices && Object.values(prices).every(v => Number(v) === 0) && (
@@ -559,9 +559,9 @@ export default function CenterForm() {
 
           {/* Admin Account — only shown when creating */}
           {!isEdit && (
-            <div className="card p-6 border-2 border-violet-100">
+            <div className="card p-6 border-2 border-primary-100">
               <h2 className="font-semibold text-gray-800 mb-1 flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-violet-500" /> Initial Admin Account
+                <KeyRound className="w-4 h-4 text-primary-500" /> Initial Admin Account
               </h2>
               <p className="text-xs text-gray-500 mb-4">
                 Optionally create a Center Admin login for this center. Leave blank to add users later.
@@ -609,7 +609,7 @@ export default function CenterForm() {
                           toast.success('Password generated')
                         )
                       }}
-                      className="shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 transition-colors"
+                      className="shrink-0 flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100 transition-colors"
                       title="Generate a secure random password"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
@@ -619,7 +619,7 @@ export default function CenterForm() {
                 </div>
               </div>
               {adminForm.adminUsername && (
-                <p className="mt-3 text-xs text-violet-700 bg-violet-50 rounded-lg px-3 py-2">
+                <p className="mt-3 text-xs text-primary-700 bg-primary-50 rounded-lg px-3 py-2">
                   A <strong>Center Admin</strong> account will be created for <strong>{adminForm.adminUsername}</strong>.
                   The credentials will be shown after the center is created.
                 </p>
@@ -643,7 +643,7 @@ export default function CenterForm() {
             <h2 className="font-semibold text-gray-800 mb-4">Center Logo</h2>
             <div className="flex flex-col items-center">
               <div onClick={() => fileRef.current?.click()}
-                className="w-32 h-32 rounded-2xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-violet-400 hover:bg-violet-50 transition-colors overflow-hidden mb-3">
+                className="w-32 h-32 rounded-2xl border-2 border-dashed border-gray-200 flex items-center justify-center cursor-pointer hover:border-primary-400 hover:bg-primary-50 transition-colors overflow-hidden mb-3">
                 {logoPreview
                   ? <img src={logoPreview} alt="logo" className="w-full h-full object-cover" />
                   : <div className="text-center text-gray-400">
@@ -675,8 +675,8 @@ export default function CenterForm() {
               <h2 className="font-semibold text-gray-800 mb-4">Center Stats</h2>
               <div className="space-y-3">
                 {[
-                  { label: 'Total Patients',     value: center.totalPatients,  icon: Users,      color: 'text-blue-500' },
-                  { label: 'Total Studies',      value: center.totalStudies,   icon: TrendingUp, color: 'text-violet-500' },
+                  { label: 'Total Patients',     value: center.totalPatients,  icon: Users,      color: 'text-primary-500' },
+                  { label: 'Total Studies',      value: center.totalStudies,   icon: TrendingUp, color: 'text-primary-500' },
                   { label: 'Total Users',        value: center.totalUsers,     icon: Users,      color: 'text-green-500' },
                   { label: 'This Month Studies', value: center.monthlyStudies, icon: Activity,   color: 'text-amber-500' },
                 ].map(({ label, value, icon: Icon, color }) => (

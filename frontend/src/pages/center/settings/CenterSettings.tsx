@@ -77,8 +77,8 @@ export default function CenterSettings() {
       {/* Reporting mode card */}
       <div className="bg-white rounded-xl border border-gray-200 p-6">
         <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-blue-50">
-            {workstationOn ? <Monitor className="w-5 h-5 text-blue-600" /> : <FileText className="w-5 h-5 text-green-600" />}
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary-50">
+            {workstationOn ? <Monitor className="w-5 h-5 text-primary-600" /> : <FileText className="w-5 h-5 text-green-600" />}
           </div>
           <div className="flex-1 min-w-0">
             <h2 className="text-base font-semibold text-gray-900">Reporting Mode</h2>
@@ -90,7 +90,7 @@ export default function CenterSettings() {
             <div className="mt-4 grid grid-cols-1 gap-3">
               <WorkflowOption
                 active={workstationOn}
-                icon={<Monitor className="w-4 h-4 text-blue-600" />}
+                icon={<Monitor className="w-4 h-4 text-primary-600" />}
                 title="Workstation (DICOM viewer + report)"
                 description="Images open in the viewer next to the report editor. Studies are linked to PACS images by accession number."
                 onClick={() => {}}
@@ -136,7 +136,7 @@ interface WorkflowOptionProps {
 function WorkflowOption({ active, icon, title, description, onClick, disabled, colorActive }: WorkflowOptionProps) {
   const borderClass = active
     ? colorActive === 'blue'
-      ? 'border-blue-400 bg-blue-50'
+      ? 'border-primary-400 bg-primary-50'
       : 'border-green-400 bg-green-50'
     : 'border-gray-200 bg-white hover:border-gray-300'
 
@@ -154,7 +154,7 @@ function WorkflowOption({ active, icon, title, description, onClick, disabled, c
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-gray-900">{title}</span>
-            {active && <CheckCircle className={`w-4 h-4 ${colorActive === 'blue' ? 'text-blue-600' : 'text-green-600'}`} />}
+            {active && <CheckCircle className={`w-4 h-4 ${colorActive === 'blue' ? 'text-primary-600' : 'text-green-600'}`} />}
           </div>
           <p className="text-xs text-gray-500 mt-1 leading-relaxed">{description}</p>
         </div>

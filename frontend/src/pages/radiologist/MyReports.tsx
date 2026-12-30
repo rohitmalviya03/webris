@@ -24,7 +24,7 @@ const FILTER_LABELS: { key: Filter; label: string }[] = [
 function StatusIcon({ status }: { status: ReportStatus }) {
   if (status === 'APPROVED')  return <CheckCircle className="w-4 h-4 text-green-500" />
   if (status === 'REJECTED')  return <AlertCircle className="w-4 h-4 text-red-500" />
-  if (status === 'SUBMITTED') return <Send className="w-4 h-4 text-blue-500" />
+  if (status === 'SUBMITTED') return <Send className="w-4 h-4 text-primary-500" />
   return <Clock className="w-4 h-4 text-orange-400" />
 }
 

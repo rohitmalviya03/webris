@@ -26,4 +26,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     long countByStudyCenterIdAndStatus(Long centerId, ReportStatus status);
     long countByStudyCenterIdAndStatusIn(Long centerId, List<ReportStatus> statuses);
+
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(r) FROM Report r JOIN r.study s LEFT JOIN s.branch br WHERE s.center.id = :centerId AND (br.id = :branchId OR (:inclMain = true AND br IS NULL)) AND r.status IN :statuses")
+    long countScopedByStatusIn(@org.springframework.data.repository.query.Param("centerId") Long centerId, @org.springframework.data.repository.query.Param("branchId") Long branchId, @org.springframework.data.repository.query.Param("inclMain") boolean inclMain,
+                               @org.springframework.data.repository.query.Param("statuses") List<ReportStatus> statuses);
 }

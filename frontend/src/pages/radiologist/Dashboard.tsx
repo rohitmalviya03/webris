@@ -27,7 +27,7 @@ export default function DoctorDashboard() {
           <div className="flex items-center gap-3 mt-1">
             <p className="text-gray-500 text-sm">Welcome, {user?.fullName}</p>
             {user?.centerName && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-100 rounded-full px-2.5 py-0.5">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 bg-primary-50 border border-primary-100 rounded-full px-2.5 py-0.5">
                 <Building2 className="w-3 h-3" />
                 {user.centerName}
               </span>
@@ -57,8 +57,8 @@ export default function DoctorDashboard() {
           </div>
         </div>
         <div className="card p-5 flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
-            <Monitor className="w-5 h-5 text-blue-500" />
+          <div className="w-10 h-10 bg-primary-50 rounded-lg flex items-center justify-center">
+            <Monitor className="w-5 h-5 text-primary-500" />
           </div>
           <div>
             <p className="text-xs text-gray-500">Total Assigned</p>

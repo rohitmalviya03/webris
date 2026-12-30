@@ -11,14 +11,14 @@ import { fmtDateTime } from '../../utils/date'
 const PLAN_COLORS: Record<CenterPlan, string> = {
   TRIAL:        'bg-gray-100 text-gray-700',
   CUSTOM:       'bg-amber-100 text-amber-700',
-  STARTER:      'bg-blue-100 text-blue-700',
-  PROFESSIONAL: 'bg-violet-100 text-violet-700',
+  STARTER:      'bg-primary-100 text-primary-700',
+  PROFESSIONAL: 'bg-primary-100 text-primary-700',
   ENTERPRISE:   'bg-amber-100 text-amber-700',
 }
 
 const SUB_COLORS: Record<SubscriptionStatus, string> = {
   ACTIVE:    'bg-green-100 text-green-700',
-  TRIAL:     'bg-blue-100 text-blue-700',
+  TRIAL:     'bg-primary-100 text-primary-700',
   EXPIRED:   'bg-red-100 text-red-700',
   SUSPENDED: 'bg-orange-100 text-orange-700',
 }
@@ -36,20 +36,20 @@ export default function AdminDashboard() {
   })
 
   const statCards = [
-    { label: 'Total Centers',   value: stats?.totalCenters   ?? 0, icon: Building2,     color: 'bg-violet-50 text-violet-600' },
+    { label: 'Total Centers',   value: stats?.totalCenters   ?? 0, icon: Building2,     color: 'bg-primary-50 text-primary-600' },
     { label: 'Active Centers',  value: stats?.activeCenters  ?? 0, icon: CheckCircle,   color: 'bg-green-50 text-green-600' },
     { label: 'Expired Plans',   value: stats?.expiredSubscriptions ?? 0, icon: AlertTriangle, color: 'bg-red-50 text-red-600' },
-    { label: 'Total Users',     value: stats?.totalUsers     ?? 0, icon: Users,         color: 'bg-blue-50 text-blue-600' },
-    { label: 'Total Patients',  value: stats?.totalPatients  ?? 0, icon: Activity,      color: 'bg-cyan-50 text-cyan-600' },
-    { label: 'Total Studies',   value: stats?.totalStudies   ?? 0, icon: TrendingUp,    color: 'bg-indigo-50 text-indigo-600' },
+    { label: 'Total Users',     value: stats?.totalUsers     ?? 0, icon: Users,         color: 'bg-primary-50 text-primary-600' },
+    { label: 'Total Patients',  value: stats?.totalPatients  ?? 0, icon: Activity,      color: 'bg-primary-50 text-primary-600' },
+    { label: 'Total Studies',   value: stats?.totalStudies   ?? 0, icon: TrendingUp,    color: 'bg-primary-50 text-primary-600' },
     { label: 'This Month',      value: stats?.monthlyStudies ?? 0, icon: Clock,         color: 'bg-amber-50 text-amber-600' },
     { label: 'Inactive Centers', value: stats?.inactiveCenters ?? 0, icon: XCircle,    color: 'bg-gray-50 text-gray-600' },
   ]
 
   const planDist = [
     { label: 'Trial',        count: stats?.trialCenters        ?? 0, color: 'bg-gray-200' },
-    { label: 'Starter',      count: stats?.starterCenters      ?? 0, color: 'bg-blue-400' },
-    { label: 'Professional', count: stats?.professionalCenters ?? 0, color: 'bg-violet-500' },
+    { label: 'Starter',      count: stats?.starterCenters      ?? 0, color: 'bg-primary-400' },
+    { label: 'Professional', count: stats?.professionalCenters ?? 0, color: 'bg-primary-500' },
     { label: 'Enterprise',   count: stats?.enterpriseCenters   ?? 0, color: 'bg-amber-500' },
   ]
   const totalForBar = Math.max(1, (stats?.totalCenters ?? 0))
@@ -108,7 +108,7 @@ export default function AdminDashboard() {
       <div className="card">
         <div className="px-6 py-4 border-b flex items-center justify-between">
           <h2 className="font-semibold text-gray-800">All Centers</h2>
-          <Link to="/admin/centers" className="text-xs text-violet-600 hover:underline flex items-center gap-1">
+          <Link to="/admin/centers" className="text-xs text-primary-600 hover:underline flex items-center gap-1">
             Manage all <ChevronRight className="w-3 h-3" />
           </Link>
         </div>
@@ -124,7 +124,7 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-gray-50">
               {centers.length === 0 ? (
                 <tr><td colSpan={8} className="td text-center py-10 text-gray-400">
-                  No centers yet. <Link to="/admin/centers/new" className="text-violet-600 underline">Add one →</Link>
+                  No centers yet. <Link to="/admin/centers/new" className="text-primary-600 underline">Add one →</Link>
                 </td></tr>
               ) : centers.map(c => (
                 <tr key={c.id} className="hover:bg-gray-50 transition-colors">
@@ -132,7 +132,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center gap-2">
                       {c.logoUrl
                         ? <img src={c.logoUrl} alt="" className="w-7 h-7 rounded object-cover" />
-                        : <div className="w-7 h-7 rounded bg-violet-100 flex items-center justify-center text-violet-600 font-bold text-xs">{c.name[0]}</div>
+                        : <div className="w-7 h-7 rounded bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-xs">{c.name[0]}</div>
                       }
                       <div>
                         <div className="font-medium text-gray-800">{c.name}</div>
@@ -161,7 +161,7 @@ export default function AdminDashboard() {
                   </td>
                   <td className="td">
                     <Link to={`/admin/centers/${c.id}/edit`}
-                      className="text-xs text-violet-600 hover:underline">
+                      className="text-xs text-primary-600 hover:underline">
                       Manage
                     </Link>
                   </td>

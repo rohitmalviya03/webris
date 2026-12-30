@@ -16,7 +16,7 @@ const PLANS: { value: CenterPlan; label: string; desc: string }[] = [
   { value: 'TRIAL',        label: 'Trial',        desc: 'Free 30 days, 100 studies/month' },
   { value: 'STARTER',      label: 'Starter',      desc: 'Basic plan, 300 studies/month' },
   { value: 'PROFESSIONAL', label: 'Professional', desc: 'Advanced plan, 1000 studies/month' },
-  { value: 'ENTERPRISE',   label: 'Enterprise',   desc: 'Unlimited studies, priority support' },
+  { value: 'ENTERPRISE',   label: 'Enterprise',   desc: '3000 studies/month, priority support' },
 ]
 
 const SUB_STATUSES: SubscriptionStatus[] = ['TRIAL', 'ACTIVE', 'EXPIRED', 'SUSPENDED']
@@ -34,7 +34,7 @@ function addDaysIso(iso: string, days: number): string {
 }
 
 const PLAN_MAX: Record<CenterPlan, number> = {
-  TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 99999,
+  TRIAL: 100, STARTER: 300, PROFESSIONAL: 1000, ENTERPRISE: 3000,
 }
 
 interface CreatedCenterResponse {
@@ -375,6 +375,9 @@ export default function CenterForm() {
                     <div className="text-xs font-semibold text-gray-700 mt-1">
                       ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
                       <span className="font-normal text-gray-500"> · +₹{Number(prices[`WORKSTATION_${p.value}`] ?? 0).toLocaleString('en-IN')} workstation</span>
+                      {p.value !== 'TRIAL' && (
+                        <div className="font-normal text-gray-500">Extra study ₹{Number(prices[`EXTRA_${p.value}`] ?? 0).toLocaleString('en-IN')}</div>
+                      )}
                     </div>
                   )}
                 </button>
@@ -596,6 +599,14 @@ export default function CenterForm() {
                     {center.monthlyStudies} / {center.maxStudiesPerMonth}
                   </span>
                 </div>
+                {(center.extraStudiesThisMonth ?? 0) > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-amber-600">Extra studies this month</span>
+                  <span className="font-medium text-amber-700">
+                    {center.extraStudiesThisMonth} · ₹{Number(center.extraChargesThisMonth ?? 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                )}
                 {center.planEndDate && (
                   <div className="flex justify-between">
                     <span className="text-gray-500">Expires</span>

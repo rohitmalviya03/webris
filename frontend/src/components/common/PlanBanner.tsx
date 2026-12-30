@@ -26,6 +26,12 @@ export default function PlanBanner() {
   if (data.access === 'EXPIRED') {
     tone = 'red'
     text = 'Your plan has expired. New studies are paused until the plan is renewed or upgraded.'
+  } else if (data.limitReached && Number(data.extraStudyPrice) > 0) {
+    tone = 'amber'
+    text = `Monthly limit of ${data.maxStudiesPerMonth} studies reached. Extra studies are charged ₹${Number(data.extraStudyPrice).toLocaleString('en-IN')} each`
+      + (data.extraStudiesThisMonth > 0
+        ? ` (${data.extraStudiesThisMonth} so far, ₹${Number(data.extraChargesThisMonth).toLocaleString('en-IN')}).`
+        : '.')
   } else if (data.limitReached) {
     tone = 'red'
     text = `Monthly study limit reached (${data.studiesThisMonth}/${data.maxStudiesPerMonth}). New studies are paused until next month or a plan upgrade.`

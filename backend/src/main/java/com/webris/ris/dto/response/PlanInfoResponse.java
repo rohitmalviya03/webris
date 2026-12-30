@@ -32,6 +32,10 @@ public class PlanInfoResponse {
     private java.math.BigDecimal currentMonthlyPrice;
     private long studiesThisMonth;
     private boolean limitReached;
+    /** Charge per study above the limit; 0 means new studies stop at the limit. */
+    private java.math.BigDecimal extraStudyPrice;
+    private long extraStudiesThisMonth;
+    private java.math.BigDecimal extraChargesThisMonth;
     private PlanRequestResponse pendingRequest;
     private List<PlanRequestResponse> history;
     private List<PlanOption> plans;
@@ -48,5 +52,6 @@ public class PlanInfoResponse {
         private java.math.BigDecimal monthlyPrice;
         /** Workstation add-on price for this plan */
         private java.math.BigDecimal workstationMonthlyPrice;
+        private java.math.BigDecimal extraStudyPrice;
     }
 }

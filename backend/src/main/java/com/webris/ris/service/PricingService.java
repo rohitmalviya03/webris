@@ -21,16 +21,22 @@ import java.util.Map;
 public class PricingService {
 
     public static final String WORKSTATION_PREFIX = "WORKSTATION_";
+    /** Price per study above the plan's monthly limit (0 = no extra studies allowed). */
+    public static final String EXTRA_PREFIX = "EXTRA_";
 
-    private static final Map<String, BigDecimal> DEFAULTS = Map.of(
-            "TRIAL", BigDecimal.ZERO,
-            "STARTER", new BigDecimal("999"),
-            "PROFESSIONAL", new BigDecimal("2499"),
-            "ENTERPRISE", new BigDecimal("5999"),
-            "WORKSTATION_TRIAL", BigDecimal.ZERO,
-            "WORKSTATION_STARTER", new BigDecimal("1499"),
-            "WORKSTATION_PROFESSIONAL", new BigDecimal("4500"),
-            "WORKSTATION_ENTERPRISE", new BigDecimal("11999")
+    private static final Map<String, BigDecimal> DEFAULTS = Map.ofEntries(
+            Map.entry("TRIAL", BigDecimal.ZERO),
+            Map.entry("STARTER", new BigDecimal("999")),
+            Map.entry("PROFESSIONAL", new BigDecimal("2499")),
+            Map.entry("ENTERPRISE", new BigDecimal("5999")),
+            Map.entry("WORKSTATION_TRIAL", BigDecimal.ZERO),
+            Map.entry("WORKSTATION_STARTER", new BigDecimal("1499")),
+            Map.entry("WORKSTATION_PROFESSIONAL", new BigDecimal("4500")),
+            Map.entry("WORKSTATION_ENTERPRISE", new BigDecimal("11999")),
+            Map.entry("EXTRA_TRIAL", BigDecimal.ZERO),
+            Map.entry("EXTRA_STARTER", new BigDecimal("9")),
+            Map.entry("EXTRA_PROFESSIONAL", new BigDecimal("8")),
+            Map.entry("EXTRA_ENTERPRISE", new BigDecimal("6"))
     );
 
     private final PlanPriceRepository repository;
@@ -50,6 +56,10 @@ public class PricingService {
         }
         for (CenterPlan plan : CenterPlan.values()) {
             String code = addonCode(plan);
+            out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
+        }
+        for (CenterPlan plan : CenterPlan.values()) {
+            String code = EXTRA_PREFIX + plan.name();
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         return out;
@@ -76,6 +86,12 @@ public class PricingService {
 
     public BigDecimal addonPrice(CenterPlan plan) {
         return getPrices().getOrDefault(addonCode(plan), BigDecimal.ZERO);
+    }
+
+    /** Charge per study above the monthly limit. Trial never allows extra studies. */
+    public BigDecimal extraStudyPrice(CenterPlan plan) {
+        if (plan == null || plan == CenterPlan.TRIAL) return BigDecimal.ZERO;
+        return getPrices().getOrDefault(EXTRA_PREFIX + plan.name(), BigDecimal.ZERO);
     }
 
     /** Monthly charge for a plan with or without the workstation add-on. */

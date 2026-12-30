@@ -46,6 +46,7 @@ public class SuperAdminService {
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PricingService pricingService;
 
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
@@ -266,6 +267,10 @@ public class SuperAdminService {
                 .totalUsers(userRepository.countByCenterId(c.getId()))
                 .monthlyStudies(studyRepository.countByCenterIdAndCreatedAtBetween(
                         c.getId(), monthStart, LocalDateTime.now()))
+                .extraStudiesThisMonth(extraStudies(c, studyRepository.countByCenterIdAndCreatedAtBetween(
+                        c.getId(), monthStart, LocalDateTime.now())))
+                .extraChargesThisMonth(extraCharges(c, studyRepository.countByCenterIdAndCreatedAtBetween(
+                        c.getId(), monthStart, LocalDateTime.now())))
                 .build();
     }
 
@@ -299,6 +304,8 @@ public class SuperAdminService {
                 .totalStudies(studyCounts.getOrDefault(c.getId(), 0L))
                 .totalUsers(userCounts.getOrDefault(c.getId(), 0L))
                 .monthlyStudies(monthlyCounts.getOrDefault(c.getId(), 0L))
+                .extraStudiesThisMonth(extraStudies(c, monthlyCounts.getOrDefault(c.getId(), 0L)))
+                .extraChargesThisMonth(extraCharges(c, monthlyCounts.getOrDefault(c.getId(), 0L)))
                 .build();
     }
 
@@ -366,5 +373,14 @@ public class SuperAdminService {
     private String getExtension(String filename) {
         if (filename == null || !filename.contains(".")) return ".png";
         return filename.substring(filename.lastIndexOf('.'));
+    }
+
+    private static long extraStudies(Center c, long used) {
+        Integer max = c.getMaxStudiesPerMonth();
+        return max != null && max > 0 ? Math.max(0, used - max) : 0;
+    }
+
+    private java.math.BigDecimal extraCharges(Center c, long used) {
+        return pricingService.extraStudyPrice(c.getPlan()).multiply(java.math.BigDecimal.valueOf(extraStudies(c, used)));
     }
 }

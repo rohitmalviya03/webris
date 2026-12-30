@@ -96,11 +96,14 @@ public class PlanService {
                     "Ask your center admin to renew or upgrade the plan.");
         }
         Integer max = center.getMaxStudiesPerMonth();
-        if (max != null && max > 0 && studiesThisMonth(center.getId()) >= max) {
+        if (max != null && max > 0 && studiesThisMonth(center.getId()) >= max
+                && pricingService.extraStudyPrice(center.getPlan()).signum() <= 0) {
+            // Trial (or a plan without an extra-study price): stop at the limit
             throw new PlanRestrictionException(
                     "Monthly study limit reached (" + max + " studies). " +
                     "Ask your center admin to upgrade the plan.");
         }
+        // Paid plans with an extra-study price continue; studies above the limit are charged extra.
     }
 
     // ── Center side ──────────────────────────────────────────────────────────
@@ -135,6 +138,10 @@ public class PlanService {
                 .currentMonthlyPrice(pricingService.monthly(c.getPlan(), c.usesWorkstation()))
                 .studiesThisMonth(used)
                 .limitReached(max > 0 && used >= max)
+                .extraStudyPrice(pricingService.extraStudyPrice(c.getPlan()))
+                .extraStudiesThisMonth(max > 0 ? Math.max(0, used - max) : 0)
+                .extraChargesThisMonth(pricingService.extraStudyPrice(c.getPlan())
+                        .multiply(java.math.BigDecimal.valueOf(max > 0 ? Math.max(0, used - max) : 0)))
                 .pendingRequest(pending)
                 .history(all.stream().limit(10).map(r -> toResponse(r, c)).toList())
                 .plans(PlanCatalog.all().stream()
@@ -145,6 +152,7 @@ public class PlanService {
                                 .maxStudiesPerMonth(p.maxStudiesPerMonth())
                                 .monthlyPrice(pricingService.planPrice(p.plan()))
                                 .workstationMonthlyPrice(pricingService.addonPrice(p.plan()))
+                                .extraStudyPrice(pricingService.extraStudyPrice(p.plan()))
                                 .build())
                         .toList())
                 .build();

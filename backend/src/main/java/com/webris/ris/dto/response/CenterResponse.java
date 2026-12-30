@@ -39,4 +39,6 @@ public class CenterResponse {
     private long totalStudies;
     private long totalUsers;
     private long monthlyStudies;
+    private long extraStudiesThisMonth;
+    private java.math.BigDecimal extraChargesThisMonth;
 }

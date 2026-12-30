@@ -113,10 +113,21 @@ export default function MyPlan() {
             <span className="text-gray-600">Studies this month</span>
             <span className="font-medium text-gray-900">{data.studiesThisMonth} / {data.maxStudiesPerMonth}</span>
           </div>
+          {data.extraStudiesThisMonth > 0 && (
+            <div className="flex justify-between text-sm mb-1.5 text-amber-700">
+              <span>Extra studies this month ({data.extraStudiesThisMonth} × {inr(data.extraStudyPrice)})</span>
+              <span className="font-semibold">{inr(data.extraChargesThisMonth)}</span>
+            </div>
+          )}
           <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
             <div className={`h-full rounded-full ${usagePct >= 100 ? 'bg-red-500' : usagePct >= 90 ? 'bg-amber-500' : 'bg-violet-500'}`}
               style={{ width: `${usagePct}%` }} />
           </div>
+          <p className="text-xs text-gray-500 mt-1.5">
+            {Number(data.extraStudyPrice) > 0
+              ? `After ${data.maxStudiesPerMonth} studies, each extra study is charged ${inr(data.extraStudyPrice)}.`
+              : 'New studies stop when the monthly limit is reached.'}
+          </p>
         </div>
       </div>
 
@@ -166,6 +177,7 @@ export default function MyPlan() {
                 </div>
                 <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
                 <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
+                <div className="text-xs text-gray-500">Extra study {inr(p.extraStudyPrice)}</div>
               </button>
             )
           })}

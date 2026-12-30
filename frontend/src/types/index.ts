@@ -165,6 +165,8 @@ export interface CenterDetail {
   totalUsers: number
   monthlyStudies: number
   workstationEnabled?: boolean | null
+  extraStudiesThisMonth?: number
+  extraChargesThisMonth?: number
 }
 
 export interface GlobalStats {
@@ -212,6 +214,7 @@ export interface PlanOption {
   maxStudiesPerMonth: number
   monthlyPrice: number
   workstationMonthlyPrice: number
+  extraStudyPrice: number
 }
 
 export interface PlanInfo {
@@ -229,6 +232,9 @@ export interface PlanInfo {
   currentMonthlyPrice: number
   studiesThisMonth: number
   limitReached: boolean
+  extraStudyPrice: number
+  extraStudiesThisMonth: number
+  extraChargesThisMonth: number
   pendingRequest: PlanRequest | null
   history: PlanRequest[]
   plans: PlanOption[]

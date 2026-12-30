@@ -22,7 +22,7 @@ public final class PlanCatalog {
             new PlanDefinition(CenterPlan.PROFESSIONAL, "Professional",
                     "Advanced plan, 1000 studies/month", 1000, 30),
             new PlanDefinition(CenterPlan.ENTERPRISE, "Enterprise",
-                    "Unlimited studies, priority support", 99999, 30)
+                    "3000 studies/month, priority support", 3000, 30)
     );
 
     private PlanCatalog() {}

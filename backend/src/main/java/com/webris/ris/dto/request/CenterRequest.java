@@ -8,11 +8,12 @@ import java.time.LocalDateTime;
 
 @Data
 public class CenterRequest {
-    @NotBlank
+    @NotBlank(message = "Enter the centre name")
     private String name;
 
     private String address;
     private String phone;
+    @jakarta.validation.constraints.Email(message = "Enter a valid centre email")
     private String email;
     private String website;
     private String contactPerson;
@@ -43,9 +44,11 @@ public class CenterRequest {
     private com.webris.ris.enums.StorageRetention storageRetention;
 
     // Center admin credentials — both email and mobile are required and must be globally unique
-    @NotBlank
+    @NotBlank(message = "Enter the admin's email")
+    @jakarta.validation.constraints.Email(message = "Enter a valid admin email")
     private String adminEmail;
-    @NotBlank
+    @NotBlank(message = "Enter the admin's mobile number")
+    @jakarta.validation.constraints.Pattern(regexp = "^[+0-9 -]{10,15}$", message = "Enter a valid 10-digit mobile number")
     private String adminMobile;
     private String adminFullName;
     private String adminPassword;

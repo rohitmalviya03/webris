@@ -35,16 +35,38 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
+        Map<String, String> errors = new java.util.LinkedHashMap<>();
         ex.getBindingResult().getAllErrors().forEach(error -> {
-            String fieldName = ((FieldError) error).getField();
-            errors.put(fieldName, error.getDefaultMessage());
+            String fieldName = error instanceof FieldError fe ? fe.getField() : error.getObjectName();
+            errors.putIfAbsent(fieldName, error.getDefaultMessage());
         });
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now().toString());
         body.put("status", HttpStatus.BAD_REQUEST.value());
         body.put("error", "Validation Failed");
         body.put("fieldErrors", errors);
+        // One readable line too, so every screen can show it
+        body.put("message", errors.size() == 1 ? errors.values().iterator().next()
+                : "Please fix " + errors.size() + " fields: " + String.join("; ", errors.values()));
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    /** Body could not be read: wrong date, number or option format. Say which field. */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        String field = null;
+        if (ex.getCause() instanceof com.fasterxml.jackson.databind.JsonMappingException jm && !jm.getPath().isEmpty()) {
+            field = jm.getPath().get(jm.getPath().size() - 1).getFieldName();
+        }
+        String msg = field != null
+                ? "The value in '" + field + "' is not in the right format."
+                : "Some of the form data is not in the right format.";
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now().toString());
+        body.put("status", HttpStatus.BAD_REQUEST.value());
+        body.put("error", "Bad Request");
+        body.put("message", msg);
+        if (field != null) body.put("fieldErrors", Map.of(field, "Not in the right format"));
         return ResponseEntity.badRequest().body(body);
     }
 
@@ -89,8 +111,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneral(Exception ex) {
-        log.error("Unhandled exception", ex);
-        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
+        // A short reference shown to the user and written in the log, so the two can be matched
+        String ref = Long.toString(System.currentTimeMillis() % 1_000_000_000L, 36).toUpperCase();
+        log.error("Unhandled exception [ref {}]", ref, ex);
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Something went wrong on the server (ref " + ref + "). Please try again; if it repeats, share this ref with support.");
     }
 
     private ResponseEntity<Map<String, Object>> buildError(HttpStatus status, String message) {

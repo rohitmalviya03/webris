@@ -151,6 +151,7 @@ export default function CenterForm() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [createdData, setCreatedData] = useState<CreatedCenterResponse | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [showAdminPass, setShowAdminPass] = useState(false)
 
   const [form, setForm] = useState({
@@ -173,7 +174,7 @@ export default function CenterForm() {
   })
 
   const [adminForm, setAdminForm] = useState({
-    adminUsername: '',
+    adminMobile: '',
     adminFullName: '',
     adminEmail: '',
     adminPassword: '',
@@ -267,18 +268,30 @@ export default function CenterForm() {
         setCreatedData(result)
       }
     },
-    onError: (e: { response?: { data?: { message?: string } } }) => {
-      toast.error(e?.response?.data?.message ?? 'Save failed')
+    onError: (e: { response?: { status?: number; data?: { message?: string; fieldErrors?: Record<string, string> } } }) => {
+      const data = e?.response?.data
+      // Server checks (e.g. email or mobile already registered) show on the field too
+      const fe: Record<string, string> = { ...(data?.fieldErrors ?? {}) }
+      const msg = data?.message ?? ''
+      if (!Object.keys(fe).length) {
+        if (/mobile/i.test(msg)) fe.adminMobile = msg
+        else if (/email/i.test(msg) && /registered|in use/i.test(msg)) fe.adminEmail = msg
+      }
+      showErrors(fe, msg || (e?.response ? `Could not save (error ${e.response.status}).` : 'Could not reach the server. Check your connection.'))
     },
   })
 
   const set = (k: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       setForm(f => ({ ...f, [k]: e.target.value }))
+      if (errors[k as string]) setErrors(({ [k as string]: _, ...rest }) => rest)
+    }
 
   const setAdmin = (k: keyof typeof adminForm) =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
       setAdminForm(f => ({ ...f, [k]: e.target.value }))
+      if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest)
+    }
 
   const handlePlanChange = (plan: CenterPlan) => {
     setForm(f => ({
@@ -304,6 +317,49 @@ export default function CenterForm() {
   }
 
   const inputCls = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
+  // Red border on a field with an error
+  const cls = (k: string) => errors[k]
+    ? inputCls.replace('border-gray-200', 'border-red-400') + ' bg-red-50/40'
+    : inputCls
+  const FieldErr = ({ k }: { k: string }) => errors[k]
+    ? <p className="text-xs text-red-600 mt-1" role="alert">{errors[k]}</p> : null
+
+  /** Checks in the browser first, so mistakes show next to the field before anything is sent. */
+  const validate = (): Record<string, string> => {
+    const e: Record<string, string> = {}
+    const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+    if (!form.name.trim()) e.name = 'Enter the centre name'
+    if (form.email && !emailOk(form.email)) e.email = 'Enter a valid centre email'
+    if (form.planStartDate && form.planEndDate && form.planEndDate < form.planStartDate) e.planEndDate = 'End date must be on or after the start date'
+    if (!isEdit) {
+      if (!adminForm.adminEmail.trim()) e.adminEmail = "Enter the admin's email"
+      else if (!emailOk(adminForm.adminEmail)) e.adminEmail = 'Enter a valid admin email'
+      const digits = adminForm.adminMobile.replace(/\D/g, '')
+      if (!adminForm.adminMobile.trim()) e.adminMobile = "Enter the admin's mobile number"
+      else if (digits.length < 10 || digits.length > 13) e.adminMobile = 'Enter a valid 10-digit mobile number'
+      if (adminForm.adminPassword && adminForm.adminPassword.length < 8) e.adminPassword = 'Use at least 8 characters, or leave blank to generate one'
+    }
+    return e
+  }
+
+  const showErrors = (e: Record<string, string>, fallback?: string) => {
+    setErrors(e)
+    const keys = Object.keys(e)
+    if (keys.length) {
+      toast.error(keys.length === 1 ? e[keys[0]] : `Please fix ${keys.length} fields marked in red`)
+      document.getElementById(`f-${keys[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      ;(document.getElementById(`f-${keys[0]}`) as HTMLInputElement | null)?.focus({ preventScroll: true })
+    } else if (fallback) {
+      toast.error(fallback)
+    }
+  }
+
+  const submit = () => {
+    const e = validate()
+    if (Object.keys(e).length) { showErrors(e); return }
+    setErrors({})
+    saveMutation.mutate()
+  }
 
   return (
     <div>
@@ -325,7 +381,7 @@ export default function CenterForm() {
             )}
           </div>
         </div>
-        <button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}
+        <button onClick={submit} disabled={saveMutation.isPending}
           className="btn-primary">
           {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {isEdit ? 'Save Changes' : 'Create Center'}
@@ -344,8 +400,9 @@ export default function CenterForm() {
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-gray-600 mb-1">Center Name *</label>
-                <input value={form.name} onChange={set('name')} placeholder="ABC Diagnostic Center"
-                  className={inputCls} />
+                <input id="f-name" value={form.name} onChange={set('name')} placeholder="ABC Diagnostic Center"
+                  className={cls('name')} />
+                <FieldErr k="name" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Contact Person</label>
@@ -359,8 +416,9 @@ export default function CenterForm() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>
-                <input value={form.email} onChange={set('email')} type="email" placeholder="center@example.com"
-                  className={inputCls} />
+                <input id="f-email" value={form.email} onChange={set('email')} type="email" placeholder="center@example.com"
+                  className={cls('email')} />
+                <FieldErr k="email" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Website</label>
@@ -555,11 +613,13 @@ export default function CenterForm() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Plan Start Date</label>
-                <input type="date" value={form.planStartDate} onChange={set('planStartDate')} className={inputCls} />
+                <input id="f-planStartDate" type="date" value={form.planStartDate} onChange={set('planStartDate')} className={cls('planStartDate')} />
+                <FieldErr k="planStartDate" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Plan End Date</label>
-                <input type="date" value={form.planEndDate} onChange={set('planEndDate')} className={inputCls} />
+                <input id="f-planEndDate" type="date" value={form.planEndDate} onChange={set('planEndDate')} className={cls('planEndDate')} />
+                <FieldErr k="planEndDate" />
               </div>
             </div>
           </div>
@@ -571,13 +631,14 @@ export default function CenterForm() {
                 <KeyRound className="w-4 h-4 text-primary-500" /> Initial Admin Account
               </h2>
               <p className="text-xs text-gray-500 mb-4">
-                Optionally create a Center Admin login for this center. Leave blank to add users later.
+                The centre's first login. They sign in with this email or mobile; the username is made for them as admin@&lt;centre code&gt;.
               </p>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Username</label>
-                  <input value={adminForm.adminUsername} onChange={setAdmin('adminUsername')}
-                    placeholder="e.g. abcadmin" className={inputCls} />
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Mobile *</label>
+                  <input id="f-adminMobile" value={adminForm.adminMobile} onChange={setAdmin('adminMobile')} inputMode="tel"
+                    placeholder="98765 43210" className={cls('adminMobile')} />
+                  <FieldErr k="adminMobile" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">Full Name</label>
@@ -585,9 +646,10 @@ export default function CenterForm() {
                     placeholder="e.g. ABC Admin" className={inputCls} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Email</label>
-                  <input value={adminForm.adminEmail} onChange={setAdmin('adminEmail')}
-                    type="email" placeholder="admin@abcdiag.com" className={inputCls} />
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Email *</label>
+                  <input id="f-adminEmail" value={adminForm.adminEmail} onChange={setAdmin('adminEmail')}
+                    type="email" placeholder="admin@abcdiag.com" className={cls('adminEmail')} />
+                  <FieldErr k="adminEmail" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -595,7 +657,7 @@ export default function CenterForm() {
                   </label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <input value={adminForm.adminPassword} onChange={setAdmin('adminPassword')}
+                      <input id="f-adminPassword" value={adminForm.adminPassword} onChange={setAdmin('adminPassword')}
                         type={showAdminPass ? 'text' : 'password'}
                         placeholder="Leave blank to auto-generate"
                         className={`${inputCls} pr-10`} />
@@ -623,11 +685,12 @@ export default function CenterForm() {
                       Generate
                     </button>
                   </div>
+                  <FieldErr k="adminPassword" />
                 </div>
               </div>
-              {adminForm.adminUsername && (
+              {adminForm.adminEmail && (
                 <p className="mt-3 text-xs text-primary-700 bg-primary-50 rounded-lg px-3 py-2">
-                  A <strong>Center Admin</strong> account will be created for <strong>{adminForm.adminUsername}</strong>.
+                  A <strong>Center Admin</strong> account will be created for <strong>{adminForm.adminEmail}</strong>.
                   The credentials will be shown after the center is created.
                 </p>
               )}

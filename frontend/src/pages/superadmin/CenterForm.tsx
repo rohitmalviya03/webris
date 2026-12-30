@@ -186,7 +186,8 @@ export default function CenterForm() {
   const centerPrice = Number(prices?.ADDON_EXTRA_CENTER ?? 0)
   const radPrice = Number(prices?.ADDON_EXTRA_RADIOLOGIST ?? 0)
   const monthlyTotal = planPrice
-    + centerPrice * form.extraBranches + (unlimitedRads ? 0 : radPrice * form.extraRadiologists)
+    + (unlimitedRads ? 0 : radPrice * form.extraRadiologists)
+  const oneTimeTotal = (form.workstationEnabled ? installPrice : 0) + centerPrice * form.extraBranches
 
   const { data: center } = useQuery<CenterDetail>({
     queryKey: ['admin-center', id],
@@ -472,7 +473,7 @@ export default function CenterForm() {
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Extra centers (branches) · ₹{centerPrice.toLocaleString('en-IN')}/mo each
+                    Extra centers (branches) · ₹{centerPrice.toLocaleString('en-IN')} one-time each
                   </label>
                   <input type="number" min={0} value={form.extraBranches}
                     onChange={e => setForm(f => ({ ...f, extraBranches: Math.max(0, Number(e.target.value) || 0) }))}
@@ -510,15 +511,19 @@ export default function CenterForm() {
               <div className="mt-3 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 text-sm">
                 <span className="text-gray-600">
                   Monthly charge: plan ₹{planPrice.toLocaleString('en-IN')}
-                  {form.extraBranches > 0 && <> + {form.extraBranches} center × ₹{centerPrice.toLocaleString('en-IN')}</>}
                   {form.extraRadiologists > 0 && <> + {form.extraRadiologists} radiologist × ₹{radPrice.toLocaleString('en-IN')}</>}
                 </span>
                 <span className="font-bold text-gray-900">₹{monthlyTotal.toLocaleString('en-IN')}/mo</span>
               </div>
-              {form.workstationEnabled && (
+              {oneTimeTotal > 0 && (
                 <div className="mt-2 flex items-center justify-between bg-violet-50 border border-violet-200 rounded-lg px-4 py-2 text-sm">
-                  <span className="text-violet-800">One-time workstation installation</span>
-                  <span className="font-bold text-violet-900">₹{installPrice.toLocaleString('en-IN')}</span>
+                  <span className="text-violet-800">
+                    One-time:
+                    {form.workstationEnabled && <> workstation installation ₹{installPrice.toLocaleString('en-IN')}</>}
+                    {form.workstationEnabled && form.extraBranches > 0 && ' +'}
+                    {form.extraBranches > 0 && <> {form.extraBranches} extra center × ₹{centerPrice.toLocaleString('en-IN')}</>}
+                  </span>
+                  <span className="font-bold text-violet-900">₹{oneTimeTotal.toLocaleString('en-IN')}</span>
                 </div>
               )}
               {prices && Object.values(prices).every(v => Number(v) === 0) && (

@@ -302,9 +302,7 @@ public class PlanService {
         centerRepository.save(c);
         java.math.BigDecimal amount = pricingService.monthly(r.getRequestedPlan(), workstation, centers, rads)
                 .multiply(java.math.BigDecimal.valueOf(months));
-        if (workstation && Boolean.FALSE.equals(r.getCurrentWorkstation())) {
-            amount = amount.add(pricingService.installationPrice()); // one-time installation
-        }
+        amount = amount.add(oneTimeCharge(r)); // workstation installation and new extra centers
         r.setApprovedAmount(amount);
 
         r.setStatus(PlanRequestStatus.APPROVED);
@@ -370,8 +368,7 @@ public class PlanService {
                 .currentRetention(r.getCurrentRetention())
                 .requestedRetention(r.getRequestedRetention())
                 .requestedStoragePricePerStudy(pricingService.storagePricePerStudy(r.getRequestedRetention()))
-                .oneTimeCharge(Boolean.TRUE.equals(r.getRequestedWorkstation()) && Boolean.FALSE.equals(r.getCurrentWorkstation())
-                        ? pricingService.installationPrice() : java.math.BigDecimal.ZERO)
+                .oneTimeCharge(oneTimeCharge(r))
                 .requestedMonthlyPrice(r.getRequestedPlan() == CenterPlan.CUSTOM ? null : pricingService.monthly(r.getRequestedPlan(),
                         r.getRequestedWorkstation() == null || r.getRequestedWorkstation(),
                         r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0,
@@ -385,5 +382,19 @@ public class PlanService {
                 .createdAt(r.getCreatedAt())
                 .reviewedAt(r.getReviewedAt())
                 .build();
+    }
+
+    /** One-time charges a request adds: workstation installation (if switched on) and each newly added extra center. */
+    private java.math.BigDecimal oneTimeCharge(PlanUpgradeRequest r) {
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        if (Boolean.TRUE.equals(r.getRequestedWorkstation()) && Boolean.FALSE.equals(r.getCurrentWorkstation())) {
+            total = total.add(pricingService.installationPrice());
+        }
+        int added = (r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0)
+                - (r.getCurrentExtraBranches() != null ? r.getCurrentExtraBranches() : 0);
+        if (added > 0) {
+            total = total.add(pricingService.extraCenterPrice().multiply(java.math.BigDecimal.valueOf(added)));
+        }
+        return total;
     }
 }

@@ -13,7 +13,8 @@ import java.util.Map;
 
 /**
  * Monthly prices of each plan and add-on, plus the one-time workstation installation charge.
- * Defaults are set near Nandico's published cloud PACS rates (about Rs 6-9 per case);
+ * Defaults are 10% below Nandico's published rates for the same volume
+ * (Starter 300: 900 + 200x9 = 2700; Professional 1000: 4000 + 500x8 = 8000; Enterprise 3000: 18000);
  * the super admin can change any price from the Pricing page.
  */
 @Service
@@ -24,7 +25,7 @@ public class PricingService {
     public static final String WORKSTATION_INSTALLATION = "WORKSTATION_INSTALLATION";
     /** Price per study above the plan's monthly limit (0 = no extra studies allowed). */
     public static final String EXTRA_PREFIX = "EXTRA_";
-    /** Monthly price of each extra center (branch) beyond the plan's included centers. */
+    /** One-time charge for each extra center (branch) beyond the plan's included centers. */
     public static final String EXTRA_CENTER = "ADDON_EXTRA_CENTER";
     /** Monthly price of each extra radiologist ID beyond the plan's radiologists. */
     public static final String EXTRA_RADIOLOGIST = "ADDON_EXTRA_RADIOLOGIST";
@@ -33,20 +34,20 @@ public class PricingService {
 
     private static final Map<String, BigDecimal> DEFAULTS = Map.ofEntries(
             Map.entry("TRIAL", BigDecimal.ZERO),
-            Map.entry("STARTER", new BigDecimal("999")),
-            Map.entry("PROFESSIONAL", new BigDecimal("2499")),
-            Map.entry("ENTERPRISE", new BigDecimal("5999")),
+            Map.entry("STARTER", new BigDecimal("2430")),
+            Map.entry("PROFESSIONAL", new BigDecimal("7200")),
+            Map.entry("ENTERPRISE", new BigDecimal("16200")),
             Map.entry("WORKSTATION_INSTALLATION", new BigDecimal("1499")),
             Map.entry("EXTRA_TRIAL", BigDecimal.ZERO),
-            Map.entry("EXTRA_STARTER", new BigDecimal("9")),
-            Map.entry("EXTRA_PROFESSIONAL", new BigDecimal("8")),
-            Map.entry("EXTRA_ENTERPRISE", new BigDecimal("6")),
-            Map.entry("ADDON_EXTRA_CENTER", new BigDecimal("1000")),
-            Map.entry("ADDON_EXTRA_RADIOLOGIST", new BigDecimal("500")),
-            Map.entry("STORAGE_MONTH_6", new BigDecimal("1")),
-            Map.entry("STORAGE_YEAR_1", new BigDecimal("2")),
-            Map.entry("STORAGE_YEAR_3", new BigDecimal("4")),
-            Map.entry("STORAGE_YEAR_5", new BigDecimal("5"))
+            Map.entry("EXTRA_STARTER", new BigDecimal("8.10")),
+            Map.entry("EXTRA_PROFESSIONAL", new BigDecimal("7.20")),
+            Map.entry("EXTRA_ENTERPRISE", new BigDecimal("5.40")),
+            Map.entry("ADDON_EXTRA_CENTER", new BigDecimal("1800")),
+            Map.entry("ADDON_EXTRA_RADIOLOGIST", new BigDecimal("450")),
+            Map.entry("STORAGE_MONTH_6", new BigDecimal("0.90")),
+            Map.entry("STORAGE_YEAR_1", new BigDecimal("1.80")),
+            Map.entry("STORAGE_YEAR_3", new BigDecimal("3.60")),
+            Map.entry("STORAGE_YEAR_5", new BigDecimal("4.50"))
     );
 
     private final PlanPriceRepository repository;
@@ -126,12 +127,12 @@ public class PricingService {
         return getPrices().getOrDefault(EXTRA_RADIOLOGIST, BigDecimal.ZERO);
     }
 
-    /** Full monthly charge: plan, extra centers and extra radiologists (the workstation has no monthly charge). */
+    /** Full monthly charge: plan and extra radiologists (workstation and extra centers are one-time charges). */
     public BigDecimal monthly(CenterPlan plan, boolean workstation, int extraCenters, int extraRadiologists) {
         // Enterprise already has unlimited radiologists, so extra radiologists are never charged there
         int rads = plan == CenterPlan.ENTERPRISE ? 0 : Math.max(0, extraRadiologists);
+        // Extra centers are a one-time charge (see extraCenterPrice), so they are not part of the monthly total
         return monthly(plan, workstation)
-                .add(extraCenterPrice().multiply(BigDecimal.valueOf(Math.max(0, extraCenters))))
                 .add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
     }
 
@@ -162,8 +163,13 @@ public class PricingService {
     public BigDecimal monthly(com.webris.ris.entity.Center c) {
         BigDecimal total = planPrice(c);
         int rads = c.planRadiologists() == 0 ? 0 : c.extraRadiologistCount();
-        return total
-                .add(extraCenterPrice().multiply(BigDecimal.valueOf(c.extraBranchCount())))
-                .add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
+        return total.add(extraRadiologistPrice().multiply(BigDecimal.valueOf(rads)));
+    }
+
+    /** Recommended prices (10% below Nandico), for the Pricing page's reset button. */
+    public Map<String, BigDecimal> defaultPrices() {
+        Map<String, BigDecimal> out = new LinkedHashMap<>();
+        getPrices().keySet().forEach(code -> out.put(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
+        return out;
     }
 }

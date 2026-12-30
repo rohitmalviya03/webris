@@ -73,7 +73,7 @@ export default function Branches() {
       {full && (
         <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg px-4 py-3">
           Your plan includes {allowed} center{allowed === 1 ? '' : 's'}. To open another branch, add an extra center
-          {plan ? ` (₹${Number(plan.extraCenterPrice).toLocaleString('en-IN')}/month each)` : ''} from{' '}
+          {plan ? ` (₹${Number(plan.extraCenterPrice).toLocaleString('en-IN')} one-time each)` : ''} from{' '}
           <Link to="/center/plan" className="font-semibold underline">My Plan</Link>.
         </div>
       )}

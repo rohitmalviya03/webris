@@ -23,6 +23,11 @@ public class PricingController {
         return ResponseEntity.ok(pricingService.getPrices());
     }
 
+    @GetMapping("/recommended")
+    public ResponseEntity<Map<String, BigDecimal>> recommended() {
+        return ResponseEntity.ok(pricingService.defaultPrices());
+    }
+
     @PutMapping
     public ResponseEntity<Map<String, BigDecimal>> update(@RequestBody Map<String, BigDecimal> prices) {
         return ResponseEntity.ok(pricingService.updatePrices(prices));

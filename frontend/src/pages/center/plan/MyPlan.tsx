@@ -76,7 +76,6 @@ export default function MyPlan() {
   const unlimitedRads = selectedOption?.maxRadiologists === 0
   const selectedPrice = selected
     ? Number(selectedOption?.monthlyPrice ?? 0)
-      + Number(data.extraCenterPrice) * centers
       + (unlimitedRads ? 0 : Number(data.extraRadiologistPrice) * rads)
     : 0
 
@@ -261,7 +260,7 @@ export default function MyPlan() {
               <div className="mt-3 grid sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Extra centers · {inr(data.extraCenterPrice)}/month each
+                    Extra centers · {inr(data.extraCenterPrice)} one-time each
                   </label>
                   <input type="number" min={0} value={centers}
                     onChange={e => setWantCenters(Math.max(0, Number(e.target.value) || 0))}
@@ -293,6 +292,7 @@ export default function MyPlan() {
                 <span className="text-gray-600">
                   New monthly charge (storage is charged per study)
                   {ws && !data.workstationEnabled && <> + {inr(data.workstationInstallationPrice)} one-time installation</>}
+                  {centers > data.extraBranches && <> + {inr(Number(data.extraCenterPrice) * (centers - data.extraBranches))} one-time for new centers</>}
                 </span>
                 <span className="font-bold text-gray-900">{inr(selectedPrice)}/month</span>
               </div>

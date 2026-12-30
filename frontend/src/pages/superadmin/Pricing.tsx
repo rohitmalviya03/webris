@@ -14,6 +14,7 @@ const rows: { code: string; label: string; hint: string }[] = [
 export default function Pricing() {
   const qc = useQueryClient()
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const [loadingRec, setLoadingRec] = useState(false)
 
   const { data, isLoading } = useQuery<PriceMap>({
     queryKey: ['admin-pricing'],
@@ -68,7 +69,7 @@ export default function Pricing() {
                   {[r.code, `EXTRA_${r.code}`].map(code => (
                     <div key={code} className="flex items-center gap-1">
                       <span className="text-gray-500 text-sm">₹</span>
-                      <input type="number" min="0" step="1" value={draft[code] ?? ''}
+                      <input type="number" min="0" step="0.01" value={draft[code] ?? ''}
                         onChange={e => setDraft(d => ({ ...d, [code]: e.target.value }))}
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
                     </div>
@@ -85,8 +86,8 @@ export default function Pricing() {
         <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Add-ons</div>
         {[
           { code: 'WORKSTATION_INSTALLATION', label: 'Workstation installation (one-time)', hint: 'DICOM viewer + PACS setup, charged once. No monthly charge.' },
-          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch)', hint: 'Above the plan: Starter 1, Professional 5, Enterprise 20' },
-          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist', hint: 'Above the plan: Starter 2, Professional 5, Enterprise unlimited' },
+          { code: 'ADDON_EXTRA_CENTER', label: 'Extra center (branch), one-time', hint: 'Above the plan: Starter 1, Professional 5, Enterprise 20' },
+          { code: 'ADDON_EXTRA_RADIOLOGIST', label: 'Extra radiologist, per month', hint: 'Above the plan: Starter 2, Professional 5, Enterprise unlimited' },
         ].map(r => (
           <div key={r.code} className="flex items-center gap-4 px-5 py-4">
             <div className="flex-1">
@@ -116,7 +117,7 @@ export default function Pricing() {
             <div className="flex-1 text-sm font-medium text-gray-900">{r.label}</div>
             <div className="flex items-center gap-1">
               <span className="text-gray-500 text-sm">₹</span>
-              <input type="number" min="0" step="0.5" value={draft[r.code] ?? ''}
+              <input type="number" min="0" step="0.01" value={draft[r.code] ?? ''}
                 onChange={e => setDraft(d => ({ ...d, [r.code]: e.target.value }))}
                 className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
               <span className="text-gray-400 text-xs w-12">/ study</span>
@@ -131,8 +132,24 @@ export default function Pricing() {
           {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save prices
         </button>
+        <button type="button" disabled={loadingRec}
+          onClick={async () => {
+            setLoadingRec(true)
+            try {
+              const { data: rec } = await api.get<PriceMap>('/admin/pricing/recommended')
+              setDraft(Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, String(v)])))
+              toast.success('Recommended prices filled in. Review and save.')
+            } catch {
+              toast.error('Could not load recommended prices')
+            } finally {
+              setLoadingRec(false)
+            }
+          }}
+          className="text-sm text-violet-700 border border-violet-300 hover:bg-violet-50 px-3 py-2 rounded-lg whitespace-nowrap">
+          Use recommended (10% below Nandico)
+        </button>
         <p className="text-xs text-gray-500">
-          A center pays its plan price each month. The workstation is charged once at installation.
+          A center pays its plan price each month. The workstation and extra centers are charged once.
           Studies above the plan's monthly limit are charged at the extra-study price; with 0, new studies stop at the limit.
           Approved plan requests record the amount for the approved months.
         </p>

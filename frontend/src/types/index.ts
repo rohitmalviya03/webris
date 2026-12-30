@@ -114,6 +114,7 @@ export interface Doctor {
 
 export interface Report {
   id: number
+  branchId?: number | null
   studyId: number
   labNo: string
   patientName: string

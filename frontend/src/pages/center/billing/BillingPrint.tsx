@@ -4,18 +4,17 @@ import { Printer, ArrowLeft, Loader2 } from 'lucide-react'
 import api from '../../../services/api'
 import { Study } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
-import { useAuthStore } from '../../../store/authStore'
+import { LetterheadTop, useReportHeader } from '../../../components/common/Letterhead'
 
 export default function BillingPrint() {
   const { studyId } = useParams()
   const navigate = useNavigate()
-  const user = useAuthStore(s => s.user)
-
   const { data: study, isLoading } = useQuery<Study>({
     queryKey: ['study-bill', studyId],
     queryFn: () => api.get(`/studies/${studyId}`).then(r => r.data),
     enabled: !!studyId,
   })
+  const { data: header } = useReportHeader(study?.branchId, !!study)
 
   if (isLoading) return (
     <div className="flex items-center justify-center h-64">
@@ -47,19 +46,8 @@ export default function BillingPrint() {
       {/* Printable Invoice */}
       <div className="bg-white border rounded-xl shadow-sm p-10 max-w-2xl mx-auto print:border-0 print:shadow-none print:p-4 print:max-w-none">
 
-        {/* Header */}
-        <div className="text-center border-b-2 border-gray-800 pb-4 mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 uppercase">
-            {user?.centerName ?? 'Diagnostic Center'}
-          </h1>
-          {((study.branchName && !study.branchMain) || study.branchAddress || study.branchPhone) && (
-            <p className="text-xs text-gray-600 mt-1">
-              {[!study.branchMain ? study.branchName : null, study.branchAddress, study.branchPhone ? `Ph: ${study.branchPhone}` : null]
-                .filter(Boolean).join(' · ')}
-            </p>
-          )}
-          <p className="text-sm text-gray-500 mt-0.5 font-semibold tracking-widest">BILLING INVOICE</p>
-        </div>
+        {/* Bills always carry the full header, even when reports use pre-printed paper */}
+        <LetterheadTop h={header ? { ...header, letterheadMode: 'SYSTEM' } : undefined} docTitle="BILLING INVOICE" />
 
         {/* Invoice meta */}
         <div className="flex justify-between mb-6 text-sm">
@@ -136,7 +124,7 @@ export default function BillingPrint() {
         </div>
 
         <div className="border-t border-gray-200 pt-4 text-center text-xs text-gray-400">
-          Thank you for choosing {user?.centerName ?? 'our center'}. Get well soon!
+          Thank you for choosing {header?.title || header?.centerName || 'us'}. Get well soon!
         </div>
       </div>
     </div>

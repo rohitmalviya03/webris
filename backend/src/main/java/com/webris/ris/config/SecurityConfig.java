@@ -107,6 +107,8 @@ public class SecurityConfig {
                 .requestMatchers("/auth/login").permitAll()
                 // Home-page quote form (validated, rate-limited, honeypot)
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/public/contact").permitAll()
+                // Branch logos on printed reports (PNG/JPG only, checked on upload)
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/public/branch-logo/**").permitAll()
                 // Swagger / OpenAPI UI (dev convenience — no sensitive data exposed here)
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                 // Health/info probes are public for load-balancer liveness checks

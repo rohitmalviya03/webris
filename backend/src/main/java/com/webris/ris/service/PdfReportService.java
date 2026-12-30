@@ -31,14 +31,22 @@ public class PdfReportService {
 
     private final ReportRepository reportRepository;
     private final StudyAccessGuard accessGuard;
+    private final ReportHeaderService headerService;
 
     public byte[] generateReportPdf(Long reportId, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
         accessGuard.check(report.getStudy(), caller);
 
+        com.webris.ris.dto.response.ReportHeaderDto header =
+                headerService.forBranch(report.getStudy().getCenter(), report.getStudy().getBranch());
+        boolean preprinted = "PREPRINTED".equals(header.getLetterheadMode());
+        float mm = 72f / 25.4f;
+        float top = preprinted ? header.getHeaderSpaceMm() * mm : 40;
+        float bottom = preprinted ? Math.max(40, header.getFooterSpaceMm() * mm) : 40;
+
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            Document document = new Document(PageSize.A4, 50, 50, 50, 50);
+            Document document = new Document(PageSize.A4, 50, 50, top, bottom);
             PdfWriter.getInstance(document, baos);
             document.open();
 
@@ -48,28 +56,8 @@ public class PdfReportService {
             Font valueFont = new Font(Font.HELVETICA, 10, Font.NORMAL);
             Font sectionFont = new Font(Font.HELVETICA, 12, Font.BOLD, new Color(0, 102, 204));
 
-            // Header
-            Paragraph centerName = new Paragraph(
-                    report.getStudy().getCenter().getName(), titleFont);
-            centerName.setAlignment(Element.ALIGN_CENTER);
-            document.add(centerName);
-
-            // The branch where the study was done: its name, address and phone (falls back to the center)
-            var branch = report.getStudy().getBranch();
-            String addrLine = branch != null && branch.getAddress() != null && !branch.getAddress().isBlank()
-                    ? branch.getAddress() : report.getStudy().getCenter().getAddress();
-            String phoneLine = branch != null && branch.getPhone() != null && !branch.getPhone().isBlank()
-                    ? branch.getPhone() : report.getStudy().getCenter().getPhone();
-            StringBuilder sub = new StringBuilder();
-            if (branch != null && !Boolean.TRUE.equals(branch.getIsMain())) sub.append(branch.getName());
-            if (addrLine != null && !addrLine.isBlank()) sub.append(sub.length() > 0 ? " · " : "").append(addrLine);
-            if (phoneLine != null && !phoneLine.isBlank()) sub.append(sub.length() > 0 ? " · Ph: " : "Ph: ").append(phoneLine);
-            if (sub.length() > 0) {
-                Paragraph centerAddr = new Paragraph(sub.toString(),
-                        new Font(Font.HELVETICA, 9, Font.NORMAL, Color.GRAY));
-                centerAddr.setAlignment(Element.ALIGN_CENTER);
-                document.add(centerAddr);
-            }
+            // Header: the branch's letterhead, unless the paper already has one printed on it
+            if (!preprinted) addLetterhead(document, header, titleFont);
 
             document.add(new Paragraph(" "));
             addLineSeparator(document);
@@ -171,11 +159,62 @@ public class PdfReportService {
             sigTable.addCell(drCell);
             document.add(sigTable);
 
+            if (header.getFooter() != null) {
+                document.add(new Paragraph(" "));
+                Paragraph foot = new Paragraph(header.getFooter(), new Font(Font.HELVETICA, 8, Font.NORMAL, Color.GRAY));
+                foot.setAlignment(Element.ALIGN_CENTER);
+                document.add(foot);
+            }
+
             document.close();
             return baos.toByteArray();
         } catch (Exception e) {
             throw new RuntimeException("Failed to generate PDF: " + e.getMessage(), e);
         }
+    }
+
+    /** Logo on the left, name and contact lines beside it. */
+    private void addLetterhead(Document document, com.webris.ris.dto.response.ReportHeaderDto h, Font titleFont)
+            throws DocumentException {
+        String title = h.getTitle() != null ? h.getTitle() : h.getCenterName();
+        Font small = new Font(Font.HELVETICA, 9, Font.NORMAL, Color.DARK_GRAY);
+        Font tag = new Font(Font.HELVETICA, 10, Font.ITALIC, Color.GRAY);
+
+        PdfPTable t;
+        com.lowagie.text.Image logo = null;
+        try {
+            var bytes = headerService.logo(h.getBranchId()).map(com.webris.ris.entity.BranchLogo::getData).orElse(null);
+            if (bytes != null) {
+                logo = com.lowagie.text.Image.getInstance(bytes);
+                logo.scaleToFit(80, 60);
+            }
+        } catch (Exception ignored) {
+            logo = null; // an unreadable logo should never stop the report
+        }
+        if (logo != null) {
+            t = new PdfPTable(new float[]{1.1f, 5f});
+            PdfPCell lc = new PdfPCell(logo, false);
+            lc.setBorder(Rectangle.NO_BORDER);
+            lc.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            t.addCell(lc);
+        } else {
+            t = new PdfPTable(1);
+        }
+        t.setWidthPercentage(100);
+        PdfPCell tc = new PdfPCell();
+        tc.setBorder(Rectangle.NO_BORDER);
+        tc.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        tc.addElement(new Paragraph(title, titleFont));
+        if (h.getTagline() != null) tc.addElement(new Paragraph(h.getTagline(), tag));
+        if (!h.isMainBranch() && h.getBranchName() != null) tc.addElement(new Paragraph(h.getBranchName(), small));
+        if (h.getAddress() != null) tc.addElement(new Paragraph(h.getAddress(), small));
+        String contact = String.join("   ", java.util.stream.Stream.of(
+                h.getPhone() != null ? "Ph: " + h.getPhone() : null, h.getEmail(), h.getWebsite())
+                .filter(java.util.Objects::nonNull).toList());
+        if (!contact.isBlank()) tc.addElement(new Paragraph(contact, small));
+        if (h.getRegistration() != null) tc.addElement(new Paragraph(h.getRegistration(), small));
+        t.addCell(tc);
+        document.add(t);
     }
 
     private void addLineSeparator(Document document) throws DocumentException {

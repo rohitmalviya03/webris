@@ -4,18 +4,18 @@ import { Printer, Download, ArrowLeft, Loader2 } from 'lucide-react'
 import api from '../../../services/api'
 import { Report } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
-import { useAuthStore } from '../../../store/authStore'
+import { LetterheadTop, LetterheadBottom, useReportHeader } from '../../../components/common/Letterhead'
 
 export default function ReportPrint() {
   const { studyId } = useParams()
   const navigate = useNavigate()
-  const user = useAuthStore(s => s.user)
 
   const { data: report, isLoading } = useQuery<Report>({
     queryKey: ['report-print', studyId],
     queryFn: () => api.get(`/reports/study/${studyId}`).then(r => r.data),
     enabled: !!studyId,
   })
+  const { data: header } = useReportHeader(report?.branchId, !!report)
 
   const handleDownload = async () => {
     const res = await api.get(`/reports/${report!.id}/pdf`, { responseType: 'blob' })
@@ -58,19 +58,7 @@ export default function ReportPrint() {
       {/* Printable area */}
       <div className="bg-white border rounded-xl shadow-sm p-10 max-w-3xl mx-auto print:border-0 print:shadow-none print:p-0 print:max-w-none">
 
-        {/* Center header */}
-        <div className="text-center border-b-2 border-gray-800 pb-5 mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 uppercase">
-            {user?.centerName ?? 'Diagnostic Center'}
-          </h1>
-          {((report.branchName && !report.branchMain) || report.branchAddress || report.branchPhone) && (
-            <p className="text-xs text-gray-600 mt-1">
-              {[!report.branchMain ? report.branchName : null, report.branchAddress, report.branchPhone ? `Ph: ${report.branchPhone}` : null]
-                .filter(Boolean).join(' · ')}
-            </p>
-          )}
-          <p className="text-sm text-gray-500 mt-1 font-semibold tracking-widest">RADIOLOGY REPORT</p>
-        </div>
+        <LetterheadTop h={header} docTitle="RADIOLOGY REPORT" />
 
         {/* Patient & study info grid */}
         <div className="grid grid-cols-2 gap-x-8 gap-y-3 mb-6 text-sm">
@@ -122,6 +110,8 @@ export default function ReportPrint() {
             </div>
           </div>
         </div>
+
+        <LetterheadBottom h={header} />
 
         {report.approvedByName && (
           <p className="text-xs text-gray-400 mt-4 text-center print:block hidden">

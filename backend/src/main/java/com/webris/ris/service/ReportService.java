@@ -151,6 +151,7 @@ public class ReportService {
                 .labNo(r.getStudy().getLabNo())
                 .patientName(r.getStudy().getPatient().getFullName())
                 .studyDescription(r.getStudy().getStudyDescription())
+                .branchId(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getId() : null)
                 .branchName(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getName() : null)
                 .branchAddress(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getAddress() : null)
                 .branchPhone(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getPhone() : null)

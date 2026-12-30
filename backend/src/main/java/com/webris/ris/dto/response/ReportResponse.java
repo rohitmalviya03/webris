@@ -14,6 +14,7 @@ public class ReportResponse {
     private String labNo;
     private String patientName;
     private String studyDescription;
+    private Long branchId;
     private String branchName;
     private String branchAddress;
     private String branchPhone;

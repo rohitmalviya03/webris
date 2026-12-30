@@ -4,8 +4,7 @@ import { useAuthStore } from '../../store/authStore'
 import {
   LayoutDashboard, Users, Stethoscope, CreditCard,
   UserCheck, ClipboardCheck, LogOut, Activity, Menu,
-  FileText, KeyRound, FlaskConical, Settings, Crown, Trash2, Building2, BarChart3
-} from 'lucide-react'
+  FileText, KeyRound, FlaskConical, Settings, Crown, Trash2, Building2, BarChart3, FileImage } from 'lucide-react'
 import BranchSelector from '../common/BranchSelector'
 import PlanBanner from '../common/PlanBanner'
 import { useState } from 'react'
@@ -85,6 +84,12 @@ const navItems: NavItem[] = [
     label: 'Branches',
     icon: Building2,
     roles: ['CENTER_ADMIN'],
+  },
+  {
+    to: '/center/report-header',
+    label: 'Report Header',
+    icon: FileImage,
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN'],
   },
   {
     to: '/center/deletions',

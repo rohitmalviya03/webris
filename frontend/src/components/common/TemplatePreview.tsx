@@ -1,4 +1,4 @@
-import { useAuthStore } from '../../store/authStore'
+import { LetterheadTop, LetterheadBottom, useReportHeader, ReportHeader } from './Letterhead'
 import { fmtDateTime } from '../../utils/date'
 
 export interface TemplatePreviewData {
@@ -16,8 +16,10 @@ export interface TemplatePreviewData {
  * Shows a template laid out like the printed radiology report, filled with sample patient
  * details, so the format can be checked before the template is saved.
  */
-export default function TemplatePreview({ data }: { data: TemplatePreviewData }) {
-  const user = useAuthStore(s => s.user)
+export default function TemplatePreview({ data, header }: { data: TemplatePreviewData; header?: ReportHeader }) {
+  // Without an explicit header, show the main branch's letterhead
+  const { data: mainHeader } = useReportHeader(null, !header)
+  const h = header ?? mainHeader
   const sections = [
     { title: 'CLINICAL HISTORY', content: data.clinicalHistoryTemplate },
     { title: 'FINDINGS',         content: data.findingsTemplate },
@@ -32,12 +34,7 @@ export default function TemplatePreview({ data }: { data: TemplatePreviewData })
         Preview with sample patient details. Real reports use the patient, study and radiologist of each case.
       </p>
       <div className="bg-white border rounded-lg shadow-sm p-8 max-w-2xl mx-auto">
-        <div className="text-center border-b-2 border-gray-800 pb-5 mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 uppercase">
-            {user?.centerName ?? 'Diagnostic Center'}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1 font-semibold tracking-widest">RADIOLOGY REPORT</p>
-        </div>
+        <LetterheadTop h={h} docTitle="RADIOLOGY REPORT" />
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-3 mb-6 text-sm">
           {[
@@ -82,6 +79,7 @@ export default function TemplatePreview({ data }: { data: TemplatePreviewData })
             </div>
           </div>
         </div>
+        <LetterheadBottom h={h} />
       </div>
     </div>
   )

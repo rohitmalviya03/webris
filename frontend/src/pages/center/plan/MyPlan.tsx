@@ -64,8 +64,10 @@ export default function MyPlan() {
     ? Math.min(100, Math.round((data.studiesThisMonth / data.maxStudiesPerMonth) * 100)) : 0
   const paidPlans = data.plans.filter(p => p.plan !== 'TRIAL')
   const ws = wantWorkstation ?? data.workstationEnabled
+  const selectedOption = data.plans.find(p => p.plan === selected)
+  const selectedAddon = Number(selectedOption?.workstationMonthlyPrice ?? 0)
   const selectedPrice = selected
-    ? Number(data.plans.find(p => p.plan === selected)?.monthlyPrice ?? 0) + (ws ? Number(data.workstationAddonPrice) : 0)
+    ? Number(selectedOption?.monthlyPrice ?? 0) + (ws ? selectedAddon : 0)
     : 0
 
   return (
@@ -163,6 +165,7 @@ export default function MyPlan() {
                   {p.maxStudiesPerMonth >= 99999 ? 'Unlimited studies' : `${p.maxStudiesPerMonth} studies / month`}
                 </div>
                 <div className="text-sm font-semibold text-gray-900 mt-1">{inr(p.monthlyPrice)}/month</div>
+                <div className="text-xs text-gray-500">+ {inr(p.workstationMonthlyPrice)} with workstation</div>
               </button>
             )
           })}
@@ -174,7 +177,7 @@ export default function MyPlan() {
               <div className="text-sm font-medium text-gray-700 mb-2">Reporting mode</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 {[
-                  { on: true, title: 'Workstation add-on', desc: `DICOM viewer + report · + ${inr(data.workstationAddonPrice)}/month` },
+                  { on: true, title: 'Workstation add-on', desc: `DICOM viewer + report · + ${inr(selectedAddon)}/month` },
                   { on: false, title: 'Report editor only', desc: 'No viewer · no extra charge' },
                 ].map(o => (
                   <button key={o.title} type="button" onClick={() => setWantWorkstation(o.on)}

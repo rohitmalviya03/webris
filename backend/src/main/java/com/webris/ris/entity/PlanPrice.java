@@ -6,7 +6,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Monthly price of a plan (code = plan name) or of an add-on (e.g. WORKSTATION_ADDON). Set by the super admin. */
+/** Monthly price of a plan (code = plan name) or of an add-on (WORKSTATION_<PLAN>). Set by the super admin. */
 @Entity
 @Table(name = "plan_prices")
 @Data

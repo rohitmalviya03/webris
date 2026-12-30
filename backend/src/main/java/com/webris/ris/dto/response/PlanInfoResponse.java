@@ -46,5 +46,7 @@ public class PlanInfoResponse {
         private String description;
         private int maxStudiesPerMonth;
         private java.math.BigDecimal monthlyPrice;
+        /** Workstation add-on price for this plan */
+        private java.math.BigDecimal workstationMonthlyPrice;
     }
 }

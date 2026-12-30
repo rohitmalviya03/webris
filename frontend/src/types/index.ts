@@ -211,6 +211,7 @@ export interface PlanOption {
   description: string
   maxStudiesPerMonth: number
   monthlyPrice: number
+  workstationMonthlyPrice: number
 }
 
 export interface PlanInfo {
@@ -272,5 +273,5 @@ export interface DeletionRequestItem {
   reviewedAt: string | null
 }
 
-/** Monthly prices by code: TRIAL, STARTER, PROFESSIONAL, ENTERPRISE, WORKSTATION_ADDON */
+/** Monthly prices by code: each plan (STARTER…) and each plan's add-on (WORKSTATION_STARTER…) */
 export type PriceMap = Record<string, number>

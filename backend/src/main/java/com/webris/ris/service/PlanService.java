@@ -131,7 +131,7 @@ public class PlanService {
                 .daysLeft(daysLeft)
                 .maxStudiesPerMonth(max)
                 .workstationEnabled(c.usesWorkstation())
-                .workstationAddonPrice(pricingService.addonPrice())
+                .workstationAddonPrice(pricingService.addonPrice(c.getPlan()))
                 .currentMonthlyPrice(pricingService.monthly(c.getPlan(), c.usesWorkstation()))
                 .studiesThisMonth(used)
                 .limitReached(max > 0 && used >= max)
@@ -144,6 +144,7 @@ public class PlanService {
                                 .description(p.description())
                                 .maxStudiesPerMonth(p.maxStudiesPerMonth())
                                 .monthlyPrice(pricingService.planPrice(p.plan()))
+                                .workstationMonthlyPrice(pricingService.addonPrice(p.plan()))
                                 .build())
                         .toList())
                 .build();

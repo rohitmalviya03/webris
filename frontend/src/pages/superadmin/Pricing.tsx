@@ -6,11 +6,10 @@ import api from '../../services/api'
 import type { PriceMap } from '../../types'
 
 const rows: { code: string; label: string; hint: string }[] = [
-  { code: 'TRIAL', label: 'Trial plan', hint: 'Usually 0' },
-  { code: 'STARTER', label: 'Starter plan', hint: '300 studies / month' },
-  { code: 'PROFESSIONAL', label: 'Professional plan', hint: '1000 studies / month' },
-  { code: 'ENTERPRISE', label: 'Enterprise plan', hint: 'Unlimited studies' },
-  { code: 'WORKSTATION_ADDON', label: 'Workstation add-on', hint: 'DICOM viewer + PACS, added to any plan' },
+  { code: 'TRIAL', label: 'Trial', hint: '30 days · 100 studies / month' },
+  { code: 'STARTER', label: 'Starter', hint: '300 studies / month' },
+  { code: 'PROFESSIONAL', label: 'Professional', hint: '1000 studies / month' },
+  { code: 'ENTERPRISE', label: 'Enterprise', hint: 'Unlimited studies' },
 ]
 
 export default function Pricing() {
@@ -45,28 +44,41 @@ export default function Pricing() {
         <IndianRupee className="w-6 h-6 text-violet-600" />
         <div>
           <h1 className="text-xl font-bold text-gray-900">Pricing</h1>
-          <p className="text-sm text-gray-500">Monthly prices of plans and the workstation add-on</p>
+          <p className="text-sm text-gray-500">Monthly price of each plan and its workstation add-on</p>
         </div>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
         {isLoading ? (
           <div className="p-8 text-center text-gray-400">Loading…</div>
-        ) : rows.map(r => (
-          <div key={r.code} className="flex items-center gap-4 px-5 py-4">
-            <div className="flex-1">
-              <div className="text-sm font-medium text-gray-900">{r.label}</div>
-              <div className="text-xs text-gray-500">{r.hint}</div>
+        ) : (
+          <>
+            <div className="grid grid-cols-[1fr_9rem_9rem_7rem] gap-3 px-5 py-2 text-xs font-medium text-gray-500 uppercase">
+              <span>Plan</span><span>Plan (RIS)</span><span>Workstation add-on</span><span className="text-right">Total</span>
             </div>
-            <div className="flex items-center gap-1">
-              <span className="text-gray-500 text-sm">₹</span>
-              <input type="number" min="0" step="1" value={draft[r.code] ?? ''}
-                onChange={e => setDraft(d => ({ ...d, [r.code]: e.target.value }))}
-                className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
-              <span className="text-gray-400 text-xs w-10">/ mo</span>
-            </div>
-          </div>
-        ))}
+            {rows.map(r => {
+              const addon = `WORKSTATION_${r.code}`
+              const total = Number(draft[r.code] || 0) + Number(draft[addon] || 0)
+              return (
+                <div key={r.code} className="grid grid-cols-[1fr_9rem_9rem_7rem] gap-3 items-center px-5 py-4">
+                  <div>
+                    <div className="text-sm font-medium text-gray-900">{r.label}</div>
+                    <div className="text-xs text-gray-500">{r.hint}</div>
+                  </div>
+                  {[r.code, addon].map(code => (
+                    <div key={code} className="flex items-center gap-1">
+                      <span className="text-gray-500 text-sm">₹</span>
+                      <input type="number" min="0" step="1" value={draft[code] ?? ''}
+                        onChange={e => setDraft(d => ({ ...d, [code]: e.target.value }))}
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
+                    </div>
+                  ))}
+                  <div className="text-right text-sm font-semibold text-gray-900">₹{total.toLocaleString('en-IN')}</div>
+                </div>
+              )
+            })}
+          </>
+        )}
       </div>
 
       <div className="flex items-center gap-3">
@@ -76,7 +88,7 @@ export default function Pricing() {
           Save prices
         </button>
         <p className="text-xs text-gray-500">
-          A center pays its plan price, plus the add-on price when the workstation is on.
+          All prices are per month. A center pays its plan price, plus that plan's add-on price when the workstation is on.
           Approved plan requests record the amount for the approved months.
         </p>
       </div>

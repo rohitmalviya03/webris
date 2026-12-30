@@ -162,7 +162,7 @@ export default function CenterForm() {
     queryFn: () => api.get('/admin/pricing').then(r => r.data),
   })
   const planPrice = Number(prices?.[form.plan] ?? 0)
-  const addonPrice = Number(prices?.WORKSTATION_ADDON ?? 0)
+  const addonPrice = Number(prices?.[`WORKSTATION_${form.plan}`] ?? 0)
   const monthlyTotal = planPrice + (form.workstationEnabled ? addonPrice : 0)
 
   const { data: center } = useQuery<CenterDetail>({
@@ -371,7 +371,12 @@ export default function CenterForm() {
                     {form.plan === p.value && <CheckCircle className="w-3.5 h-3.5 inline ml-1 text-violet-600" />}
                   </div>
                   <div className="text-xs text-gray-500">{p.desc}</div>
-                  {prices && <div className="text-xs font-semibold text-gray-700 mt-1">₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo</div>}
+                  {prices && (
+                    <div className="text-xs font-semibold text-gray-700 mt-1">
+                      ₹{Number(prices[p.value] ?? 0).toLocaleString('en-IN')}/mo
+                      <span className="font-normal text-gray-500"> · +₹{Number(prices[`WORKSTATION_${p.value}`] ?? 0).toLocaleString('en-IN')} workstation</span>
+                    </div>
+                  )}
                 </button>
               ))}
             </div>

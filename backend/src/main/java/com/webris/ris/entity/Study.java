@@ -31,6 +31,10 @@ public class Study {
     @JoinColumn(name = "center_id", nullable = false)
     private Center center;
 
+    /** Set when the study's DICOM images were removed from PACS after the storage retention ended. */
+    @Column(name = "images_purged_at")
+    private LocalDateTime imagesPurgedAt;
+
     /** Branch (center location) where the study was registered; null = main branch (older studies). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "branch_id")

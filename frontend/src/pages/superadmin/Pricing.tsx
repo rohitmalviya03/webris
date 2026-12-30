@@ -103,6 +103,28 @@ export default function Pricing() {
         ))}
       </div>
 
+      <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+        <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Image storage (per study)</div>
+        <div className="px-5 py-3 text-sm text-gray-600">1 month is included in every plan.</div>
+        {[
+          { code: 'STORAGE_MONTH_6', label: 'Keep images 6 months' },
+          { code: 'STORAGE_YEAR_1', label: 'Keep images 1 year' },
+          { code: 'STORAGE_YEAR_3', label: 'Keep images 3 years' },
+          { code: 'STORAGE_YEAR_5', label: 'Keep images 5 years' },
+        ].map(r => (
+          <div key={r.code} className="flex items-center gap-4 px-5 py-3">
+            <div className="flex-1 text-sm font-medium text-gray-900">{r.label}</div>
+            <div className="flex items-center gap-1">
+              <span className="text-gray-500 text-sm">₹</span>
+              <input type="number" min="0" step="0.5" value={draft[r.code] ?? ''}
+                onChange={e => setDraft(d => ({ ...d, [r.code]: e.target.value }))}
+                className="w-32 border border-gray-300 rounded-lg px-3 py-2 text-sm text-right" />
+              <span className="text-gray-400 text-xs w-12">/ study</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div className="flex items-center gap-3">
         <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending || invalid}
           className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-60">

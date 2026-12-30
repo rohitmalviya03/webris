@@ -33,4 +33,6 @@ public class CenterUpdateRequest {
     private Integer extraBranches;
     /** Extra radiologist IDs beyond the plan */
     private Integer extraRadiologists;
+    /** Image storage retention; default 1 month (included) */
+    private com.webris.ris.enums.StorageRetention storageRetention;
 }

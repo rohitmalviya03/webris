@@ -64,6 +64,10 @@ orthanc:
 
 app:
   upload-dir: uploads
+  storage:
+    # When true, a nightly job removes DICOM images from Orthanc once a study is older than its
+    # center's storage retention. Off by default: turn on only after centers have chosen retention.
+    purge-enabled: ${STORAGE_PURGE_ENABLED:false}
 
 # First-run accounts. An account is created only if its password is set.
 seed:

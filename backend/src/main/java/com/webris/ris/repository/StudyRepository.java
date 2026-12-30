@@ -55,4 +55,7 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
     long countByBranchId(Long branchId);
 
     long countByCenterIdAndBranchIsNull(Long centerId);
+
+    List<Study> findTop200ByCenterIdAndOrthancStudyIdIsNotNullAndImagesPurgedAtIsNullAndCreatedAtBefore(
+            Long centerId, LocalDateTime before);
 }

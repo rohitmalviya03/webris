@@ -40,6 +40,12 @@ public class PlanInfoResponse {
     private long branchesUsed;
     private java.math.BigDecimal extraCenterPrice;
     private java.math.BigDecimal extraRadiologistPrice;
+    private com.webris.ris.enums.StorageRetention storageRetention;
+    private String storageRetentionLabel;
+    /** Charged for each study this month for the chosen retention */
+    private java.math.BigDecimal storagePricePerStudy;
+    private java.math.BigDecimal storageChargesThisMonth;
+    private List<RetentionOption> retentionOptions;
     private long studiesThisMonth;
     private boolean limitReached;
     /** Charge per study above the limit; 0 means new studies stop at the limit. */
@@ -49,6 +55,16 @@ public class PlanInfoResponse {
     private PlanRequestResponse pendingRequest;
     private List<PlanRequestResponse> history;
     private List<PlanOption> plans;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class RetentionOption {
+        private com.webris.ris.enums.StorageRetention retention;
+        private String label;
+        private java.math.BigDecimal pricePerStudy;
+    }
 
     @Data
     @Builder

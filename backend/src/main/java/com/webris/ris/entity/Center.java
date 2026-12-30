@@ -87,6 +87,16 @@ public class Center {
     @Builder.Default
     private Integer extraRadiologists = 0;
 
+    /** How long DICOM images are kept; 1 month is included, longer is a per-study add-on. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "storage_retention")
+    @Builder.Default
+    private com.webris.ris.enums.StorageRetention storageRetention = com.webris.ris.enums.StorageRetention.MONTH_1;
+
+    public com.webris.ris.enums.StorageRetention retention() {
+        return storageRetention != null ? storageRetention : com.webris.ris.enums.StorageRetention.MONTH_1;
+    }
+
     public int extraBranchCount() {
         return extraBranches != null ? Math.max(0, extraBranches) : 0;
     }

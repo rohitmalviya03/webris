@@ -27,6 +27,8 @@ public class PricingService {
     public static final String EXTRA_CENTER = "ADDON_EXTRA_CENTER";
     /** Monthly price of each extra radiologist ID beyond the plan's radiologists. */
     public static final String EXTRA_RADIOLOGIST = "ADDON_EXTRA_RADIOLOGIST";
+    /** Per-study price for keeping images longer than the included month: STORAGE_<RETENTION>. */
+    public static final String STORAGE_PREFIX = "STORAGE_";
 
     private static final Map<String, BigDecimal> DEFAULTS = Map.ofEntries(
             Map.entry("TRIAL", BigDecimal.ZERO),
@@ -42,7 +44,11 @@ public class PricingService {
             Map.entry("EXTRA_PROFESSIONAL", new BigDecimal("8")),
             Map.entry("EXTRA_ENTERPRISE", new BigDecimal("6")),
             Map.entry("ADDON_EXTRA_CENTER", new BigDecimal("1000")),
-            Map.entry("ADDON_EXTRA_RADIOLOGIST", new BigDecimal("500"))
+            Map.entry("ADDON_EXTRA_RADIOLOGIST", new BigDecimal("500")),
+            Map.entry("STORAGE_MONTH_6", new BigDecimal("1")),
+            Map.entry("STORAGE_YEAR_1", new BigDecimal("2")),
+            Map.entry("STORAGE_YEAR_3", new BigDecimal("4")),
+            Map.entry("STORAGE_YEAR_5", new BigDecimal("5"))
     );
 
     private final PlanPriceRepository repository;
@@ -69,6 +75,11 @@ public class PricingService {
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         for (String code : new String[]{EXTRA_CENTER, EXTRA_RADIOLOGIST}) {
+            out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
+        }
+        for (com.webris.ris.enums.StorageRetention r : com.webris.ris.enums.StorageRetention.values()) {
+            if (r == com.webris.ris.enums.StorageRetention.MONTH_1) continue; // included in every plan
+            String code = STORAGE_PREFIX + r.name();
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         return out;
@@ -101,6 +112,12 @@ public class PricingService {
     public BigDecimal extraStudyPrice(CenterPlan plan) {
         if (plan == null || plan == CenterPlan.TRIAL) return BigDecimal.ZERO;
         return getPrices().getOrDefault(EXTRA_PREFIX + plan.name(), BigDecimal.ZERO);
+    }
+
+    /** Charge per study for the chosen retention (1 month is free). */
+    public BigDecimal storagePricePerStudy(com.webris.ris.enums.StorageRetention r) {
+        if (r == null || r == com.webris.ris.enums.StorageRetention.MONTH_1) return BigDecimal.ZERO;
+        return getPrices().getOrDefault(STORAGE_PREFIX + r.name(), BigDecimal.ZERO);
     }
 
     public BigDecimal extraCenterPrice() {

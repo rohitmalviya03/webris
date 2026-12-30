@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
-import { CenterDetail, CenterPlan, SubscriptionStatus, PriceMap } from '../../types'
+import { CenterDetail, CenterPlan, SubscriptionStatus, PriceMap, StorageRetention, RETENTION_LABEL } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 import { generatePassword } from '../../utils/password'
 
@@ -153,6 +153,7 @@ export default function CenterForm() {
     workstationEnabled: true,
     extraBranches: 0,
     extraRadiologists: 0,
+    storageRetention: 'MONTH_1' as StorageRetention,
   })
 
   const [adminForm, setAdminForm] = useState({
@@ -200,6 +201,7 @@ export default function CenterForm() {
         workstationEnabled: center.workstationEnabled !== false,
         extraBranches: center.extraBranches ?? 0,
         extraRadiologists: center.extraRadiologists ?? 0,
+        storageRetention: (center.storageRetention ?? 'MONTH_1') as StorageRetention,
       })
       if (center.logoUrl) setLogoPreview(center.logoUrl)
     }
@@ -442,6 +444,19 @@ export default function CenterForm() {
                     className={inputCls} />
                   <p className="text-xs text-gray-400 mt-1">Plan includes {PLAN_RADIOLOGISTS[form.plan]}</p>
                 </div>
+              </div>
+              <div className="mt-3">
+                <label className="block text-xs font-medium text-gray-600 mb-1">Image storage</label>
+                <select value={form.storageRetention}
+                  onChange={e => setForm(f => ({ ...f, storageRetention: e.target.value as StorageRetention }))}
+                  className={inputCls}>
+                  {(Object.keys(RETENTION_LABEL) as StorageRetention[]).map(r => (
+                    <option key={r} value={r}>
+                      {RETENTION_LABEL[r]}{r === 'MONTH_1' ? ' (included)' : ` · ₹${Number(prices?.[`STORAGE_${r}`] ?? 0).toLocaleString('en-IN')} per study`}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-400 mt-1">Charged on each study registered, on top of the monthly charge</p>
               </div>
               <div className="mt-3 flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 text-sm">
                 <span className="text-gray-600">

@@ -23,6 +23,9 @@ public class PlanChangeRequest {
     @jakarta.validation.constraints.Max(500)
     private Integer requestedExtraRadiologists;
 
+    /** Storage retention wanted. Null keeps the current one. */
+    private com.webris.ris.enums.StorageRetention requestedRetention;
+
     @Size(max = 1000)
     private String note;
 }

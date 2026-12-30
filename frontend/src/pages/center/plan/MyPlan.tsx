@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Crown, CheckCircle, Clock, Loader2, X, Send } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
-import type { CenterPlan, PlanInfo, PlanRequest } from '../../../types'
+import type { CenterPlan, PlanInfo, PlanRequest, StorageRetention } from '../../../types'
+import { RETENTION_LABEL } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
 
 const planLabel: Record<CenterPlan, string> = {
@@ -30,6 +31,7 @@ export default function MyPlan() {
   const [wantWorkstation, setWantWorkstation] = useState<boolean | null>(null)
   const [wantCenters, setWantCenters] = useState<number | null>(null)
   const [wantRads, setWantRads] = useState<number | null>(null)
+  const [wantRetention, setWantRetention] = useState<StorageRetention | null>(null)
 
   const { data, isLoading } = useQuery<PlanInfo>({
     queryKey: ['my-plan'],
@@ -39,11 +41,12 @@ export default function MyPlan() {
   const requestMut = useMutation({
     mutationFn: () => api.post('/centers/my/plan/requests', {
       requestedPlan: selected, requestedWorkstation: wantWorkstation,
-      requestedExtraBranches: wantCenters, requestedExtraRadiologists: wantRads, note: note || null,
+      requestedExtraBranches: wantCenters, requestedExtraRadiologists: wantRads,
+      requestedRetention: wantRetention, note: note || null,
     }),
     onSuccess: () => {
       toast.success('Request sent. We will confirm your plan change shortly.')
-      setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null)
+      setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null); setWantRetention(null)
       qc.invalidateQueries({ queryKey: ['my-plan'] })
     },
     onError: (e) => toast.error(errMsg(e, 'Could not send the request')),
@@ -139,6 +142,21 @@ export default function MyPlan() {
                   <span className="text-gray-500 font-normal"> ({data.planRadiologists} included + {data.extraRadiologists} extra)</span>}
               </div>
             </div>
+          </div>
+          <div className="mb-4 bg-gray-50 rounded-lg px-3 py-2 text-sm flex flex-wrap justify-between gap-2">
+            <span>
+              <span className="text-gray-500 text-xs block">Image storage</span>
+              <span className="font-medium text-gray-900">{data.storageRetentionLabel}</span>
+              <span className="text-gray-500">
+                {Number(data.storagePricePerStudy) > 0 ? ` · ${inr(data.storagePricePerStudy)} per study` : ' · included'}
+              </span>
+            </span>
+            {Number(data.storageChargesThisMonth) > 0 && (
+              <span className="text-right">
+                <span className="text-gray-500 text-xs block">Storage this month</span>
+                <span className="font-semibold text-gray-900">{inr(data.storageChargesThisMonth)}</span>
+              </span>
+            )}
           </div>
           {data.extraStudiesThisMonth > 0 && (
             <div className="flex justify-between text-sm mb-1.5 text-amber-700">
@@ -246,8 +264,20 @@ export default function MyPlan() {
                   {unlimitedRads && <p className="text-xs text-gray-400 mt-1">Unlimited on this plan</p>}
                 </div>
               </div>
+              <div className="mt-3">
+                <label className="block text-xs font-medium text-gray-600 mb-1">Image storage</label>
+                <select value={wantRetention ?? data.storageRetention}
+                  onChange={e => setWantRetention(e.target.value as StorageRetention)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                  {data.retentionOptions.map(o => (
+                    <option key={o.retention} value={o.retention}>
+                      {o.label}{Number(o.pricePerStudy) > 0 ? ` · ${inr(o.pricePerStudy)} per study` : ' (included)'}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="mt-3 flex justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm">
-                <span className="text-gray-600">New monthly charge</span>
+                <span className="text-gray-600">New monthly charge (storage is charged per study)</span>
                 <span className="font-bold text-gray-900">{inr(selectedPrice)}/month</span>
               </div>
             </div>
@@ -263,7 +293,7 @@ export default function MyPlan() {
                 {requestMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 Request {planLabel[selected]} plan
               </button>
-              <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null) }}
+              <button onClick={() => { setSelected(null); setNote(''); setWantWorkstation(null); setWantCenters(null); setWantRads(null); setWantRetention(null) }}
                 className="text-sm text-gray-600 px-3 py-2">Cancel</button>
             </div>
             <p className="text-xs text-gray-500">
@@ -286,6 +316,8 @@ export default function MyPlan() {
                     <span className="text-gray-500"> · {r.requestedWorkstation ? 'add workstation' : 'remove workstation'}</span>}
                   {r.requestedExtraBranches != null && r.requestedExtraBranches !== r.currentExtraBranches &&
                     <span className="text-gray-500"> · extra centers {r.currentExtraBranches ?? 0} → {r.requestedExtraBranches}</span>}
+                  {r.requestedRetention && r.requestedRetention !== r.currentRetention &&
+                    <span className="text-gray-500"> · storage {RETENTION_LABEL[r.currentRetention ?? 'MONTH_1']} → {RETENTION_LABEL[r.requestedRetention]}</span>}
                   {r.requestedExtraRadiologists != null && r.requestedExtraRadiologists !== r.currentExtraRadiologists &&
                     <span className="text-gray-500"> · extra radiologists {r.currentExtraRadiologists ?? 0} → {r.requestedExtraRadiologists}</span>}
                 </span>

@@ -86,6 +86,7 @@ export interface Study {
   workstationEnabled?: boolean | null
   branchId?: number | null
   branchName?: string | null
+  imagesPurgedAt?: string | null
 }
 
 export interface Doctor {
@@ -171,6 +172,7 @@ export interface CenterDetail {
   extraChargesThisMonth?: number
   extraBranches?: number
   extraRadiologists?: number
+  storageRetention?: StorageRetention
 }
 
 export interface GlobalStats {
@@ -204,6 +206,9 @@ export interface PlanRequest {
   requestedExtraBranches: number | null
   currentExtraRadiologists: number | null
   requestedExtraRadiologists: number | null
+  currentRetention: StorageRetention | null
+  requestedRetention: StorageRetention | null
+  requestedStoragePricePerStudy: number | null
   requestedMonthlyPrice: number | null
   approvedAmount: number | null
   status: PlanRequestStatus
@@ -248,6 +253,11 @@ export interface PlanInfo {
   branchesUsed: number
   extraCenterPrice: number
   extraRadiologistPrice: number
+  storageRetention: StorageRetention
+  storageRetentionLabel: string
+  storagePricePerStudy: number
+  storageChargesThisMonth: number
+  retentionOptions: { retention: StorageRetention; label: string; pricePerStudy: number }[]
   studiesThisMonth: number
   limitReached: boolean
   extraStudyPrice: number
@@ -308,4 +318,10 @@ export interface Branch {
   main: boolean
   active: boolean
   studies: number
+}
+
+export type StorageRetention = 'MONTH_1' | 'MONTH_6' | 'YEAR_1' | 'YEAR_3' | 'YEAR_5'
+
+export const RETENTION_LABEL: Record<StorageRetention, string> = {
+  MONTH_1: '1 month', MONTH_6: '6 months', YEAR_1: '1 year', YEAR_3: '3 years', YEAR_5: '5 years',
 }

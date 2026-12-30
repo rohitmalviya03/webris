@@ -184,6 +184,7 @@ public class StudyService {
                 .referringDoctor(s.getReferringDoctor())
                 .accessionNumber(s.getAccessionNumber())
                 .orthancStudyId(s.getOrthancStudyId())
+                .imagesPurgedAt(s.getImagesPurgedAt())
                 .studyInstanceUid(s.getStudyInstanceUid())
                 .status(s.getStatus())
                 .assignedDoctorId(s.getAssignedDoctor() != null ? s.getAssignedDoctor().getId() : null)

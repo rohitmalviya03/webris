@@ -33,6 +33,7 @@ public class CenterResponse {
     private Boolean workstationEnabled;
     private Integer extraBranches;
     private Integer extraRadiologists;
+    private com.webris.ris.enums.StorageRetention storageRetention;
 
     private LocalDateTime createdAt;
 

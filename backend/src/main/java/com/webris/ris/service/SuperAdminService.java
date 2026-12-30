@@ -103,6 +103,7 @@ public class SuperAdminService {
                 .workstationEnabled(req.getWorkstationEnabled() == null || req.getWorkstationEnabled())
                 .extraBranches(req.getExtraBranches() != null ? Math.max(0, req.getExtraBranches()) : 0)
                 .extraRadiologists(req.getExtraRadiologists() != null ? Math.max(0, req.getExtraRadiologists()) : 0)
+                .storageRetention(req.getStorageRetention() != null ? req.getStorageRetention() : com.webris.ris.enums.StorageRetention.MONTH_1)
                 .build();
         PlanService.applyDefaultDates(center);
         center = centerRepository.save(center);
@@ -173,6 +174,7 @@ public class SuperAdminService {
         if (req.getWorkstationEnabled() != null)  center.setWorkstationEnabled(req.getWorkstationEnabled());
         if (req.getExtraBranches() != null)       center.setExtraBranches(Math.max(0, req.getExtraBranches()));
         if (req.getExtraRadiologists() != null)   center.setExtraRadiologists(Math.max(0, req.getExtraRadiologists()));
+        if (req.getStorageRetention() != null)    center.setStorageRetention(req.getStorageRetention());
 
         return toResponse(centerRepository.save(center));
     }
@@ -278,6 +280,7 @@ public class SuperAdminService {
                 .workstationEnabled(c.usesWorkstation())
                 .extraBranches(c.extraBranchCount())
                 .extraRadiologists(c.extraRadiologistCount())
+                .storageRetention(c.retention())
                 .createdAt(c.getCreatedAt())
                 .totalPatients(patientRepository.countByCenterId(c.getId()))
                 .totalStudies(studyRepository.countByCenterId(c.getId()))
@@ -318,6 +321,7 @@ public class SuperAdminService {
                 .workstationEnabled(c.usesWorkstation())
                 .extraBranches(c.extraBranchCount())
                 .extraRadiologists(c.extraRadiologistCount())
+                .storageRetention(c.retention())
                 .createdAt(c.getCreatedAt())
                 .totalPatients(patientCounts.getOrDefault(c.getId(), 0L))
                 .totalStudies(studyCounts.getOrDefault(c.getId(), 0L))

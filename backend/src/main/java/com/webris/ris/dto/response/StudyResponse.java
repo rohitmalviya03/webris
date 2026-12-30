@@ -28,6 +28,8 @@ public class StudyResponse {
     private String referringDoctor;
     private String accessionNumber;
     private String orthancStudyId;
+    /** Images were removed from PACS after the storage retention ended */
+    private LocalDateTime imagesPurgedAt;
     private String studyInstanceUid;
     private StudyStatus status;
     private Long assignedDoctorId;

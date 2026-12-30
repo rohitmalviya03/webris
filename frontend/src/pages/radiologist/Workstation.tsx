@@ -138,7 +138,7 @@ export default function Workstation() {
 
   // Auto-sync on load when studyInstanceUid is missing
   useEffect(() => {
-    if (study && !editorOnly && !study.studyInstanceUid) {
+    if (study && !editorOnly && !study.imagesPurgedAt && !study.studyInstanceUid) {
       syncMutation.mutate()
     }
   }, [study?.id])
@@ -218,7 +218,13 @@ export default function Workstation() {
         {/* LEFT: DICOM Viewer (hidden when the center uses the report editor only) */}
         {!editorOnly && (
         <div className={`${viewerFullscreen ? 'flex-1' : 'w-3/5'} bg-black relative flex flex-col`}>
-          {viewerUrl ? (
+          {study?.imagesPurgedAt ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-gray-500">
+              <Monitor className="w-14 h-14 mb-4 opacity-30" />
+              <p className="text-base font-medium">Images removed after the storage period</p>
+              <p className="text-xs text-gray-600 mt-1">The report and study details are still available.</p>
+            </div>
+          ) : viewerUrl ? (
             <iframe
               ref={iframeRef}
               src={viewerUrl}

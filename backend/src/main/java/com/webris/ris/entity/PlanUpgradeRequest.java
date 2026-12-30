@@ -50,6 +50,14 @@ public class PlanUpgradeRequest {
     @Column(name = "requested_extra_radiologists")
     private Integer requestedExtraRadiologists;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "current_retention")
+    private com.webris.ris.enums.StorageRetention currentRetention;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "requested_retention")
+    private com.webris.ris.enums.StorageRetention requestedRetention;
+
     /** Plan + add-on monthly price × months, recorded when approved. */
     @Column(name = "approved_amount", precision = 12, scale = 2)
     private java.math.BigDecimal approvedAmount;

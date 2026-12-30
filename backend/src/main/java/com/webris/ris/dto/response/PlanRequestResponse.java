@@ -25,6 +25,9 @@ public class PlanRequestResponse {
     private Integer requestedExtraBranches;
     private Integer currentExtraRadiologists;
     private Integer requestedExtraRadiologists;
+    private com.webris.ris.enums.StorageRetention currentRetention;
+    private com.webris.ris.enums.StorageRetention requestedRetention;
+    private java.math.BigDecimal requestedStoragePricePerStudy;
     /** Monthly price of the requested plan + add-on */
     private java.math.BigDecimal requestedMonthlyPrice;
     private java.math.BigDecimal approvedAmount;

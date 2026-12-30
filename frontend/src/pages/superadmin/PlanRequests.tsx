@@ -4,6 +4,7 @@ import { Crown, Check, X, Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
 import type { CenterPlan, PlanRequest, PlanRequestStatus } from '../../types'
+import { RETENTION_LABEL } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 
 const planLabel: Record<CenterPlan, string> = {
@@ -98,6 +99,12 @@ export default function PlanRequests() {
                         : wsText(r.requestedWorkstation)}
                       {' · '}{inr(r.requestedMonthlyPrice)}/mo
                     </div>
+                    {r.requestedRetention && (
+                      <div className="text-xs text-gray-500">
+                        Storage {RETENTION_LABEL[r.currentRetention ?? 'MONTH_1']} → {RETENTION_LABEL[r.requestedRetention]}
+                        {Number(r.requestedStoragePricePerStudy) > 0 && ` · ${inr(r.requestedStoragePricePerStudy)}/study`}
+                      </div>
+                    )}
                     {(r.requestedExtraBranches ?? 0) + (r.requestedExtraRadiologists ?? 0) > 0 && (
                       <div className="text-xs text-gray-500">
                         Extra centers {r.currentExtraBranches ?? 0} → {r.requestedExtraBranches ?? 0}

@@ -164,6 +164,16 @@ public class PlanService {
                 .branchesUsed(branchRepository.countByCenterIdAndIsActiveTrue(c.getId()))
                 .extraCenterPrice(pricingService.extraCenterPrice())
                 .extraRadiologistPrice(pricingService.extraRadiologistPrice())
+                .storageRetention(c.retention())
+                .storageRetentionLabel(c.retention().label())
+                .storagePricePerStudy(pricingService.storagePricePerStudy(c.retention()))
+                .storageChargesThisMonth(pricingService.storagePricePerStudy(c.retention())
+                        .multiply(java.math.BigDecimal.valueOf(used)))
+                .retentionOptions(java.util.Arrays.stream(com.webris.ris.enums.StorageRetention.values())
+                        .map(r -> PlanInfoResponse.RetentionOption.builder()
+                                .retention(r).label(r.label())
+                                .pricePerStudy(pricingService.storagePricePerStudy(r)).build())
+                        .toList())
                 .studiesThisMonth(used)
                 .limitReached(max > 0 && used >= max)
                 .extraStudyPrice(pricingService.extraStudyPrice(c.getPlan()))
@@ -200,8 +210,10 @@ public class PlanService {
                 ? Math.max(0, req.getRequestedExtraBranches()) : c.extraBranchCount();
         int wantRads = req.getRequestedExtraRadiologists() != null
                 ? Math.max(0, req.getRequestedExtraRadiologists()) : c.extraRadiologistCount();
+        com.webris.ris.enums.StorageRetention wantRetention = req.getRequestedRetention() != null ? req.getRequestedRetention() : c.retention();
         if (req.getRequestedPlan() == c.getPlan() && wantWorkstation == c.usesWorkstation()
-                && wantCenters == c.extraBranchCount() && wantRads == c.extraRadiologistCount() && !isExpired(c)) {
+                && wantCenters == c.extraBranchCount() && wantRads == c.extraRadiologistCount()
+                && wantRetention == c.retention() && !isExpired(c)) {
             throw new IllegalArgumentException("Your center is already on this plan.");
         }
         if (requestRepository.findFirstByCenterIdAndStatus(centerId, PlanRequestStatus.PENDING).isPresent()) {
@@ -219,6 +231,8 @@ public class PlanService {
                 .requestedExtraBranches(wantCenters)
                 .currentExtraRadiologists(c.extraRadiologistCount())
                 .requestedExtraRadiologists(wantRads)
+                .currentRetention(c.retention())
+                .requestedRetention(wantRetention)
                 .note(req.getNote() != null ? req.getNote().trim() : null)
                 .requestedById(userId)
                 .requestedByName(user != null ? user.getFullName() : null)
@@ -270,6 +284,7 @@ public class PlanService {
         int rads = r.getRequestedExtraRadiologists() != null ? r.getRequestedExtraRadiologists() : c.extraRadiologistCount();
         c.setExtraBranches(centers);
         c.setExtraRadiologists(rads);
+        if (r.getRequestedRetention() != null) c.setStorageRetention(r.getRequestedRetention());
         centerRepository.save(c);
         r.setApprovedAmount(pricingService.monthly(r.getRequestedPlan(), workstation, centers, rads)
                 .multiply(java.math.BigDecimal.valueOf(months)));
@@ -334,6 +349,9 @@ public class PlanService {
                 .requestedExtraBranches(r.getRequestedExtraBranches())
                 .currentExtraRadiologists(r.getCurrentExtraRadiologists())
                 .requestedExtraRadiologists(r.getRequestedExtraRadiologists())
+                .currentRetention(r.getCurrentRetention())
+                .requestedRetention(r.getRequestedRetention())
+                .requestedStoragePricePerStudy(pricingService.storagePricePerStudy(r.getRequestedRetention()))
                 .requestedMonthlyPrice(pricingService.monthly(r.getRequestedPlan(),
                         r.getRequestedWorkstation() == null || r.getRequestedWorkstation(),
                         r.getRequestedExtraBranches() != null ? r.getRequestedExtraBranches() : 0,

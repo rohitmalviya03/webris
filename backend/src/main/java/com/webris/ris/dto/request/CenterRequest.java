@@ -32,6 +32,8 @@ public class CenterRequest {
     private Integer extraBranches;
     /** Extra radiologist IDs beyond the plan */
     private Integer extraRadiologists;
+    /** Image storage retention; default 1 month (included) */
+    private com.webris.ris.enums.StorageRetention storageRetention;
 
     // Center admin credentials — both email and mobile are required and must be globally unique
     @NotBlank

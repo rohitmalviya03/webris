@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
-  Building2, Plus, Power, CheckCircle, XCircle,
+  Building2, Plus, Power, CheckCircle, XCircle, FlaskConical, CalendarPlus,
   AlertTriangle, Search, Loader2, KeyRound, Eye, EyeOff, Copy, X
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -10,6 +10,7 @@ import api from '../../services/api'
 import { CenterDetail, CenterPlan, SubscriptionStatus } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 import { usePlanLabel } from '../../utils/plans'
+import { DemoAccountModal, ExtendDemoModal, ConvertDemoModal } from './DemoAccount'
 
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED'
 
@@ -165,6 +166,11 @@ export default function CenterList() {
 
   // Which center we're about to reset (shows confirm dialog)
   const [confirmReset, setConfirmReset] = useState<{ id: number; name: string } | null>(null)
+  const [demoOpen, setDemoOpen] = useState(false)
+  const [extending, setExtending] = useState<CenterDetail | null>(null)
+  const [converting, setConverting] = useState<CenterDetail | null>(null)
+  const demoDaysLeft = (c: CenterDetail) => c.planEndDate
+    ? Math.ceil((new Date(c.planEndDate).getTime() - Date.now()) / 86400000) : null
   // Result to show after a successful reset
   const [resetResult, setResetResult] = useState<ResetResult | null>(null)
 
@@ -244,9 +250,14 @@ export default function CenterList() {
           <h1 className="page-title">Centers</h1>
           <p className="text-gray-500 text-sm mt-1">Manage all diagnostic centers</p>
         </div>
-        <Link to="/admin/centers/new" className="btn-primary">
-          <Plus className="w-4 h-4" /> Add Center
-        </Link>
+        <div className="flex gap-2">
+          <button onClick={() => setDemoOpen(true)} className="btn-secondary">
+            <FlaskConical className="w-4 h-4" /> Demo account
+          </button>
+          <Link to="/admin/centers/new" className="btn-primary">
+            <Plus className="w-4 h-4" /> Add Center
+          </Link>
+        </div>
       </div>
 
       {/* Summary */}
@@ -335,8 +346,16 @@ export default function CenterList() {
                   </td>
                   <td className="td">
                     <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${PLAN_STYLE[c.plan] ?? 'bg-primary-50 text-primary-700 border-primary-200'}`}>
-                      {planName(c.plan)}
+                      {c.plan === 'TRIAL' ? 'Demo' : planName(c.plan)}
                     </span>
+                    {c.plan === 'TRIAL' && (() => {
+                      const d = demoDaysLeft(c)
+                      return d === null ? null : (
+                        <div className={`text-xs mt-1 ${d <= 0 ? 'text-red-600 font-semibold' : d <= 2 ? 'text-orange-600' : 'text-gray-500'}`}>
+                          {d <= 0 ? 'Demo ended' : `${d} day${d === 1 ? '' : 's'} left`}
+                        </div>
+                      )
+                    })()}
                   </td>
                   <td className="td">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${SUB_STYLE[c.subscriptionStatus]}`}>
@@ -360,6 +379,18 @@ export default function CenterList() {
                         className="btn-primary text-xs py-1 px-2.5">
                         Manage
                       </Link>
+                      {c.plan === 'TRIAL' && (
+                        <>
+                          <button onClick={() => setConverting(c)} title="Move this demo to a paid plan"
+                            className="text-xs py-1 px-2.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 font-medium whitespace-nowrap">
+                            Convert
+                          </button>
+                          <button onClick={() => setExtending(c)} title="Give the demo more days"
+                            className="p-1.5 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200">
+                            <CalendarPlus className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
                       {/* Reset admin password */}
                       <button
                         onClick={() => setConfirmReset({ id: c.id, name: c.name })}
@@ -390,6 +421,9 @@ export default function CenterList() {
           </table>
         </div>
       </div>
+      <DemoAccountModal open={demoOpen} onClose={() => setDemoOpen(false)} />
+      <ExtendDemoModal center={extending} onClose={() => setExtending(null)} />
+      <ConvertDemoModal center={converting} onClose={() => setConverting(null)} />
     </div>
   )
 }

@@ -145,7 +145,50 @@ public class CustomerEmailService {
                 layout("Your plan ends " + when, "Your plan ends " + when, b.toString()), null);
     }
 
+    /** Demo (trial) account: sign-in and how long the demo lasts. */
+    public void demoWelcome(Center c, String adminName, String adminEmail, String adminMobile, String adminUsername,
+                            String plainPassword, boolean includePassword) {
+        StringBuilder b = new StringBuilder();
+        b.append(p("Hello " + esc(firstName(adminName)) + ","));
+        b.append(p("Your LabNexa RIS demo account for <b>" + esc(c.getName()) + "</b> is ready. Try the full workflow: "
+                + "register patients, receive images, assign radiologists, write and print reports."));
+        b.append(button("Sign in to LabNexa RIS", appUrl + "/login"));
+        b.append(h2("Your sign-in"));
+        List<String[]> login = new ArrayList<>();
+        login.add(new String[]{"Address", appUrl});
+        login.add(new String[]{"Email", adminEmail});
+        if (adminMobile != null && !adminMobile.isBlank()) login.add(new String[]{"Mobile", adminMobile});
+        login.add(new String[]{"Username", adminUsername});
+        if (includePassword && plainPassword != null) login.add(new String[]{"Temporary password", plainPassword});
+        b.append(facts(login));
+        b.append(h2("Your demo"));
+        List<String[]> rows = new ArrayList<>();
+        if (c.getPlanEndDate() != null) rows.add(new String[]{"Valid till", c.getPlanEndDate().format(DATE)});
+        int max = c.getMaxStudiesPerMonth() != null ? c.getMaxStudiesPerMonth() : 0;
+        rows.add(new String[]{"Studies", max > 0 ? "Up to " + String.format("%,d", max) : "No limit"});
+        rows.add(new String[]{"Cost", "Free"});
+        b.append(facts(rows));
+        b.append(small("When the demo ends you can still sign in and see your work. To keep going, reply to this email "
+                + "or write to <a href='mailto:" + esc(billingEmail) + "'>" + esc(billingEmail) + "</a> and we will move you to a plan."));
+        b.append(p("Team LabNexa"));
+        mail.sendAfterCommit("DEMO_WELCOME", c.getId(), recipients(c, adminEmail),
+                "Your LabNexa RIS demo account is ready",
+                layout("Your demo account is ready", "Your demo is ready", b.toString()), null);
+    }
+
     public void planExpired(Center c) {
+        if (PlanCatalog.TRIAL.equals(c.getPlan())) {
+            StringBuilder d = new StringBuilder();
+            d.append(p("Hello,"));
+            d.append(p("The LabNexa RIS demo for <b>" + esc(c.getName()) + "</b> ended on " + esc(c.getPlanEndDate().format(DATE))
+                    + ". Everything you added is safe and you can still sign in, but new patients and studies are paused."));
+            d.append(p("To continue, reply to this email or write to <a href='mailto:" + esc(billingEmail) + "'>" + esc(billingEmail)
+                    + "</a>. We will move your account to a plan, with all your data in place."));
+            d.append(p("Team LabNexa"));
+            mail.sendAfterCommit("DEMO_ENDED", c.getId(), recipients(c, null),
+                    "Your LabNexa RIS demo has ended", layout("Your demo has ended", "Your demo has ended", d.toString()), null);
+            return;
+        }
         StringBuilder b = new StringBuilder();
         b.append(p("Hello,"));
         b.append(p("The LabNexa RIS plan for <b>" + esc(c.getName()) + "</b> ended on " + esc(c.getPlanEndDate().format(DATE))

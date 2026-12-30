@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Inbox, Phone, Mail } from 'lucide-react'
+import { Inbox, Phone, Mail, FlaskConical } from 'lucide-react'
+import { DemoAccountModal, type DemoPrefill } from './DemoAccount'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
 import { fmtDateTime } from '../../utils/date'
@@ -35,6 +36,7 @@ const statusStyle: Record<LeadStatus, string> = {
 const viewerLabel: Record<string, string> = { YES: 'Needs viewer', NO: 'Report only', NOT_SURE: 'Viewer: not sure' }
 
 export default function Leads() {
+  const [demoFor, setDemoFor] = useState<DemoPrefill | null>(null)
   const qc = useQueryClient()
   const [filter, setFilter] = useState<LeadStatus | ''>('NEW')
 
@@ -119,6 +121,8 @@ export default function Leads() {
                   <option value="CONTACTED">Contacted</option>
                   <option value="CLOSED">Closed</option>
                 </select>
+                <button onClick={() => setDemoFor({ centerName: l.centerName, contactPerson: l.name, email: l.email ?? '', mobile: l.phone, city: l.city ?? '', leadId: l.id })}
+                  className="btn-secondary text-sm py-1.5"><FlaskConical className="w-4 h-4" /> Create demo</button>
                 <input defaultValue={l.adminNote ?? ''} placeholder="Note (press Enter to save)" maxLength={1000}
                   onKeyDown={e => { if (e.key === 'Enter') update.mutate({ id: l.id, body: { adminNote: (e.target as HTMLInputElement).value } }) }}
                   className="input flex-1 min-w-[200px] text-sm py-1.5" />
@@ -127,6 +131,7 @@ export default function Leads() {
           ))}
         </div>
       )}
+      <DemoAccountModal open={!!demoFor} onClose={() => setDemoFor(null)} prefill={demoFor ?? undefined} />
     </div>
   )
 }

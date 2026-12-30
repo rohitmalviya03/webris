@@ -88,8 +88,21 @@ public class SuperAdminService {
 
     @Transactional
     public CreatedCenterResponse createCenter(CenterRequest req) {
-        String plan = req.getPlan() != null && !req.getPlan().isBlank() ? req.getPlan() : com.webris.ris.config.PlanCatalog.STARTER;
-        requireOffered(plan);
+        return createCenter(req, null);
+    }
+
+    /**
+     * demoDays set: a demo (trial) account for that many days. Trial plan, no invoice, no payment needed,
+     * and a demo welcome email. When the days are over, new work stops until it is converted to a paid plan.
+     */
+    @Transactional
+    public CreatedCenterResponse createCenter(CenterRequest req, Integer demoDays) {
+        boolean demo = demoDays != null;
+        String plan = demo ? com.webris.ris.config.PlanCatalog.TRIAL
+                : req.getPlan() != null && !req.getPlan().isBlank() ? req.getPlan() : com.webris.ris.config.PlanCatalog.STARTER;
+        if (!demo) requireOffered(plan);
+        LocalDateTime demoStart = LocalDateTime.now();
+        LocalDateTime demoEnd = demo ? demoStart.toLocalDate().plusDays(demoDays).atTime(23, 59, 59) : null;
         Center center = Center.builder()
                 .name(req.getName())
                 .address(req.getAddress())
@@ -103,10 +116,10 @@ public class SuperAdminService {
                 .notes(req.getNotes())
                 .isActive(true)
                 .plan(plan)
-                .subscriptionStatus(req.getSubscriptionStatus() != null
+                .subscriptionStatus(demo ? SubscriptionStatus.TRIAL : req.getSubscriptionStatus() != null
                         ? req.getSubscriptionStatus() : SubscriptionStatus.ACTIVE)
-                .planStartDate(req.getPlanStartDate())
-                .planEndDate(req.getPlanEndDate())
+                .planStartDate(demo ? demoStart : req.getPlanStartDate())
+                .planEndDate(demo ? demoEnd : req.getPlanEndDate())
                 .maxStudiesPerMonth(req.getMaxStudiesPerMonth() != null ? req.getMaxStudiesPerMonth()
                         : com.webris.ris.config.PlanCatalog.of(plan).maxStudiesPerMonth())
                 .workstationEnabled(req.getWorkstationEnabled() == null || req.getWorkstationEnabled())
@@ -154,11 +167,16 @@ public class SuperAdminService {
                 center.getName(), adminEmail, adminMobile);
 
         // First invoice, and the welcome email with sign-in, plan details and that invoice
-        com.webris.ris.entity.PlanInvoice invoice = invoiceService.createForNewCenter(center);
+        com.webris.ris.entity.PlanInvoice invoice = demo ? null : invoiceService.createForNewCenter(center);
         String welcome = "SKIPPED";
         if (!Boolean.FALSE.equals(req.getSendWelcomeEmail())) {
-            customerEmailService.welcome(center, adminFullName, adminEmail, adminMobile, admin.getUsername(),
-                    plainPassword, !Boolean.FALSE.equals(req.getEmailPassword()), invoice);
+            if (demo) {
+                customerEmailService.demoWelcome(center, adminFullName, adminEmail, adminMobile, admin.getUsername(),
+                        plainPassword, !Boolean.FALSE.equals(req.getEmailPassword()));
+            } else {
+                customerEmailService.welcome(center, adminFullName, adminEmail, adminMobile, admin.getUsername(),
+                        plainPassword, !Boolean.FALSE.equals(req.getEmailPassword()), invoice);
+            }
             welcome = mailService.configured() ? "QUEUED" : "NOT_SET_UP";
         }
 
@@ -166,7 +184,7 @@ public class SuperAdminService {
                 .center(toResponse(center))
                 .adminCreated(true)
                 .adminUsername(admin.getUsername())
-                .invoiceNo(invoice.getInvoiceNo())
+                .invoiceNo(invoice != null ? invoice.getInvoiceNo() : null)
                 .welcomeEmail(welcome)
                 .adminEmail(adminEmail)
                 .adminMobile(adminMobile)
@@ -284,7 +302,7 @@ public class SuperAdminService {
                 .build();
     }
 
-    private CenterResponse toResponse(Center c) {
+    public CenterResponse toResponse(Center c) {
         LocalDateTime monthStart = LocalDateTime.now().withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0);
         return CenterResponse.builder()
                 .id(c.getId())

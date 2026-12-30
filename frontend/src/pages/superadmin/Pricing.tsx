@@ -8,7 +8,7 @@ import PlanManager from './PlanManager'
 
 /** Add-on and storage prices edited on this page; plan prices are edited on each plan. */
 const ADDON_CODES = ['WORKSTATION_INSTALLATION', 'ADDON_EXTRA_CENTER', 'ADDON_EXTRA_RADIOLOGIST',
-  'STORAGE_MONTH_6', 'STORAGE_YEAR_1', 'STORAGE_YEAR_3', 'STORAGE_YEAR_5']
+  'STORAGE_MONTH_1', 'STORAGE_MONTH_3', 'STORAGE_MONTH_6', 'STORAGE_MONTH_12', 'STORAGE_MONTH_15']
 
 export default function Pricing() {
   const qc = useQueryClient()
@@ -75,12 +75,13 @@ export default function Pricing() {
 
       <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
         <div className="px-5 py-2 text-xs font-medium text-gray-500 uppercase">Image storage (per study)</div>
-        <div className="px-5 py-3 text-sm text-gray-600">1 month is included in every plan.</div>
+        <div className="px-5 py-3 text-sm text-gray-600">10 days are free on every plan. A centre that keeps images longer pays this per study.</div>
         {[
+          { code: 'STORAGE_MONTH_1', label: 'Keep images 1 month' },
+          { code: 'STORAGE_MONTH_3', label: 'Keep images 3 months' },
           { code: 'STORAGE_MONTH_6', label: 'Keep images 6 months' },
-          { code: 'STORAGE_YEAR_1', label: 'Keep images 1 year' },
-          { code: 'STORAGE_YEAR_3', label: 'Keep images 3 years' },
-          { code: 'STORAGE_YEAR_5', label: 'Keep images 5 years' },
+          { code: 'STORAGE_MONTH_12', label: 'Keep images 12 months' },
+          { code: 'STORAGE_MONTH_15', label: 'Keep images 15 months' },
         ].map(r => (
           <div key={r.code} className="flex items-center gap-4 px-5 py-3">
             <div className="flex-1 text-sm font-medium text-gray-900">{r.label}</div>

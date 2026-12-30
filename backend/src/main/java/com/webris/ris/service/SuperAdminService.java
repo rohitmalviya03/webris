@@ -112,7 +112,7 @@ public class SuperAdminService {
                 .workstationEnabled(req.getWorkstationEnabled() == null || req.getWorkstationEnabled())
                 .extraBranches(req.getExtraBranches() != null ? Math.max(0, req.getExtraBranches()) : 0)
                 .extraRadiologists(req.getExtraRadiologists() != null ? Math.max(0, req.getExtraRadiologists()) : 0)
-                .storageRetention(req.getStorageRetention() != null ? req.getStorageRetention() : com.webris.ris.enums.StorageRetention.MONTH_1)
+                .storageRetention(req.getStorageRetention() != null ? req.getStorageRetention() : com.webris.ris.enums.StorageRetention.FREE)
                 .customPlanPrice(req.getCustomPlanPrice())
                 .customWorkstationPrice(req.getCustomWorkstationPrice())
                 .customExtraStudyPrice(req.getCustomExtraStudyPrice())

@@ -30,7 +30,7 @@ public class PricingService {
     public static final String EXTRA_CENTER = "ADDON_EXTRA_CENTER";
     /** Monthly price of each extra radiologist ID beyond the plan's radiologists. */
     public static final String EXTRA_RADIOLOGIST = "ADDON_EXTRA_RADIOLOGIST";
-    /** Per-study price for keeping images longer than the included month: STORAGE_<RETENTION>. */
+    /** Per-study price for keeping images longer than the free 10 days: STORAGE_<RETENTION>. */
     public static final String STORAGE_PREFIX = "STORAGE_";
 
     private static final Map<String, BigDecimal> DEFAULTS = Map.ofEntries(
@@ -45,7 +45,11 @@ public class PricingService {
             Map.entry("EXTRA_ENTERPRISE", new BigDecimal("5.40")),
             Map.entry("ADDON_EXTRA_CENTER", new BigDecimal("1800")),
             Map.entry("ADDON_EXTRA_RADIOLOGIST", new BigDecimal("450")),
+            Map.entry("STORAGE_MONTH_1", new BigDecimal("0.25")),
+            Map.entry("STORAGE_MONTH_3", new BigDecimal("0.50")),
             Map.entry("STORAGE_MONTH_6", new BigDecimal("0.90")),
+            Map.entry("STORAGE_MONTH_12", new BigDecimal("1.80")),
+            Map.entry("STORAGE_MONTH_15", new BigDecimal("2.25")),
             Map.entry("STORAGE_YEAR_1", new BigDecimal("1.80")),
             Map.entry("STORAGE_YEAR_3", new BigDecimal("3.60")),
             Map.entry("STORAGE_YEAR_5", new BigDecimal("4.50"))
@@ -72,7 +76,7 @@ public class PricingService {
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
         for (com.webris.ris.enums.StorageRetention r : com.webris.ris.enums.StorageRetention.values()) {
-            if (r == com.webris.ris.enums.StorageRetention.MONTH_1) continue; // included in every plan
+            if (r.free()) continue; // 10 days are included in every plan
             String code = STORAGE_PREFIX + r.name();
             out.put(code, stored.getOrDefault(code, DEFAULTS.getOrDefault(code, BigDecimal.ZERO)));
         }
@@ -118,9 +122,9 @@ public class PricingService {
         return PlanCatalog.of(plan).extraStudyPrice();
     }
 
-    /** Charge per study for the chosen retention (1 month is free). */
+    /** Charge per study for the chosen retention (10 days are free). */
     public BigDecimal storagePricePerStudy(com.webris.ris.enums.StorageRetention r) {
-        if (r == null || r == com.webris.ris.enums.StorageRetention.MONTH_1) return BigDecimal.ZERO;
+        if (r == null || r.free()) return BigDecimal.ZERO;
         return getPrices().getOrDefault(STORAGE_PREFIX + r.name(), BigDecimal.ZERO);
     }
 

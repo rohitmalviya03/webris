@@ -36,7 +36,7 @@ public class StorageRetentionService {
         if (!purgeEnabled) return;
         int removed = 0;
         for (Center c : centerRepository.findAll()) {
-            LocalDateTime before = LocalDateTime.now().minusMonths(c.retention().months());
+            LocalDateTime before = c.retention().cutoff(LocalDateTime.now());
             List<Study> due = studyRepository
                     .findTop200ByCenterIdAndOrthancStudyIdIsNotNullAndImagesPurgedAtIsNullAndCreatedAtBefore(c.getId(), before);
             for (Study s : due) {

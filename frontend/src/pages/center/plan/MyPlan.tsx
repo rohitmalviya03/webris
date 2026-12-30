@@ -134,7 +134,7 @@ export default function MyPlan() {
     {
       label: 'Image storage',
       value: data.storageRetentionLabel,
-      note: Number(data.storagePricePerStudy) > 0 ? <>{inr(data.storagePricePerStudy)} per study</> : 'Included in the plan',
+      note: Number(data.storagePricePerStudy) > 0 ? <>{inr(data.storagePricePerStudy)} per study</> : 'Free with every plan (10 days)',
     },
     {
       label: 'Plan price',
@@ -482,7 +482,7 @@ export default function MyPlan() {
                   {r.requestedExtraBranches != null && r.requestedExtraBranches !== r.currentExtraBranches &&
                     <span className="text-gray-500"> · extra centers {r.currentExtraBranches ?? 0} → {r.requestedExtraBranches}</span>}
                   {r.requestedRetention && r.requestedRetention !== r.currentRetention &&
-                    <span className="text-gray-500"> · storage {RETENTION_LABEL[r.currentRetention ?? 'MONTH_1']} → {RETENTION_LABEL[r.requestedRetention]}</span>}
+                    <span className="text-gray-500"> · storage {RETENTION_LABEL[r.currentRetention ?? 'DAYS_10']} → {RETENTION_LABEL[r.requestedRetention]}</span>}
                   {r.requestedExtraRadiologists != null && r.requestedExtraRadiologists !== r.currentExtraRadiologists &&
                     <span className="text-gray-500"> · extra radiologists {r.currentExtraRadiologists ?? 0} → {r.requestedExtraRadiologists}</span>}
                 </span>

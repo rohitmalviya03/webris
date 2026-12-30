@@ -181,6 +181,7 @@ public class PlanService {
                 .storageChargesThisMonth(pricingService.storagePricePerStudy(c.retention())
                         .multiply(java.math.BigDecimal.valueOf(used)))
                 .retentionOptions(java.util.Arrays.stream(com.webris.ris.enums.StorageRetention.values())
+                        .filter(r -> r.offered() || r == c.retention())
                         .map(r -> PlanInfoResponse.RetentionOption.builder()
                                 .retention(r).label(r.label())
                                 .pricePerStudy(pricingService.storagePricePerStudy(r)).build())

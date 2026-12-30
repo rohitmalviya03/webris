@@ -381,11 +381,15 @@ export interface Branch {
   studies: number
 }
 
-export type StorageRetention = 'MONTH_1' | 'MONTH_6' | 'YEAR_1' | 'YEAR_3' | 'YEAR_5'
+export type StorageRetention = 'DAYS_10' | 'MONTH_1' | 'MONTH_3' | 'MONTH_6' | 'MONTH_12' | 'MONTH_15' | 'YEAR_1' | 'YEAR_3' | 'YEAR_5'
 
 export const RETENTION_LABEL: Record<StorageRetention, string> = {
-  MONTH_1: '1 month', MONTH_6: '6 months', YEAR_1: '1 year', YEAR_3: '3 years', YEAR_5: '5 years',
+  DAYS_10: '10 days', MONTH_1: '1 month', MONTH_3: '3 months', MONTH_6: '6 months', MONTH_12: '12 months', MONTH_15: '15 months',
+  YEAR_1: '1 year', YEAR_3: '3 years', YEAR_5: '5 years',
 }
+
+/** Storage choices offered now; 10 days are free on every plan. YEAR_* are older options. */
+export const RETENTION_OFFERED: StorageRetention[] = ['DAYS_10', 'MONTH_1', 'MONTH_3', 'MONTH_6', 'MONTH_12', 'MONTH_15']
 
 export interface BranchReportRow {
   branchId: number

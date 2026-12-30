@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
-import { CenterDetail, CenterPlan, SubscriptionStatus, PriceMap, StorageRetention, RETENTION_LABEL } from '../../types'
+import { CenterDetail, CenterPlan, SubscriptionStatus, PriceMap, StorageRetention, RETENTION_LABEL, RETENTION_OFFERED } from '../../types'
 import { fmtDateTime } from '../../utils/date'
 import { generatePassword } from '../../utils/password'
 import { useAdminPlans } from '../../utils/plans'
@@ -150,7 +150,7 @@ export default function CenterForm() {
     workstationEnabled: true,
     extraBranches: 0,
     extraRadiologists: 0,
-    storageRetention: 'MONTH_1' as StorageRetention,
+    storageRetention: 'DAYS_10' as StorageRetention,
     customPlanPrice: 0,
     customWorkstationPrice: 0,
     customExtraStudyPrice: 0,
@@ -221,7 +221,7 @@ export default function CenterForm() {
         workstationEnabled: center.workstationEnabled !== false,
         extraBranches: center.extraBranches ?? 0,
         extraRadiologists: center.extraRadiologists ?? 0,
-        storageRetention: (center.storageRetention ?? 'MONTH_1') as StorageRetention,
+        storageRetention: (center.storageRetention ?? 'DAYS_10') as StorageRetention,
         customPlanPrice: Number(center.customPlanPrice ?? 0),
         customWorkstationPrice: Number(center.customWorkstationPrice ?? 0),
         customExtraStudyPrice: Number(center.customExtraStudyPrice ?? 0),
@@ -563,9 +563,9 @@ export default function CenterForm() {
                 <select value={form.storageRetention}
                   onChange={e => setForm(f => ({ ...f, storageRetention: e.target.value as StorageRetention }))}
                   className={inputCls}>
-                  {(Object.keys(RETENTION_LABEL) as StorageRetention[]).map(r => (
+                  {(RETENTION_OFFERED.includes(form.storageRetention) ? RETENTION_OFFERED : [...RETENTION_OFFERED, form.storageRetention]).map(r => (
                     <option key={r} value={r}>
-                      {RETENTION_LABEL[r]}{r === 'MONTH_1' ? ' (included)' : ` · ₹${Number(prices?.[`STORAGE_${r}`] ?? 0).toLocaleString('en-IN')} per study`}
+                      {RETENTION_LABEL[r]}{r === 'DAYS_10' ? ' (free, included)' : ` · ₹${Number(prices?.[`STORAGE_${r}`] ?? 0).toLocaleString('en-IN')} per study`}
                     </option>
                   ))}
                 </select>

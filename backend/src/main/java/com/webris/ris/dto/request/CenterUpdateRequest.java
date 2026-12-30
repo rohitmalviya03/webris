@@ -39,6 +39,6 @@ public class CenterUpdateRequest {
     private Integer customMaxCenters;
     /** 0 = unlimited */
     private Integer customMaxRadiologists;
-    /** Image storage retention; default 1 month (included) */
+    /** Image storage retention; default 10 days (included) */
     private com.webris.ris.enums.StorageRetention storageRetention;
 }

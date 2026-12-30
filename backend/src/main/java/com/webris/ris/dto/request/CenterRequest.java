@@ -39,7 +39,7 @@ public class CenterRequest {
     private Integer customMaxCenters;
     /** 0 = unlimited */
     private Integer customMaxRadiologists;
-    /** Image storage retention; default 1 month (included) */
+    /** Image storage retention; default 10 days (included) */
     private com.webris.ris.enums.StorageRetention storageRetention;
 
     // Center admin credentials — both email and mobile are required and must be globally unique

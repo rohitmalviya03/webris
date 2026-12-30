@@ -90,14 +90,14 @@ public class Center {
     @Builder.Default
     private Integer extraRadiologists = 0;
 
-    /** How long DICOM images are kept; 1 month is included, longer is a per-study add-on. */
+    /** How long DICOM images are kept; 10 days are included, longer is a per-study add-on. */
     @Enumerated(EnumType.STRING)
     @Column(name = "storage_retention")
     @Builder.Default
-    private com.webris.ris.enums.StorageRetention storageRetention = com.webris.ris.enums.StorageRetention.MONTH_1;
+    private com.webris.ris.enums.StorageRetention storageRetention = com.webris.ris.enums.StorageRetention.FREE;
 
     public com.webris.ris.enums.StorageRetention retention() {
-        return storageRetention != null ? storageRetention : com.webris.ris.enums.StorageRetention.MONTH_1;
+        return storageRetention != null ? storageRetention : com.webris.ris.enums.StorageRetention.FREE;
     }
 
     // ── Custom plan terms (used only when plan = CUSTOM) ──

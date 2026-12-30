@@ -101,7 +101,7 @@ export default function PlanRequests() {
                     </div>
                     {r.requestedRetention && (
                       <div className="text-xs text-gray-500">
-                        Storage {RETENTION_LABEL[r.currentRetention ?? 'MONTH_1']} → {RETENTION_LABEL[r.requestedRetention]}
+                        Storage {RETENTION_LABEL[r.currentRetention ?? 'DAYS_10']} → {RETENTION_LABEL[r.requestedRetention]}
                         {Number(r.requestedStoragePricePerStudy) > 0 && ` · ${inr(r.requestedStoragePricePerStudy)}/study`}
                       </div>
                     )}

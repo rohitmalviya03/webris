@@ -5,6 +5,7 @@ import api from '../../../services/api'
 import { Report } from '../../../types'
 import { fmtDateTime } from '../../../utils/date'
 import { LetterheadTop, LetterheadBottom, useReportHeader } from '../../../components/common/Letterhead'
+import { useSignatureUrl } from '../../../components/common/Signature'
 
 export default function ReportPrint() {
   const { studyId } = useParams()
@@ -16,6 +17,8 @@ export default function ReportPrint() {
     enabled: !!studyId,
   })
   const { data: header } = useReportHeader(report?.branchId, !!report)
+  const isFinal = report?.status === 'APPROVED'
+  const signatureUrl = useSignatureUrl(report?.doctorUserId, !!report && isFinal && !!report.doctorHasSignature)
 
   const handleDownload = async () => {
     const res = await api.get(`/reports/${report!.id}/pdf`, { responseType: 'blob' })
@@ -100,13 +103,18 @@ export default function ReportPrint() {
         {/* Signature block */}
         <div className="flex justify-end mt-4">
           <div className="text-center min-w-[180px]">
-            <div className="h-12" />
+            {signatureUrl
+              ? <img src={signatureUrl} alt="" className="h-14 max-w-[200px] object-contain mx-auto mb-1" />
+              : <div className="h-12" />}
             <div className="border-t border-gray-500 pt-2">
               <p className="text-sm font-bold text-gray-900">{report.doctorName}</p>
               {report.doctorQualification && (
                 <p className="text-xs text-gray-500">{report.doctorQualification}</p>
               )}
               <p className="text-xs text-gray-500 italic">Radiologist</p>
+              {isFinal && report.approvedAt && (
+                <p className="text-[10px] text-gray-400 mt-1">Electronically signed on {fmtDateTime(report.approvedAt)}</p>
+              )}
             </div>
           </div>
         </div>

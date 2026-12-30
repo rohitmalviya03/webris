@@ -15,6 +15,9 @@ public class ReportResponse {
     private String patientName;
     private String studyDescription;
     private Long branchId;
+    /** The reporting radiologist's user id and whether they have a signature image */
+    private Long doctorUserId;
+    private boolean doctorHasSignature;
     private String branchName;
     private String branchAddress;
     private String branchPhone;

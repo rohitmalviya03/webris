@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../services/api'
 import { useAuthStore } from '../../store/authStore'
+import { SignatureEditor } from '../../components/common/Signature'
 import AvailabilityEditor, { AvailabilitySlot, describeSlots, hasInvalidSlot } from '../../components/common/AvailabilityEditor'
 
 /** A radiologist sets the hours when they take cases. */
@@ -28,13 +29,14 @@ export default function MyHours() {
     <div className="max-w-3xl">
       <div className="page-header">
         <div>
-          <h1 className="page-title">My Hours</h1>
+          <h1 className="page-title">My Profile</h1>
           <p className="text-sm text-gray-500 mt-1">
-            When you take cases. The centre sees who is available when assigning studies.
+            Your reporting hours and the signature printed on your reports.
           </p>
         </div>
       </div>
       <div className="card p-6">
+        <h2 className="text-base font-semibold text-gray-900 mb-4">Reporting hours</h2>
         {isLoading || !data ? (
           <div className="py-10 text-center text-gray-400">Loading…</div>
         ) : (
@@ -48,6 +50,10 @@ export default function MyHours() {
             </div>
           </>
         )}
+      </div>
+      <div className="card p-6 mt-6">
+        <h2 className="text-base font-semibold text-gray-900 mb-4">My signature</h2>
+        {userId && <SignatureEditor userId={userId} />}
       </div>
     </div>
   )

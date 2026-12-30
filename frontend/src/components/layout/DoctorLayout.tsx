@@ -7,7 +7,7 @@ import clsx from 'clsx'
 const navItems = [
   { to: '/doctor/dashboard', label: 'My Cases',    icon: LayoutDashboard },
   { to: '/doctor/reports',   label: 'My Reports',  icon: FileText },
-  { to: '/doctor/hours',     label: 'My Hours',    icon: Clock },
+  { to: '/doctor/hours',     label: 'My Profile',  icon: Clock },
   { to: '/doctor/workstation', label: 'Workstation', icon: Stethoscope },
 ]
 

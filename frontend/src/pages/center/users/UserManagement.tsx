@@ -1,10 +1,12 @@
 import AvailabilityEditor, { AvailabilitySlot, hasInvalidSlot } from '../../../components/common/AvailabilityEditor'
 import HoursModal from '../../../components/common/HoursModal'
+import Modal from '../../../components/common/Modal'
+import { SignatureEditor } from '../../../components/common/Signature'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Users, Plus, X, Eye, EyeOff, Copy, CheckCircle,
-  Stethoscope, UserCheck, ShieldCheck, Loader2, KeyRound, RefreshCw, Lock, Building2, Clock
+  Stethoscope, UserCheck, ShieldCheck, Loader2, KeyRound, RefreshCw, Lock, Building2, Clock, PenLine
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
@@ -523,6 +525,7 @@ export default function UserManagement() {
   const [createdUser, setCreatedUser]     = useState<UserCreated | null>(null)
   const [changePwdUser, setChangePwdUser] = useState<CenterUser | null>(null)
   const [hoursUser, setHoursUser]         = useState<CenterUser | null>(null)
+  const [signUser, setSignUser]           = useState<CenterUser | null>(null)
   const isCenterAdmin = useAuthStore(s => s.user?.role === 'CENTER_ADMIN')
   const [filterRole, setFilterRole]       = useState<string>('ALL')
 
@@ -548,6 +551,11 @@ export default function UserManagement() {
       {createdUser && <CredentialsDialog user={createdUser} onClose={() => setCreatedUser(null)} />}
       {changePwdUser && <ChangePasswordModal user={changePwdUser} onClose={() => setChangePwdUser(null)} />}
       {hoursUser && <HoursModal userId={hoursUser.id} name={hoursUser.fullName} onClose={() => setHoursUser(null)} />}
+      {signUser && (
+        <Modal open onClose={() => setSignUser(null)} title={`Signature: ${signUser.fullName}`}>
+          <SignatureEditor userId={signUser.id} />
+        </Modal>
+      )}
 
       <div className="page-header">
         <div>
@@ -640,6 +648,15 @@ export default function UserManagement() {
                         className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
                       >
                         <Clock className="w-4 h-4" />
+                      </button>
+                    )}
+                    {u.role === 'RADIOLOGIST' && isCenterAdmin && (
+                      <button
+                        onClick={() => setSignUser(u)}
+                        title="Signature"
+                        className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
+                      >
+                        <PenLine className="w-4 h-4" />
                       </button>
                     )}
                     {u.role !== 'CENTER_ADMIN' && (

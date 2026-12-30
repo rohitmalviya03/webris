@@ -37,6 +37,10 @@ public class Doctor {
     @Column(name = "signature_url")
     private String signatureUrl;
 
+    /** Changes each time the signature image changes; null = no signature */
+    @Column(name = "signature_version")
+    private Long signatureVersion;
+
     @Column(name = "is_active")
     @Builder.Default
     private Boolean isActive = true;

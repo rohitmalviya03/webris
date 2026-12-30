@@ -32,6 +32,7 @@ public class PdfReportService {
     private final ReportRepository reportRepository;
     private final StudyAccessGuard accessGuard;
     private final ReportHeaderService headerService;
+    private final SignatureService signatureService;
 
     public byte[] generateReportPdf(Long reportId, UserPrincipal caller) {
         Report report = reportRepository.findById(reportId)
@@ -153,9 +154,28 @@ public class PdfReportService {
             PdfPCell drCell = new PdfPCell();
             drCell.setBorder(Rectangle.NO_BORDER);
             drCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            // Signature image only on a final report
+            if (report.getStatus() == com.webris.ris.enums.ReportStatus.APPROVED) {
+                try {
+                    var sig = signatureService.forDoctor(report.getDoctor()).map(com.webris.ris.entity.DoctorSignature::getData).orElse(null);
+                    if (sig != null) {
+                        com.lowagie.text.Image img = com.lowagie.text.Image.getInstance(sig);
+                        img.scaleToFit(130, 45);
+                        img.setAlignment(Element.ALIGN_RIGHT);
+                        drCell.addElement(img);
+                    }
+                } catch (Exception ignored) {
+                    // an unreadable image should never stop the report
+                }
+            }
             drCell.addElement(new Paragraph(report.getDoctor().getName(), labelFont));
             drCell.addElement(new Paragraph(nvl(report.getDoctor().getQualification()), valueFont));
             drCell.addElement(new Paragraph("Radiologist", valueFont));
+            if (report.getStatus() == com.webris.ris.enums.ReportStatus.APPROVED && report.getApprovedAt() != null) {
+                drCell.addElement(new Paragraph("Electronically signed on "
+                        + report.getApprovedAt().format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")),
+                        new Font(Font.HELVETICA, 8, Font.ITALIC, Color.GRAY)));
+            }
             sigTable.addCell(drCell);
             document.add(sigTable);
 

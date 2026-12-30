@@ -3,19 +3,20 @@ package com.webris.ris.enums;
 import java.time.LocalDateTime;
 
 /**
- * How long a center's DICOM images are kept. 10 days are free on every plan; longer is charged per study.
- * YEAR_1 / YEAR_3 / YEAR_5 are older options, kept only so centers already on them still work.
+ * How long a center's DICOM images are kept. 10 days are free on every plan; 1 month, 3 months, 6 months,
+ * 1, 3 and 5 years are charged per study.
  */
 public enum StorageRetention {
     DAYS_10(10, 0, "10 days", true, true),
     MONTH_1(0, 1, "1 month", false, true),
     MONTH_3(0, 3, "3 months", false, true),
     MONTH_6(0, 6, "6 months", false, true),
-    MONTH_12(0, 12, "12 months", false, true),
-    MONTH_15(0, 15, "15 months", false, true),
-    YEAR_1(0, 12, "1 year", false, false),
-    YEAR_3(0, 36, "3 years", false, false),
-    YEAR_5(0, 60, "5 years", false, false);
+    YEAR_1(0, 12, "1 year", false, true),
+    YEAR_3(0, 36, "3 years", false, true),
+    YEAR_5(0, 60, "5 years", false, true),
+    /** Not offered (briefly listed); kept so a saved value still loads. */
+    MONTH_12(0, 12, "12 months", false, false),
+    MONTH_15(0, 15, "15 months", false, false);
 
     private final int days;
     private final int months;

@@ -388,8 +388,8 @@ export const RETENTION_LABEL: Record<StorageRetention, string> = {
   YEAR_1: '1 year', YEAR_3: '3 years', YEAR_5: '5 years',
 }
 
-/** Storage choices offered now; 10 days are free on every plan. YEAR_* are older options. */
-export const RETENTION_OFFERED: StorageRetention[] = ['DAYS_10', 'MONTH_1', 'MONTH_3', 'MONTH_6', 'MONTH_12', 'MONTH_15']
+/** Storage choices offered now; 10 days are free on every plan. */
+export const RETENTION_OFFERED: StorageRetention[] = ['DAYS_10', 'MONTH_1', 'MONTH_3', 'MONTH_6', 'YEAR_1', 'YEAR_3', 'YEAR_5']
 
 export interface BranchReportRow {
   branchId: number

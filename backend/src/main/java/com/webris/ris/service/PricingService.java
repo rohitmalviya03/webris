@@ -48,8 +48,6 @@ public class PricingService {
             Map.entry("STORAGE_MONTH_1", new BigDecimal("0.25")),
             Map.entry("STORAGE_MONTH_3", new BigDecimal("0.50")),
             Map.entry("STORAGE_MONTH_6", new BigDecimal("0.90")),
-            Map.entry("STORAGE_MONTH_12", new BigDecimal("1.80")),
-            Map.entry("STORAGE_MONTH_15", new BigDecimal("2.25")),
             Map.entry("STORAGE_YEAR_1", new BigDecimal("1.80")),
             Map.entry("STORAGE_YEAR_3", new BigDecimal("3.60")),
             Map.entry("STORAGE_YEAR_5", new BigDecimal("4.50"))

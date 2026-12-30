@@ -16,6 +16,7 @@ public class BillingResponse {
     private String patientName;
     private String patientCode;
     private String studyDescription;
+    private String branchName;
     private String invoiceNo;
     private String testName;
     private BigDecimal amount;

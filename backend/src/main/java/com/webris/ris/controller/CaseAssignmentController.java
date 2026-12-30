@@ -22,7 +22,7 @@ public class CaseAssignmentController {
     private final CaseAssignmentService caseAssignmentService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<StudyResponse> assignStudy(
             @Valid @RequestBody AssignStudyRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -30,7 +30,7 @@ public class CaseAssignmentController {
     }
 
     @GetMapping("/doctors")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<List<DoctorResponse>> getAvailableDoctors(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(caseAssignmentService.getAvailableDoctors(currentUser.getCenterId()));

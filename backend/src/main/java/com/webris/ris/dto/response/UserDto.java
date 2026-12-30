@@ -20,6 +20,8 @@ public class UserDto {
     private String role;
     private Long centerId;
     private String centerName;
+    private Long branchId;
+    private String branchName;
     private Boolean isActive;
     private Boolean accountLocked;
     private Integer failedLoginAttempts;

@@ -52,6 +52,12 @@ export default function BillingPrint() {
           <h1 className="text-2xl font-bold text-gray-900 uppercase">
             {user?.centerName ?? 'Diagnostic Center'}
           </h1>
+          {((study.branchName && !study.branchMain) || study.branchAddress || study.branchPhone) && (
+            <p className="text-xs text-gray-600 mt-1">
+              {[!study.branchMain ? study.branchName : null, study.branchAddress, study.branchPhone ? `Ph: ${study.branchPhone}` : null]
+                .filter(Boolean).join(' · ')}
+            </p>
+          )}
           <p className="text-sm text-gray-500 mt-0.5 font-semibold tracking-widest">BILLING INVOICE</p>
         </div>
 

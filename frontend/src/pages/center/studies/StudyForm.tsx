@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,7 +7,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Save, Loader2, Search, BookOpen, PenLine, CreditCard } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
-import { Patient, PageResponse, Branch } from '../../../types'
+import { Patient, PageResponse, Branch, BranchTestPriceItem } from '../../../types'
+import { useAuthStore } from '../../../store/authStore'
+import { useBranchStore } from '../../../store/branchStore'
 
 const MODALITIES = ['CT', 'MRI', 'XRAY', 'USG', 'PET', 'MAMMOGRAPHY', 'FLUOROSCOPY', 'NUCLEAR_MEDICINE']
 
@@ -43,7 +45,26 @@ export default function StudyForm() {
     queryFn: () => api.get('/branches').then(r => r.data),
   })
   const activeBranches = branches.filter(b => b.active)
+  const user = useAuthStore(s => s.user)
+  const headerBranch = useBranchStore(s => s.selectedBranchId)
   const [branchId, setBranchId] = useState<number | null>(null)
+  // Users bound to a branch always register there; others pick one (header choice, else main)
+  const effectiveBranchId = user?.branchId
+    ?? branchId
+    ?? (activeBranches.some(b => b.id === headerBranch) ? headerBranch : null)
+    ?? activeBranches.find(b => b.main)?.id
+    ?? null
+
+  // This branch's own test prices (fall back to the catalog price)
+  const { data: branchPrices = [] } = useQuery<BranchTestPriceItem[]>({
+    queryKey: ['branch-test-prices', effectiveBranchId],
+    queryFn: () => api.get(`/branches/${effectiveBranchId}/test-prices`).then(r => r.data),
+    enabled: !!effectiveBranchId,
+  })
+  const priceFor = (t: { id: number; price: number | null }) => {
+    const bp = branchPrices.find(p => p.testId === t.id)?.branchPrice
+    return bp != null ? Number(bp) : t.price
+  }
 
   // Billing — collected on this page, saved together with the study
   const [billNow, setBillNow] = useState(true)
@@ -80,7 +101,7 @@ export default function StudyForm() {
   const mutation = useMutation({
     mutationFn: (data: FormData) => api.post('/studies', {
       ...data,
-      branchId: branchId ?? activeBranches.find(b => b.main)?.id ?? null,
+      branchId: effectiveBranchId,
       billing: billNow ? {
         amount: num(amount),
         discount: num(discount),
@@ -114,8 +135,18 @@ export default function StudyForm() {
     setShowTestDropdown(false)
     setValue('studyDescription', test.testName)
     if (test.modality) setValue('modality', test.modality)
-    setAmount(test.price != null ? String(test.price) : '')
+    const p = priceFor(test)
+    setAmount(p != null ? String(p) : '')
   }
+
+  // Switching branch updates the bill amount to that branch's price
+  useEffect(() => {
+    if (selectedTest) {
+      const p = priceFor(selectedTest)
+      setAmount(p != null ? String(p) : '')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveBranchId, branchPrices])
 
   function onSubmit(d: FormData) {
     if (billNow) {
@@ -184,10 +215,10 @@ export default function StudyForm() {
           </div>
 
           {/* Branch — only when the center has more than one */}
-          {activeBranches.length > 1 && (
+          {!user?.branchId && activeBranches.length > 1 && (
             <div>
               <label className="label">Branch *</label>
-              <select value={branchId ?? activeBranches.find(b => b.main)?.id ?? ''}
+              <select value={effectiveBranchId ?? ''}
                 onChange={e => setBranchId(Number(e.target.value))} className="input">
                 {activeBranches.map(b => <option key={b.id} value={b.id}>{b.name}{b.main ? ' (main)' : ''}</option>)}
               </select>
@@ -250,8 +281,8 @@ export default function StudyForm() {
                               <span className="font-medium">{t.testName}</span>
                               {t.shortName && <span className="text-gray-400 text-xs ml-2">({t.shortName})</span>}
                             </div>
-                            {t.price != null && (
-                              <span className="text-green-700 font-semibold text-xs">₹{t.price}</span>
+                            {priceFor(t) != null && (
+                              <span className="text-green-700 font-semibold text-xs">₹{priceFor(t)}</span>
                             )}
                           </div>
                           {t.modality && (
@@ -272,8 +303,8 @@ export default function StudyForm() {
                           {selectedTest.modality && (
                             <span className="text-xs text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">{selectedTest.modality}</span>
                           )}
-                          {selectedTest.price != null && (
-                            <span className="text-xs text-green-700 font-medium">Price: ₹{selectedTest.price}</span>
+                          {priceFor(selectedTest) != null && (
+                            <span className="text-xs text-green-700 font-medium">Price: ₹{priceFor(selectedTest)}</span>
                           )}
                           {selectedTest.mrp != null && selectedTest.mrp !== selectedTest.price && (
                             <span className="text-xs text-gray-400 line-through">MRP: ₹{selectedTest.mrp}</span>

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Building2, Plus, Pencil, Power, Loader2 } from 'lucide-react'
+import { Building2, Plus, Pencil, Power, Loader2, IndianRupee } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
 import Modal from '../../../components/common/Modal'
-import type { Branch, PlanInfo } from '../../../types'
+import type { Branch, PlanInfo, BranchTestPriceItem } from '../../../types'
 
 function errMsg(e: unknown, fallback: string) {
   return (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? fallback
@@ -15,6 +15,28 @@ export default function Branches() {
   const qc = useQueryClient()
   const [editing, setEditing] = useState<Branch | 'new' | null>(null)
   const [form, setForm] = useState({ name: '', address: '', phone: '' })
+  const [pricing, setPricing] = useState<Branch | null>(null)
+  const [priceDraft, setPriceDraft] = useState<Record<number, string>>({})
+
+  const { data: testPrices = [], isFetching: loadingPrices } = useQuery<BranchTestPriceItem[]>({
+    queryKey: ['branch-test-prices', pricing?.id],
+    queryFn: () => api.get(`/branches/${pricing!.id}/test-prices`).then(r => r.data),
+    enabled: !!pricing,
+  })
+  const openPrices = (b: Branch) => { setPriceDraft({}); setPricing(b) }
+  const savePricesMut = useMutation({
+    mutationFn: () => api.put(`/branches/${pricing!.id}/test-prices`,
+      testPrices.map(t => {
+        const v = priceDraft[t.testId] ?? (t.branchPrice != null ? String(t.branchPrice) : '')
+        return { testId: t.testId, branchPrice: v === '' ? null : Number(v) }
+      })),
+    onSuccess: () => {
+      toast.success('Branch prices saved')
+      qc.invalidateQueries({ queryKey: ['branch-test-prices'] })
+      setPricing(null)
+    },
+    onError: (e) => toast.error(errMsg(e, 'Could not save prices')),
+  })
 
   const { data: branches = [], isLoading } = useQuery<Branch[]>({
     queryKey: ['branches'],
@@ -106,6 +128,9 @@ export default function Branches() {
                       <button onClick={() => open(b)} className="inline-flex items-center gap-1 text-primary-600 hover:text-primary-800 text-xs font-medium">
                         <Pencil className="w-3 h-3" /> Edit
                       </button>
+                      <button onClick={() => openPrices(b)} className="inline-flex items-center gap-1 text-gray-600 hover:text-gray-900 text-xs font-medium">
+                        <IndianRupee className="w-3 h-3" /> Test prices
+                      </button>
                       {!b.main && (
                         <button onClick={() => toggleMut.mutate(b.id)} disabled={toggleMut.isPending}
                           className="inline-flex items-center gap-1 text-gray-600 hover:text-gray-900 text-xs font-medium">
@@ -120,6 +145,41 @@ export default function Branches() {
           </table>
         </div>
       </div>
+
+      <Modal open={pricing !== null} onClose={() => setPricing(null)} title={`Test prices · ${pricing?.name ?? ''}`} size="lg">
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Leave a box empty to use the catalog price. Prices entered here are used when a study is registered at this branch.
+          </p>
+          <div className="max-h-[55vh] overflow-y-auto border border-gray-100 rounded-lg divide-y divide-gray-50">
+            {loadingPrices ? (
+              <div className="p-6 text-center text-gray-400">Loading…</div>
+            ) : testPrices.length === 0 ? (
+              <div className="p-6 text-center text-gray-400">No tests in the catalog yet</div>
+            ) : testPrices.map(t => (
+              <div key={t.testId} className="flex items-center gap-3 px-3 py-2">
+                <div className="flex-1 text-sm">
+                  <div className="font-medium text-gray-900">{t.testName}</div>
+                  <div className="text-xs text-gray-500">
+                    {t.modality ? `${t.modality} · ` : ''}Catalog ₹{t.defaultPrice != null ? Number(t.defaultPrice).toLocaleString('en-IN') : '—'}
+                  </div>
+                </div>
+                <span className="text-gray-500 text-sm">₹</span>
+                <input type="number" min="0" step="0.01" placeholder="Catalog"
+                  value={priceDraft[t.testId] ?? (t.branchPrice != null ? String(t.branchPrice) : '')}
+                  onChange={e => setPriceDraft(d => ({ ...d, [t.testId]: e.target.value }))}
+                  className="w-28 border border-gray-300 rounded-lg px-2 py-1.5 text-sm text-right" />
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setPricing(null)} className="btn-secondary">Cancel</button>
+            <button onClick={() => savePricesMut.mutate()} disabled={savePricesMut.isPending || testPrices.length === 0} className="btn-primary">
+              {savePricesMut.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Save prices
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add branch' : 'Edit branch'}>
         <div className="space-y-4">

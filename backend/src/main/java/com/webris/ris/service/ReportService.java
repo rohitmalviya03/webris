@@ -123,6 +123,18 @@ public class ReportService {
         return reportRepository.findByDoctorId(doctor.getId()).stream().map(this::toResponse).toList();
     }
 
+    public List<ReportResponse> getPendingApprovals(Long centerId, BranchService.Scope scope) {
+        return reportRepository.findByStudyCenterIdAndStatus(centerId, ReportStatus.SUBMITTED)
+                .stream().filter(r -> BranchService.inScope(scope, r.getStudy().getBranch()))
+                .map(this::toResponse).toList();
+    }
+
+    public List<ReportResponse> getApprovedReports(Long centerId, BranchService.Scope scope) {
+        return reportRepository.findByStudyCenterIdAndStatus(centerId, ReportStatus.APPROVED)
+                .stream().filter(r -> BranchService.inScope(scope, r.getStudy().getBranch()))
+                .map(this::toResponse).toList();
+    }
+
     public List<ReportResponse> getPendingApprovals(Long centerId) {
         return reportRepository.findByStudyCenterIdAndStatus(centerId, ReportStatus.SUBMITTED)
                 .stream().map(this::toResponse).toList();
@@ -140,6 +152,10 @@ public class ReportService {
                 .labNo(r.getStudy().getLabNo())
                 .patientName(r.getStudy().getPatient().getFullName())
                 .studyDescription(r.getStudy().getStudyDescription())
+                .branchName(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getName() : null)
+                .branchAddress(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getAddress() : null)
+                .branchPhone(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getPhone() : null)
+                .branchMain(r.getStudy().getBranch() != null ? r.getStudy().getBranch().getIsMain() : null)
                 .doctorId(r.getDoctor().getId())
                 .doctorName(r.getDoctor().getName())
                 .doctorQualification(r.getDoctor().getQualification())

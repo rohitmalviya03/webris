@@ -20,6 +20,8 @@ public class UserCreateRequest {
     @NotNull
     private Role role;
     private Long centerId;
+    /** Branch the user works at (required for BRANCH_ADMIN; null = all branches) */
+    private Long branchId;
     private String mobile;
     private String specialization;
     private String qualification;

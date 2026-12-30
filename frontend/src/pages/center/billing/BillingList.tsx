@@ -6,12 +6,14 @@ import api from '../../../services/api'
 import { BillingRecord, PageResponse } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import { fmtDateTime } from '../../../utils/date'
+import { useBranchFilter } from '../../../store/branchStore'
 
 export default function BillingList() {
   const [page, setPage] = useState(0)
+  const branchId = useBranchFilter()
   const { data, isLoading } = useQuery<PageResponse<BillingRecord>>({
-    queryKey: ['billing-list', page],
-    queryFn: () => api.get('/billing', { params: { page, size: 50 } }).then(r => r.data),
+    queryKey: ['billing-list', page, branchId],
+    queryFn: () => api.get('/billing', { params: { page, size: 50, branchId } }).then(r => r.data),
   })
 
   const bills = data?.content ?? []
@@ -47,7 +49,10 @@ export default function BillingList() {
                 </td></tr>
               ) : bills.map(b => (
                 <tr key={b.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="td font-mono text-xs">{b.labNo}</td>
+                  <td className="td font-mono text-xs">
+                    {b.labNo}
+                    {b.branchName && <div className="font-sans text-gray-400 mt-0.5">{b.branchName}</div>}
+                  </td>
                   <td className="td font-medium">{b.patientName}</td>
                   <td className="td text-gray-600">{b.studyDescription ?? b.testName}</td>
                   <td className="td font-mono text-xs">{b.invoiceNo}</td>

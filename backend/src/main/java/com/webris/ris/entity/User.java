@@ -46,6 +46,10 @@ public class User {
     @JoinColumn(name = "center_id")
     private Center center;
 
+    /** Branch the user works at; null = all branches of the center. Required for BRANCH_ADMIN. */
+    @Column(name = "branch_id")
+    private Long branchId;
+
     @Column(name = "is_active")
     @Builder.Default
     private Boolean isActive = true;

@@ -3,8 +3,9 @@ import { useAuthStore } from '../../store/authStore'
 import {
   LayoutDashboard, Users, Stethoscope, CreditCard,
   UserCheck, ClipboardCheck, LogOut, Activity, Menu,
-  FileText, KeyRound, FlaskConical, Settings, Crown, Trash2, Building2
+  FileText, KeyRound, FlaskConical, Settings, Crown, Trash2, Building2, BarChart3
 } from 'lucide-react'
+import BranchSelector from '../common/BranchSelector'
 import PlanBanner from '../common/PlanBanner'
 import { useState } from 'react'
 import clsx from 'clsx'
@@ -22,37 +23,37 @@ const navItems: NavItem[] = [
     to: '/center/dashboard',
     label: 'Dashboard',
     icon: LayoutDashboard,
-    roles: ['CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER'],
   },
   {
     to: '/center/patients',
     label: 'Patients',
     icon: Users,
-    roles: ['CENTER_ADMIN', 'RECEPTIONIST'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST'],
   },
   {
     to: '/center/studies',
     label: 'Studies',
     icon: Stethoscope,
-    roles: ['CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TECHNICIAN'],
   },
   {
     to: '/center/billing',
     label: 'Billing',
     icon: CreditCard,
-    roles: ['CENTER_ADMIN', 'RECEPTIONIST'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST'],
   },
   {
     to: '/center/assignments',
     label: 'Assignment',
     icon: UserCheck,
-    roles: ['CENTER_ADMIN', 'REPORT_APPROVER'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER'],
   },
   {
     to: '/center/approvals',
     label: 'Approvals',
     icon: ClipboardCheck,
-    roles: ['CENTER_ADMIN', 'REPORT_APPROVER'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER'],
   },
   {
     to: '/center/tests',
@@ -70,7 +71,13 @@ const navItems: NavItem[] = [
     to: '/center/users',
     label: 'Users',
     icon: KeyRound,
-    roles: ['CENTER_ADMIN'],
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN'],
+  },
+  {
+    to: '/center/branch-report',
+    label: 'Branch Report',
+    icon: BarChart3,
+    roles: ['CENTER_ADMIN', 'BRANCH_ADMIN'],
   },
   {
     to: '/center/branches',
@@ -103,6 +110,7 @@ const roleLabel: Record<string, string> = {
   RECEPTIONIST: 'Receptionist',
   TECHNICIAN: 'Radio Technician',
   REPORT_APPROVER: 'Report Approver',
+  BRANCH_ADMIN: 'Branch Manager',
 }
 
 export default function CenterLayout() {
@@ -138,6 +146,9 @@ export default function CenterLayout() {
             <div className="text-primary-300 text-xs truncate max-w-[130px]">{user?.centerName ?? 'Center Portal'}</div>
           </div>
         </div>
+
+        {/* Branch filter / own branch */}
+        <div className="pt-3"><BranchSelector /></div>
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">

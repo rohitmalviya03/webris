@@ -6,6 +6,7 @@ import api from '../../../services/api'
 import { Study, StudyStatus, PageResponse } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import { fmtDateTime } from '../../../utils/date'
+import { useBranchFilter } from '../../../store/branchStore'
 import DeleteRecordButton from '../../../components/common/DeleteRecordButton'
 
 const STATUSES: { value: StudyStatus | ''; label: string }[] = [
@@ -68,11 +69,12 @@ function StudyAction({ study }: { study: Study }) {
 export default function StudyList() {
   const [status, setStatus] = useState<StudyStatus | ''>('')
   const [page, setPage]     = useState(0)
+  const branchId = useBranchFilter()
 
   const { data, isLoading } = useQuery<PageResponse<Study>>({
-    queryKey: ['studies', status, page],
+    queryKey: ['studies', status, page, branchId],
     queryFn: () =>
-      api.get('/studies', { params: { status: status || undefined, page, size: 20 } })
+      api.get('/studies', { params: { status: status || undefined, page, size: 20, branchId } })
          .then(r => r.data),
   })
 

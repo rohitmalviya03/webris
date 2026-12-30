@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { UserCheck, Loader2, Stethoscope } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
+import { useBranchFilter } from '../../../store/branchStore'
 import { Study, Doctor, PageResponse, StudyStatus } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import Modal from '../../../components/common/Modal'
@@ -14,9 +15,10 @@ export default function CaseAssignment() {
   const [selectedStudy, setSelectedStudy] = useState<Study | null>(null)
   const [selectedDoctor, setSelectedDoctor] = useState<number | null>(null)
 
+  const branchId = useBranchFilter()
   const { data: studiesData } = useQuery<PageResponse<Study>>({
-    queryKey: ['assignable-studies'],
-    queryFn: () => api.get('/studies', { params: { size: 50 } }).then(r => r.data),
+    queryKey: ['assignable-studies', branchId],
+    queryFn: () => api.get('/studies', { params: { size: 50, branchId } }).then(r => r.data),
   })
 
   const { data: doctors } = useQuery<Doctor[]>({

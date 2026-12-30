@@ -23,6 +23,9 @@ public class BranchService {
     private final BranchRepository branchRepository;
     private final CenterRepository centerRepository;
     private final StudyRepository studyRepository;
+    private final com.webris.ris.repository.BillingRepository billingRepository;
+    private final com.webris.ris.repository.BranchTestPriceRepository testPriceRepository;
+    private final com.webris.ris.repository.TestCatalogRepository testCatalogRepository;
 
     /** Centers included in the plan + purchased extra centers. */
     public static int allowedBranches(Center c) {
@@ -98,6 +101,30 @@ public class BranchService {
         return toResponse(branchRepository.save(b), studyRepository.countByBranchId(b.getId()));
     }
 
+    /**
+     * Which branch a list should show. Branch-bound users (receptionist, technician, branch manager)
+     * always see their own branch; others see the requested branch, or all branches when null.
+     * Returns null for "all branches".
+     */
+    public record Scope(Long branchId, boolean includeUnassigned) {}
+
+    @Transactional(readOnly = true)
+    public Scope scope(com.webris.ris.security.UserPrincipal caller, Long requestedBranchId) {
+        boolean reportingTeam = com.webris.ris.enums.Role.RADIOLOGIST.name().equals(caller.getRole())
+                || com.webris.ris.enums.Role.REPORT_APPROVER.name().equals(caller.getRole());
+        Long id = (!reportingTeam && caller.getBranchId() != null) ? caller.getBranchId() : requestedBranchId;
+        if (id == null) return null;
+        Branch b = branch(caller.getCenterId(), id);
+        // studies created before branches existed belong to the main branch
+        return new Scope(b.getId(), Boolean.TRUE.equals(b.getIsMain()));
+    }
+
+    public static boolean inScope(Scope scope, Branch studyBranch) {
+        if (scope == null) return true;
+        if (studyBranch == null) return scope.includeUnassigned();
+        return scope.branchId().equals(studyBranch.getId());
+    }
+
     /** Branch for a new study: the chosen active branch of this center, or the main branch. */
     @Transactional
     public Branch branchForStudy(Center c, Long branchId) {
@@ -138,5 +165,84 @@ public class BranchService {
                 .active(Boolean.TRUE.equals(b.getIsActive()))
                 .studies(studies)
                 .build();
+    }
+
+    // ── Collection report ────────────────────────────────────────────────────
+
+    /** Studies and collection per branch between two dates (inclusive). Branch-bound users get their branch only. */
+    @Transactional
+    public java.util.List<com.webris.ris.dto.response.BranchReportRow> report(
+            com.webris.ris.security.UserPrincipal caller, java.time.LocalDate from, java.time.LocalDate to) {
+        Long centerId = caller.getCenterId();
+        Center c = center(centerId);
+        Branch main = mainBranch(c);
+        java.time.LocalDateTime start = from.atStartOfDay();
+        java.time.LocalDateTime end = to.atTime(23, 59, 59);
+
+        java.util.Map<Long, com.webris.ris.dto.response.BranchReportRow> rows = new java.util.LinkedHashMap<>();
+        for (Branch b : branchRepository.findByCenterIdOrderByIsMainDescNameAsc(centerId)) {
+            rows.put(b.getId(), com.webris.ris.dto.response.BranchReportRow.builder()
+                    .branchId(b.getId()).branchName(b.getName()).main(Boolean.TRUE.equals(b.getIsMain()))
+                    .grossAmount(java.math.BigDecimal.ZERO).discount(java.math.BigDecimal.ZERO)
+                    .collection(java.math.BigDecimal.ZERO).byPaymentMode(new java.util.TreeMap<>()).build());
+        }
+        for (Object[] r : studyRepository.countByBranch(centerId, start, end)) {
+            Long id = r[0] != null ? (Long) r[0] : main.getId();
+            var row = rows.get(id);
+            if (row != null) row.setStudies(row.getStudies() + ((Number) r[1]).longValue());
+        }
+        for (Object[] r : billingRepository.collectionByBranch(centerId, start, end)) {
+            Long id = r[0] != null ? (Long) r[0] : main.getId();
+            var row = rows.get(id);
+            if (row == null) continue;
+            String mode = r[1] != null && !((String) r[1]).isBlank() ? (String) r[1] : "OTHER";
+            java.math.BigDecimal net = (java.math.BigDecimal) r[5];
+            row.setBills(row.getBills() + ((Number) r[2]).longValue());
+            row.setGrossAmount(row.getGrossAmount().add((java.math.BigDecimal) r[3]));
+            row.setDiscount(row.getDiscount().add((java.math.BigDecimal) r[4]));
+            row.setCollection(row.getCollection().add(net));
+            row.getByPaymentMode().merge(mode, net, java.math.BigDecimal::add);
+        }
+        Scope scope = scope(caller, null);
+        return rows.values().stream()
+                .filter(r -> scope == null || scope.branchId().equals(r.getBranchId()))
+                .toList();
+    }
+
+    // ── Branch test prices ───────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public java.util.List<com.webris.ris.dto.response.BranchTestPriceItem> testPrices(Long centerId, Long branchId) {
+        branch(centerId, branchId);
+        java.util.Map<Long, java.math.BigDecimal> overrides = new java.util.HashMap<>();
+        testPriceRepository.findByBranchId(branchId).forEach(p -> overrides.put(p.getTestId(), p.getPrice()));
+        return testCatalogRepository.findByCenterIdAndIsActiveTrueOrderByTestNameAsc(centerId).stream()
+                .map(t -> com.webris.ris.dto.response.BranchTestPriceItem.builder()
+                        .testId(t.getId()).testName(t.getTestName()).modality(t.getModality())
+                        .defaultPrice(t.getPrice()).branchPrice(overrides.get(t.getId())).build())
+                .toList();
+    }
+
+    /** Set or clear (price = null) a branch's own price for each listed test. */
+    @Transactional
+    public java.util.List<com.webris.ris.dto.response.BranchTestPriceItem> saveTestPrices(
+            Long centerId, Long branchId, java.util.List<com.webris.ris.dto.response.BranchTestPriceItem> items) {
+        branch(centerId, branchId);
+        for (var item : items) {
+            if (item.getTestId() == null) continue;
+            testCatalogRepository.findByIdAndCenterId(item.getTestId(), centerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Test", "id", item.getTestId()));
+            var existing = testPriceRepository.findByBranchIdAndTestId(branchId, item.getTestId());
+            if (item.getBranchPrice() == null) {
+                existing.ifPresent(testPriceRepository::delete);
+            } else {
+                if (item.getBranchPrice().signum() < 0) throw new IllegalArgumentException("Price must be zero or more");
+                var p = existing.orElseGet(() -> com.webris.ris.entity.BranchTestPrice.builder()
+                        .branchId(branchId).testId(item.getTestId()).build());
+                p.setPrice(item.getBranchPrice());
+                testPriceRepository.save(p);
+            }
+        }
+        return testPrices(centerId, branchId);
     }
 }

@@ -64,25 +64,30 @@ public class AuthController {
      * SUPER_ADMIN can create any non-SUPER_ADMIN role for any center.
      */
     @PostMapping("/users")
-    @PreAuthorize("hasRole('SUPER_ADMIN') or (hasRole('CENTER_ADMIN') and principal.centerId != null)")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or (hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN') and principal.centerId != null)")
     public ResponseEntity<UserCreatedResponse> createUser(
             @Valid @RequestBody UserCreateRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
 
         // Use enum comparison — not brittle string literals
-        if (currentUser.getRole().equals(Role.CENTER_ADMIN.name())) {
+        boolean centerAdmin = currentUser.getRole().equals(Role.CENTER_ADMIN.name());
+        boolean branchAdmin = currentUser.getRole().equals(Role.BRANCH_ADMIN.name());
+        if (centerAdmin) {
             if (request.getRole() == Role.SUPER_ADMIN
                     || request.getRole() == Role.CENTER_ADMIN) {
                 return ResponseEntity.status(403).build();
             }
         }
+        // BRANCH_ADMIN may only add front-desk users, always in their own branch
+        if (branchAdmin && request.getRole() != Role.RECEPTIONIST && request.getRole() != Role.TECHNICIAN) {
+            return ResponseEntity.status(403).build();
+        }
 
-        // CENTER_ADMIN is locked to their own center; SUPER_ADMIN passes centerId in body
-        Long callerCenterId = currentUser.getRole().equals(Role.CENTER_ADMIN.name())
-                ? currentUser.getCenterId()
-                : null;
+        // CENTER_ADMIN / BRANCH_ADMIN are locked to their own center; SUPER_ADMIN passes centerId in body
+        Long callerCenterId = (centerAdmin || branchAdmin) ? currentUser.getCenterId() : null;
+        Long forcedBranchId = branchAdmin ? currentUser.getBranchId() : null;
 
-        return ResponseEntity.ok(authService.createUser(request, callerCenterId));
+        return ResponseEntity.ok(authService.createUser(request, callerCenterId, forcedBranchId));
     }
 
     /**
@@ -90,13 +95,18 @@ public class AuthController {
      * Returns UserDto — never the raw User entity (which contains the password hash).
      */
     @GetMapping("/users/center")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN', 'BRANCH_ADMIN')")
     public ResponseEntity<List<UserDto>> getCenterUsers(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         Long centerId = currentUser.getCenterId();
         if (centerId == null) {
             // SUPER_ADMIN has no center — let them use /admin/users instead
             return ResponseEntity.ok(List.of());
+        }
+        if (Role.BRANCH_ADMIN.name().equals(currentUser.getRole())) {
+            return ResponseEntity.ok(authService.getUsersByCenter(centerId).stream()
+                    .filter(u -> currentUser.getBranchId() != null && currentUser.getBranchId().equals(u.getBranchId()))
+                    .toList());
         }
         return ResponseEntity.ok(authService.getUsersByCenter(centerId));
     }
@@ -108,13 +118,14 @@ public class AuthController {
      * Responds with the plain-text password so the admin can hand it to the user.
      */
     @PutMapping("/users/{id}/change-password")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CENTER_ADMIN', 'BRANCH_ADMIN')")
     public ResponseEntity<ChangePasswordResponse> changePassword(
             @PathVariable Long id,
             @Valid @RequestBody ChangePasswordRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(
-                authService.changePassword(id, request, currentUser.getCenterId(), currentUser.getRole()));
+                authService.changePassword(id, request, currentUser.getCenterId(), currentUser.getRole(),
+                        currentUser.getBranchId()));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

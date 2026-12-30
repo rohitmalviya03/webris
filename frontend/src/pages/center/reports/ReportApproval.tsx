@@ -8,6 +8,7 @@ import { Report } from '../../../types'
 import StatusBadge from '../../../components/common/StatusBadge'
 import Modal from '../../../components/common/Modal'
 import { fmtDateTime } from '../../../utils/date'
+import { useBranchFilter } from '../../../store/branchStore'
 import DeleteRecordButton from '../../../components/common/DeleteRecordButton'
 
 type Tab = 'pending' | 'approved'
@@ -19,14 +20,15 @@ export default function ReportApproval() {
   const [rejectReason, setRejectReason] = useState('')
   const [rejectingId, setRejectingId] = useState<number | null>(null)
 
+  const branchId = useBranchFilter()
   const { data: pendingReports = [], isLoading: loadingPending } = useQuery<Report[]>({
-    queryKey: ['pending-approvals'],
-    queryFn: () => api.get('/reports/pending-approvals').then(r => r.data),
+    queryKey: ['pending-approvals', branchId],
+    queryFn: () => api.get('/reports/pending-approvals', { params: { branchId } }).then(r => r.data),
   })
 
   const { data: approvedReports = [], isLoading: loadingApproved } = useQuery<Report[]>({
-    queryKey: ['approved-reports'],
-    queryFn: () => api.get('/reports/approved').then(r => r.data),
+    queryKey: ['approved-reports', branchId],
+    queryFn: () => api.get('/reports/approved', { params: { branchId } }).then(r => r.data),
   })
 
   const approveMutation = useMutation({

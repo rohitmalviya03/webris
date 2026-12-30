@@ -1,4 +1,4 @@
-export type Role = 'SUPER_ADMIN' | 'CENTER_ADMIN' | 'RECEPTIONIST' | 'TECHNICIAN' | 'RADIOLOGIST' | 'REPORT_APPROVER'
+export type Role = 'SUPER_ADMIN' | 'CENTER_ADMIN' | 'RECEPTIONIST' | 'TECHNICIAN' | 'RADIOLOGIST' | 'REPORT_APPROVER' | 'BRANCH_ADMIN'
 
 export type Modality = 'CT' | 'MRI' | 'XRAY' | 'USG' | 'PET' | 'MAMMOGRAPHY' | 'FLUOROSCOPY' | 'NUCLEAR_MEDICINE'
 
@@ -25,6 +25,9 @@ export interface AuthUser {
   centerName: string | null
   requireReportApproval: boolean | null
   workstationEnabled?: boolean | null
+  /** Branch the user works at; null = all branches */
+  branchId?: number | null
+  branchName?: string | null
 }
 
 export interface Patient {
@@ -87,6 +90,9 @@ export interface Study {
   branchId?: number | null
   branchName?: string | null
   imagesPurgedAt?: string | null
+  branchAddress?: string | null
+  branchPhone?: string | null
+  branchMain?: boolean | null
 }
 
 export interface Doctor {
@@ -123,6 +129,10 @@ export interface Report {
   pdfUrl: string | null
   createdAt: string
   updatedAt: string
+  branchName?: string | null
+  branchAddress?: string | null
+  branchPhone?: string | null
+  branchMain?: boolean | null
 }
 
 export interface DashboardStats {
@@ -296,6 +306,7 @@ export interface BillingRecord {
   paymentDate: string | null
   notes: string | null
   createdAt: string
+  branchName?: string | null
 }
 
 // ── Deletion ───────────────────────────────────────────────────────────────
@@ -333,4 +344,24 @@ export type StorageRetention = 'MONTH_1' | 'MONTH_6' | 'YEAR_1' | 'YEAR_3' | 'YE
 
 export const RETENTION_LABEL: Record<StorageRetention, string> = {
   MONTH_1: '1 month', MONTH_6: '6 months', YEAR_1: '1 year', YEAR_3: '3 years', YEAR_5: '5 years',
+}
+
+export interface BranchReportRow {
+  branchId: number
+  branchName: string
+  main: boolean
+  studies: number
+  bills: number
+  grossAmount: number
+  discount: number
+  collection: number
+  byPaymentMode: Record<string, number>
+}
+
+export interface BranchTestPriceItem {
+  testId: number
+  testName: string
+  modality: string | null
+  defaultPrice: number | null
+  branchPrice: number | null
 }

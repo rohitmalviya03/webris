@@ -29,7 +29,7 @@ public class CenterController {
 
     /** Any center user: current plan, usage and request status (used for the plan banner). */
     @GetMapping("/my/plan")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
     public ResponseEntity<PlanInfoResponse> getMyPlan(@AuthenticationPrincipal UserPrincipal currentUser) {
         if (currentUser.getCenterId() == null) {
             throw new ResourceNotFoundException("Center", "user", currentUser.getId());

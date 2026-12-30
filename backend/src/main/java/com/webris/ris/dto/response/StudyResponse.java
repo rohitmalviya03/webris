@@ -19,6 +19,9 @@ public class StudyResponse {
     private String centerName;
     private Long branchId;
     private String branchName;
+    private String branchAddress;
+    private String branchPhone;
+    private Boolean branchMain;
     /** Center setting: false means report editor only (no DICOM viewer). */
     private Boolean workstationEnabled;
     private String studyDescription;

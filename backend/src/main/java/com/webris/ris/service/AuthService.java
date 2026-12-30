@@ -42,6 +42,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
     private final PlanService planService;
+    private final com.webris.ris.repository.BranchRepository branchRepository;
     private final CenterRepository centerRepository;
     private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
@@ -116,6 +117,9 @@ public class AuthService {
                 .centerName(centerName)
                 .requireReportApproval(requireReportApproval)
                 .workstationEnabled(user.getCenter() != null ? user.getCenter().usesWorkstation() : null)
+                .branchId(user.getBranchId())
+                .branchName(user.getBranchId() != null
+                        ? branchRepository.findById(user.getBranchId()).map(b -> b.getName()).orElse(null) : null)
                 .build();
     }
 
@@ -123,6 +127,12 @@ public class AuthService {
 
     @Transactional
     public UserCreatedResponse createUser(UserCreateRequest request, Long callerCenterId) {
+        return createUser(request, callerCenterId, null);
+    }
+
+    /** forcedBranchId: set when a BRANCH_ADMIN creates the user — the user always joins that branch. */
+    @Transactional
+    public UserCreatedResponse createUser(UserCreateRequest request, Long callerCenterId, Long forcedBranchId) {
 
         // Uniqueness guards
         if (userRepository.existsByUsername(request.getUsername())) {
@@ -158,6 +168,22 @@ public class AuthService {
             planService.assertCanAddRadiologist(center);
         }
 
+        // Branch: forced for branch managers, otherwise optional and checked against the center
+        Long branchId = forcedBranchId != null ? forcedBranchId : request.getBranchId();
+        if (request.getRole() == Role.BRANCH_ADMIN && branchId == null) {
+            throw new IllegalArgumentException("Choose the branch this Branch Manager will manage.");
+        }
+        if (branchId != null) {
+            final Long cid = center != null ? center.getId() : null;
+            boolean ok = branchRepository.findById(branchId)
+                    .map(b -> b.getCenterId().equals(cid) && Boolean.TRUE.equals(b.getIsActive()))
+                    .orElse(false);
+            if (!ok) throw new IllegalArgumentException("Choose an active branch of this center.");
+        }
+        if (request.getRole() == Role.RADIOLOGIST || request.getRole() == Role.REPORT_APPROVER) {
+            branchId = null; // reporting team works across all branches
+        }
+
         String plainPassword = (request.getPassword() != null && !request.getPassword().isBlank())
                 ? request.getPassword() : generatePassword();
         String mobile = (request.getMobile() != null && !request.getMobile().isBlank())
@@ -171,6 +197,7 @@ public class AuthService {
                 .fullName(request.getFullName())
                 .role(request.getRole())
                 .center(center)
+                .branchId(branchId)
                 .isActive(true)
                 .accountLocked(false)
                 .failedLoginAttempts(0)
@@ -207,8 +234,24 @@ public class AuthService {
     @Transactional
     public ChangePasswordResponse changePassword(Long userId, ChangePasswordRequest request,
                                                   Long callerCenterId, String callerRole) {
+        return changePassword(userId, request, callerCenterId, callerRole, null);
+    }
+
+    @Transactional
+    public ChangePasswordResponse changePassword(Long userId, ChangePasswordRequest request,
+                                                  Long callerCenterId, String callerRole, Long callerBranchId) {
         User target = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        // BRANCH_ADMIN: only front-desk users of their own branch
+        if (Role.BRANCH_ADMIN.name().equals(callerRole)) {
+            boolean ok = target.getCenter() != null && target.getCenter().getId().equals(callerCenterId)
+                    && callerBranchId != null && callerBranchId.equals(target.getBranchId())
+                    && (target.getRole() == Role.RECEPTIONIST || target.getRole() == Role.TECHNICIAN);
+            if (!ok) {
+                throw new IllegalArgumentException("You can only change passwords for front-desk users of your branch.");
+            }
+        }
 
         // CENTER_ADMIN: target must belong to their center and must not be another admin
         if (Role.CENTER_ADMIN.name().equals(callerRole)) {
@@ -273,6 +316,9 @@ public class AuthService {
                 .role(user.getRole() != null ? user.getRole().name() : null)
                 .centerId(user.getCenter() != null ? user.getCenter().getId() : null)
                 .centerName(user.getCenter() != null ? user.getCenter().getName() : null)
+                .branchId(user.getBranchId())
+                .branchName(user.getBranchId() != null
+                        ? branchRepository.findById(user.getBranchId()).map(b -> b.getName()).orElse(null) : null)
                 .isActive(user.getIsActive())
                 .accountLocked(user.getAccountLocked())
                 .failedLoginAttempts(user.getFailedLoginAttempts())

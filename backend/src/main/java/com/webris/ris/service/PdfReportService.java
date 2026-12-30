@@ -54,9 +54,18 @@ public class PdfReportService {
             centerName.setAlignment(Element.ALIGN_CENTER);
             document.add(centerName);
 
-            if (report.getStudy().getCenter().getAddress() != null) {
-                Paragraph centerAddr = new Paragraph(
-                        report.getStudy().getCenter().getAddress(),
+            // The branch where the study was done: its name, address and phone (falls back to the center)
+            var branch = report.getStudy().getBranch();
+            String addrLine = branch != null && branch.getAddress() != null && !branch.getAddress().isBlank()
+                    ? branch.getAddress() : report.getStudy().getCenter().getAddress();
+            String phoneLine = branch != null && branch.getPhone() != null && !branch.getPhone().isBlank()
+                    ? branch.getPhone() : report.getStudy().getCenter().getPhone();
+            StringBuilder sub = new StringBuilder();
+            if (branch != null && !Boolean.TRUE.equals(branch.getIsMain())) sub.append(branch.getName());
+            if (addrLine != null && !addrLine.isBlank()) sub.append(sub.length() > 0 ? " · " : "").append(addrLine);
+            if (phoneLine != null && !phoneLine.isBlank()) sub.append(sub.length() > 0 ? " · Ph: " : "Ph: ").append(phoneLine);
+            if (sub.length() > 0) {
+                Paragraph centerAddr = new Paragraph(sub.toString(),
                         new Font(Font.HELVETICA, 9, Font.NORMAL, Color.GRAY));
                 centerAddr.setAlignment(Element.ALIGN_CENTER);
                 document.add(centerAddr);

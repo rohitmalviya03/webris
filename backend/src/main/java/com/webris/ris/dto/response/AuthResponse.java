@@ -18,4 +18,6 @@ public class AuthResponse {
     private String centerName;
     private Boolean requireReportApproval;
     private Boolean workstationEnabled;
+    private Long branchId;
+    private String branchName;
 }

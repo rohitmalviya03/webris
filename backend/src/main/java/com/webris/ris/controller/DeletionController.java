@@ -37,7 +37,7 @@ public class DeletionController {
 
     /** Other center users: ask the center admin to delete a record. */
     @PostMapping("/deletion-requests")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST', 'BRANCH_ADMIN')")
     public ResponseEntity<DeletionRequestResponse> createRequest(
             @Valid @RequestBody DeletionRequestCreate body,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -45,13 +45,13 @@ public class DeletionController {
     }
 
     @GetMapping("/deletion-requests/mine")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST', 'BRANCH_ADMIN')")
     public ResponseEntity<List<DeletionRequestResponse>> mine(@AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(deletionService.listMine(currentUser.getId()));
     }
 
     @DeleteMapping("/deletion-requests/{id}")
-    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST', 'BRANCH_ADMIN')")
     public ResponseEntity<Void> cancel(@PathVariable Long id, @AuthenticationPrincipal UserPrincipal currentUser) {
         deletionService.cancel(id, currentUser);
         return ResponseEntity.noContent().build();

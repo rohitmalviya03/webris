@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Users, Plus, X, Eye, EyeOff, Copy, CheckCircle,
-  Stethoscope, UserCheck, ShieldCheck, Loader2, KeyRound, RefreshCw, Lock
+  Stethoscope, UserCheck, ShieldCheck, Loader2, KeyRound, RefreshCw, Lock, Building2
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '../../../services/api'
-import { Role } from '../../../types'
+import { Role, Branch } from '../../../types'
+import { useAuthStore } from '../../../store/authStore'
 import { fmtDateTime } from '../../../utils/date'
 import { generatePassword } from '../../../utils/password'
 
@@ -18,6 +19,8 @@ interface CenterUser {
   role: Role
   isActive: boolean
   createdAt: string
+  branchId?: number | null
+  branchName?: string | null
 }
 
 interface UserCreated {
@@ -29,14 +32,18 @@ interface UserCreated {
   plainPassword: string
 }
 
-type CreatableRole = 'RECEPTIONIST' | 'TECHNICIAN' | 'REPORT_APPROVER' | 'RADIOLOGIST'
+type CreatableRole = 'RECEPTIONIST' | 'TECHNICIAN' | 'REPORT_APPROVER' | 'RADIOLOGIST' | 'BRANCH_ADMIN'
 
 const ROLES: { value: CreatableRole; label: string; icon: React.ElementType; color: string; desc: string }[] = [
   { value: 'RECEPTIONIST',   label: 'Receptionist',    icon: UserCheck,   color: 'bg-cyan-50 text-cyan-700 border-cyan-200',   desc: 'Register patients, manage billing' },
   { value: 'TECHNICIAN',     label: 'Technician',      icon: UserCheck,   color: 'bg-indigo-50 text-indigo-700 border-indigo-200', desc: 'Scan operations, update study status' },
   { value: 'REPORT_APPROVER',label: 'Report Approver', icon: ShieldCheck, color: 'bg-amber-50 text-amber-700 border-amber-200', desc: 'Review and approve radiology reports' },
   { value: 'RADIOLOGIST',    label: 'Radiologist / Doctor', icon: Stethoscope, color: 'bg-green-50 text-green-700 border-green-200', desc: 'Write and submit radiology reports' },
+  { value: 'BRANCH_ADMIN',   label: 'Branch Manager',  icon: Building2,   color: 'bg-purple-50 text-purple-700 border-purple-200', desc: 'Runs one branch: patients, studies, bills, staff' },
 ]
+
+/** Roles that work at one branch (the reporting team always works across branches). */
+const BRANCH_ROLES: CreatableRole[] = ['RECEPTIONIST', 'TECHNICIAN', 'BRANCH_ADMIN']
 
 const ROLE_BADGE: Record<string, string> = {
   CENTER_ADMIN:   'bg-blue-100 text-blue-700',
@@ -44,6 +51,7 @@ const ROLE_BADGE: Record<string, string> = {
   TECHNICIAN:     'bg-indigo-100 text-indigo-700',
   REPORT_APPROVER:'bg-amber-100 text-amber-700',
   RADIOLOGIST:    'bg-green-100 text-green-700',
+  BRANCH_ADMIN:   'bg-purple-100 text-purple-700',
 }
 
 function CredentialsDialog({ user, onClose }: { user: UserCreated; onClose: () => void }) {
@@ -119,6 +127,17 @@ function CredentialsDialog({ user, onClose }: { user: UserCreated; onClose: () =
 function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate: (u: UserCreated) => void }) {
   const [role, setRole] = useState<CreatableRole>('RECEPTIONIST')
   const [showPass, setShowPass] = useState(false)
+  const me = useAuthStore(s => s.user)
+  const isBranchManager = me?.role === 'BRANCH_ADMIN'
+  const roles = isBranchManager ? ROLES.filter(r => r.value === 'RECEPTIONIST' || r.value === 'TECHNICIAN') : ROLES
+  const { data: branches = [] } = useQuery<Branch[]>({
+    queryKey: ['branches'],
+    queryFn: () => api.get('/branches').then(r => r.data),
+    enabled: !isBranchManager,
+  })
+  const activeBranches = branches.filter(b => b.active)
+  const [branchId, setBranchId] = useState<number | null>(null)
+  const showBranch = !isBranchManager && BRANCH_ROLES.includes(role) && (role === 'BRANCH_ADMIN' || activeBranches.length > 1)
   const [form, setForm] = useState({
     username: '', fullName: '', email: '', password: '',
     specialization: '', qualification: '', phone: '',
@@ -131,6 +150,7 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
       email: form.email,
       password: form.password || undefined,
       role,
+      branchId: showBranch ? branchId : undefined,
       specialization: role === 'RADIOLOGIST' ? form.specialization : undefined,
       qualification:  role === 'RADIOLOGIST' ? form.qualification  : undefined,
       phone:          role === 'RADIOLOGIST' ? form.phone          : undefined,
@@ -149,6 +169,7 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
   const inputCls = 'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500'
 
   const isValid = form.username.trim() && form.fullName.trim() && form.email.trim()
+    && (role !== 'BRANCH_ADMIN' || !!branchId)
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
@@ -169,7 +190,7 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
           <div>
             <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">Role</label>
             <div className="grid grid-cols-2 gap-2">
-              {ROLES.map(r => (
+              {roles.map(r => (
                 <button key={r.value} type="button" onClick={() => setRole(r.value)}
                   className={`flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-all ${
                     role === r.value ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:border-gray-300'
@@ -185,6 +206,29 @@ function CreateUserModal({ onClose, onCreate }: { onClose: () => void; onCreate:
               ))}
             </div>
           </div>
+
+          {/* Branch */}
+          {showBranch && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-2">
+                Branch{role === 'BRANCH_ADMIN' ? ' *' : ''}
+              </label>
+              <select value={branchId ?? ''} onChange={e => setBranchId(e.target.value ? Number(e.target.value) : null)}
+                className={inputCls}>
+                {role !== 'BRANCH_ADMIN' && <option value="">All branches</option>}
+                {role === 'BRANCH_ADMIN' && <option value="">Choose a branch</option>}
+                {activeBranches.map(b => <option key={b.id} value={b.id}>{b.name}{b.main ? ' (main)' : ''}</option>)}
+              </select>
+              <p className="text-xs text-gray-400 mt-1">
+                {role === 'BRANCH_ADMIN'
+                  ? 'The Branch Manager sees and manages only this branch.'
+                  : 'A user with a branch sees only that branch’s studies and bills.'}
+              </p>
+            </div>
+          )}
+          {isBranchManager && (
+            <p className="text-xs text-gray-500">The user will be added to your branch ({me?.branchName}).</p>
+          )}
 
           {/* Basic fields */}
           <div className="grid grid-cols-2 gap-3">
@@ -484,7 +528,7 @@ export default function UserManagement() {
 
   const filtered = filterRole === 'ALL' ? users : users.filter(u => u.role === filterRole)
 
-  const roleOrder = ['CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST']
+  const roleOrder = ['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER', 'RADIOLOGIST']
   const counts = Object.fromEntries(roleOrder.map(r => [r, users.filter(u => u.role === r).length]))
 
   return (
@@ -564,8 +608,9 @@ export default function UserManagement() {
                   </td>
                   <td className="td">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ROLE_BADGE[u.role] ?? 'bg-gray-100 text-gray-600'}`}>
-                      {u.role.replace(/_/g, ' ')}
+                      {u.role === 'BRANCH_ADMIN' ? 'BRANCH MANAGER' : u.role.replace(/_/g, ' ')}
                     </span>
+                    {u.branchName && <div className="text-xs text-gray-400 mt-1">{u.branchName}</div>}
                   </td>
                   <td className="td text-sm text-gray-600">{u.email}</td>
                   <td className="td">

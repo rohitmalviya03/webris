@@ -6,5 +6,7 @@ public enum Role {
     RECEPTIONIST,
     TECHNICIAN,
     RADIOLOGIST,
-    REPORT_APPROVER
+    REPORT_APPROVER,
+    /** Manages one branch: its patients, studies, bills, approvals and front-desk users. */
+    BRANCH_ADMIN
 }

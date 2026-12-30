@@ -63,6 +63,12 @@ export default function ReportPrint() {
           <h1 className="text-2xl font-bold text-gray-900 uppercase">
             {user?.centerName ?? 'Diagnostic Center'}
           </h1>
+          {((report.branchName && !report.branchMain) || report.branchAddress || report.branchPhone) && (
+            <p className="text-xs text-gray-600 mt-1">
+              {[!report.branchMain ? report.branchName : null, report.branchAddress, report.branchPhone ? `Ph: ${report.branchPhone}` : null]
+                .filter(Boolean).join(' · ')}
+            </p>
+          )}
           <p className="text-sm text-gray-500 mt-1 font-semibold tracking-widest">RADIOLOGY REPORT</p>
         </div>
 

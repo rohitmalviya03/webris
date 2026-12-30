@@ -23,12 +23,13 @@ public class UserPrincipal implements UserDetails {
     private final String password;
     private final String role;
     private final Long centerId;
+    private final Long branchId;
     private final boolean userEnabled;
     private final boolean userAccountNonLocked;
     private final Collection<? extends GrantedAuthority> authorities;
 
     private UserPrincipal(Long id, String username, String email, String password,
-                          String role, Long centerId,
+                          String role, Long centerId, Long branchId,
                           boolean userEnabled, boolean userAccountNonLocked,
                           Collection<? extends GrantedAuthority> authorities) {
         this.id = id;
@@ -37,6 +38,7 @@ public class UserPrincipal implements UserDetails {
         this.password = password;
         this.role = role;
         this.centerId = centerId;
+        this.branchId = branchId;
         this.userEnabled = userEnabled;
         this.userAccountNonLocked = userAccountNonLocked;
         this.authorities = authorities;
@@ -62,6 +64,7 @@ public class UserPrincipal implements UserDetails {
                 user.getPassword(),
                 user.getRole().name(),
                 user.getCenter() != null ? user.getCenter().getId() : null,
+                user.getBranchId(),
                 Boolean.TRUE.equals(user.getIsActive()) && !PlanService.isBlocked(user.getCenter()),
                 !locked,
                 authorities);
@@ -73,6 +76,8 @@ public class UserPrincipal implements UserDetails {
     public String getEmail()  { return email; }
     public String getRole()   { return role; }
     public Long getCenterId() { return centerId; }
+    /** Branch the user is bound to; null = all branches. */
+    public Long getBranchId() { return branchId; }
 
     // ── UserDetails interface ─────────────────────────────────────────────────
 

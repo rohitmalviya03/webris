@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/patients")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+@PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST')")
 public class PatientController {
 
     private final PatientService patientService;

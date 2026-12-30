@@ -17,9 +17,10 @@ import org.springframework.web.bind.annotation.*;
 public class BillingController {
 
     private final BillingService billingService;
+    private final com.webris.ris.service.BranchService branchService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<BillingResponse> createBilling(
             @Valid @RequestBody BillingRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -28,18 +29,20 @@ public class BillingController {
 
     /** Invoices of the caller's center, newest first. */
     @GetMapping
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<org.springframework.data.domain.Page<BillingResponse>> listBilling(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
+            @RequestParam(required = false) Long branchId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
         var pageable = org.springframework.data.domain.PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
                 org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
-        return ResponseEntity.ok(billingService.listForCenter(currentUser.getCenterId(), pageable));
+        return ResponseEntity.ok(billingService.listForCenter(currentUser.getCenterId(), pageable,
+                branchService.scope(currentUser, branchId)));
     }
 
     @GetMapping("/study/{studyId}")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<BillingResponse> getBillingByStudy(
             @PathVariable Long studyId,
             @AuthenticationPrincipal UserPrincipal currentUser) {

@@ -58,4 +58,20 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
 
     List<Study> findTop200ByCenterIdAndOrthancStudyIdIsNotNullAndImagesPurgedAtIsNullAndCreatedAtBefore(
             Long centerId, LocalDateTime before);
+
+    @Query(value = "SELECT s FROM Study s LEFT JOIN s.branch b WHERE s.center.id = :centerId " +
+                   "AND (b.id = :branchId OR (:includeUnassigned = true AND b IS NULL)) " +
+                   "AND (:status IS NULL OR s.status = :status)",
+           countQuery = "SELECT COUNT(s) FROM Study s LEFT JOIN s.branch b WHERE s.center.id = :centerId " +
+                   "AND (b.id = :branchId OR (:includeUnassigned = true AND b IS NULL)) " +
+                   "AND (:status IS NULL OR s.status = :status)")
+    Page<Study> findByCenterAndBranch(@Param("centerId") Long centerId, @Param("branchId") Long branchId,
+                                      @Param("includeUnassigned") boolean includeUnassigned,
+                                      @Param("status") StudyStatus status, Pageable pageable);
+
+    /** [branchId (null = main/unassigned), studies] for a date range */
+    @Query("SELECT br.id, COUNT(s) FROM Study s LEFT JOIN s.branch br WHERE s.center.id = :centerId " +
+           "AND s.createdAt BETWEEN :from AND :to GROUP BY br.id")
+    List<Object[]> countByBranch(@Param("centerId") Long centerId,
+                                 @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 }

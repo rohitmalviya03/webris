@@ -94,6 +94,14 @@ public class BillingService {
         return billingRepository.findPageByCenterId(centerId, pageable).map(this::toResponse);
     }
 
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<BillingResponse> listForCenter(
+            Long centerId, org.springframework.data.domain.Pageable pageable, BranchService.Scope scope) {
+        if (scope == null) return listForCenter(centerId, pageable);
+        return billingRepository.findPageByCenterAndBranch(centerId, scope.branchId(), scope.includeUnassigned(), pageable)
+                .map(this::toResponse);
+    }
+
     public BillingResponse getBillingByStudy(Long studyId, UserPrincipal caller) {
         Billing billing = billingRepository.findByStudyId(studyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Billing", "studyId", studyId));
@@ -115,6 +123,7 @@ public class BillingService {
                 .patientName(b.getStudy().getPatient() != null ? b.getStudy().getPatient().getFullName() : null)
                 .patientCode(b.getStudy().getPatient() != null ? b.getStudy().getPatient().getPatientCode() : null)
                 .studyDescription(b.getStudy().getStudyDescription())
+                .branchName(b.getStudy().getBranch() != null ? b.getStudy().getBranch().getName() : null)
                 .invoiceNo(b.getInvoiceNo())
                 .testName(b.getTestName())
                 .amount(b.getAmount())

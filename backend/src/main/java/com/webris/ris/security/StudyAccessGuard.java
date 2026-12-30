@@ -18,11 +18,23 @@ import org.springframework.stereotype.Component;
 public class StudyAccessGuard {
 
     private final ReportRepository reportRepository;
+    private final com.webris.ris.repository.BranchRepository branchRepository;
 
     public void check(Study study, UserPrincipal caller) {
         if (caller.getCenterId() == null || study.getCenter() == null
                 || !study.getCenter().getId().equals(caller.getCenterId())) {
             throw new AccessDeniedException("Study does not belong to your center");
+        }
+        if (caller.getBranchId() != null && !Role.RADIOLOGIST.name().equals(caller.getRole())
+                && !Role.REPORT_APPROVER.name().equals(caller.getRole())) {
+            Long studyBranch = study.getBranch() != null ? study.getBranch().getId() : null;
+            // Older studies without a branch belong to the main branch
+            boolean sameBranch = caller.getBranchId().equals(studyBranch)
+                    || (studyBranch == null && branchRepository.findById(caller.getBranchId())
+                            .map(b -> Boolean.TRUE.equals(b.getIsMain())).orElse(false));
+            if (!sameBranch) {
+                throw new AccessDeniedException("Study belongs to another branch");
+            }
         }
         if (Role.RADIOLOGIST.name().equals(caller.getRole())
                 && !isUser(study.getAssignedDoctor(), caller)

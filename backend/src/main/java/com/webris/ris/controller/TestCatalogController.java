@@ -23,7 +23,7 @@ public class TestCatalogController {
     private final TestCatalogService testCatalogService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'RECEPTIONIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST')")
     public ResponseEntity<List<TestCatalogResponse>> getTests(
             @AuthenticationPrincipal UserPrincipal currentUser) {
         return ResponseEntity.ok(testCatalogService.getTests(currentUser.getCenterId()));

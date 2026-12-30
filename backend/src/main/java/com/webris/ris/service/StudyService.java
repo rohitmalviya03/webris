@@ -42,6 +42,12 @@ public class StudyService {
 
     @Transactional
     public StudyResponse createStudy(StudyRequest request, Long centerId, Long userId) {
+        return createStudy(request, centerId, userId, null);
+    }
+
+    /** forcedBranchId: the caller's own branch when they are bound to one. */
+    @Transactional
+    public StudyResponse createStudy(StudyRequest request, Long centerId, Long userId, Long forcedBranchId) {
         Patient patient = patientRepository.findById(request.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient", "id", request.getPatientId()));
         if (patient.getCenter() == null || !patient.getCenter().getId().equals(centerId)) {
@@ -50,7 +56,7 @@ public class StudyService {
         Center center = centerRepository.findById(centerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Center", "id", centerId));
         planService.assertCanCreateStudy(center);
-        var branch = branchService.branchForStudy(center, request.getBranchId());
+        var branch = branchService.branchForStudy(center, forcedBranchId != null ? forcedBranchId : request.getBranchId());
         User createdBy = userRepository.findById(userId).orElse(null);
 
         String labNo = generateLabNo(centerId);
@@ -80,8 +86,15 @@ public class StudyService {
     }
 
     public Page<StudyResponse> getStudies(Long centerId, StudyStatus status, Pageable pageable) {
+        return getStudies(centerId, status, pageable, null);
+    }
+
+    public Page<StudyResponse> getStudies(Long centerId, StudyStatus status, Pageable pageable,
+                                          BranchService.Scope scope) {
         Page<Study> page;
-        if (status != null) {
+        if (scope != null) {
+            page = studyRepository.findByCenterAndBranch(centerId, scope.branchId(), scope.includeUnassigned(), status, pageable);
+        } else if (status != null) {
             page = studyRepository.findByCenterIdAndStatus(centerId, status, pageable);
         } else {
             page = studyRepository.findByCenterId(centerId, pageable);
@@ -176,6 +189,9 @@ public class StudyService {
                 .centerName(s.getCenter().getName())
                 .branchId(s.getBranch() != null ? s.getBranch().getId() : null)
                 .branchName(s.getBranch() != null ? s.getBranch().getName() : null)
+                .branchAddress(s.getBranch() != null ? s.getBranch().getAddress() : null)
+                .branchPhone(s.getBranch() != null ? s.getBranch().getPhone() : null)
+                .branchMain(s.getBranch() != null ? s.getBranch().getIsMain() : null)
                 .workstationEnabled(s.getCenter().usesWorkstation())
                 .studyDescription(s.getStudyDescription())
                 .modality(s.getModality())

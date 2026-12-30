@@ -20,6 +20,7 @@ import CenterSettings from './pages/center/settings/CenterSettings'
 import MyPlan from './pages/center/plan/MyPlan'
 import DeletionRequests from './pages/center/deletions/DeletionRequests'
 import Branches from './pages/center/branches/Branches'
+import BranchReport from './pages/center/branches/BranchReport'
 import PlanRequests from './pages/superadmin/PlanRequests'
 import Pricing from './pages/superadmin/Pricing'
 import ReportPrint from './pages/center/reports/ReportPrint'
@@ -86,7 +87,7 @@ export default function App() {
 
         {/* Center Portal — accessible by all center roles */}
         <Route path="/center" element={
-          <ProtectedRoute roles={['CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER']}>
+          <ProtectedRoute roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TECHNICIAN', 'REPORT_APPROVER']}>
             <CenterLayout />
           </ProtectedRoute>
         }>
@@ -95,61 +96,61 @@ export default function App() {
 
           {/* Receptionist + Admin */}
           <Route path="patients" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <PatientList />
             </CenterRoleGuard>
           } />
           <Route path="patients/new" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <PatientForm />
             </CenterRoleGuard>
           } />
           <Route path="patients/:id/edit" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <PatientForm />
             </CenterRoleGuard>
           } />
           <Route path="billing" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <BillingList />
             </CenterRoleGuard>
           } />
           <Route path="billing/new" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <BillingForm />
             </CenterRoleGuard>
           } />
           <Route path="billing/:studyId/print" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <BillingPrint />
             </CenterRoleGuard>
           } />
 
           {/* Receptionist + Technician + Admin */}
           <Route path="studies" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST', 'TECHNICIAN']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST', 'TECHNICIAN']}>
               <StudyList />
             </CenterRoleGuard>
           } />
           <Route path="studies/new" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'RECEPTIONIST']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'RECEPTIONIST']}>
               <StudyForm />
             </CenterRoleGuard>
           } />
 
           {/* Report Approver + Admin */}
           <Route path="assignments" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'REPORT_APPROVER']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER']}>
               <CaseAssignment />
             </CenterRoleGuard>
           } />
           <Route path="approvals" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'REPORT_APPROVER']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER']}>
               <ReportApproval />
             </CenterRoleGuard>
           } />
           <Route path="reports/:studyId/print" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN', 'REPORT_APPROVER']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER']}>
               <ReportPrint />
             </CenterRoleGuard>
           } />
@@ -166,13 +167,18 @@ export default function App() {
             </CenterRoleGuard>
           } />
           <Route path="users" element={
-            <CenterRoleGuard roles={['CENTER_ADMIN']}>
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN']}>
               <UserManagement />
             </CenterRoleGuard>
           } />
           <Route path="settings" element={
             <CenterRoleGuard roles={['CENTER_ADMIN']}>
               <CenterSettings />
+            </CenterRoleGuard>
+          } />
+          <Route path="branch-report" element={
+            <CenterRoleGuard roles={['CENTER_ADMIN', 'BRANCH_ADMIN']}>
+              <BranchReport />
             </CenterRoleGuard>
           } />
           <Route path="branches" element={

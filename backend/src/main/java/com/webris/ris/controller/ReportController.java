@@ -22,6 +22,7 @@ import java.util.Map;
 public class ReportController {
 
     private final ReportService reportService;
+    private final com.webris.ris.service.BranchService branchService;
     private final PdfReportService pdfReportService;
 
     @PostMapping("/study/{studyId}")
@@ -35,7 +36,7 @@ public class ReportController {
     }
 
     @GetMapping("/study/{studyId}")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER', 'RADIOLOGIST')")
     public ResponseEntity<ReportResponse> getReportByStudy(
             @PathVariable Long studyId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -50,17 +51,21 @@ public class ReportController {
     }
 
     @GetMapping("/pending-approvals")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<List<ReportResponse>> getPendingApprovals(
+            @RequestParam(required = false) Long branchId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.getPendingApprovals(currentUser.getCenterId()));
+        return ResponseEntity.ok(reportService.getPendingApprovals(currentUser.getCenterId(),
+                branchService.scope(currentUser, branchId)));
     }
 
     @GetMapping("/approved")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<List<ReportResponse>> getApprovedReports(
+            @RequestParam(required = false) Long branchId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
-        return ResponseEntity.ok(reportService.getApprovedReports(currentUser.getCenterId()));
+        return ResponseEntity.ok(reportService.getApprovedReports(currentUser.getCenterId(),
+                branchService.scope(currentUser, branchId)));
     }
 
     @PostMapping("/{reportId}/request-modification")
@@ -72,7 +77,7 @@ public class ReportController {
     }
 
     @PostMapping("/{reportId}/approve")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<ReportResponse> approveReport(
             @PathVariable Long reportId,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -80,7 +85,7 @@ public class ReportController {
     }
 
     @PostMapping("/{reportId}/reject")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER')")
     public ResponseEntity<ReportResponse> rejectReport(
             @PathVariable Long reportId,
             @RequestBody Map<String, String> body,
@@ -89,7 +94,7 @@ public class ReportController {
     }
 
     @GetMapping("/{reportId}/pdf")
-    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'REPORT_APPROVER', 'RADIOLOGIST')")
+    @PreAuthorize("hasAnyRole('CENTER_ADMIN', 'BRANCH_ADMIN', 'REPORT_APPROVER', 'RADIOLOGIST')")
     public ResponseEntity<byte[]> downloadPdf(
             @PathVariable Long reportId,
             @AuthenticationPrincipal UserPrincipal currentUser) {

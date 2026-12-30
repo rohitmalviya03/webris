@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Settings, ShieldCheck, Zap, CheckCircle, AlertCircle } from 'lucide-react'
+import { Settings, ShieldCheck, Zap, CheckCircle, AlertCircle, Monitor, FileText } from 'lucide-react'
 import api from '../../../services/api'
 import { useAuthStore } from '../../../store/authStore'
 import toast from 'react-hot-toast'
@@ -8,6 +8,7 @@ interface CenterSettingsData {
   id: number
   name: string
   requireReportApproval: boolean
+  workstationEnabled: boolean | null
 }
 
 export default function CenterSettings() {
@@ -57,9 +58,27 @@ export default function CenterSettings() {
     )
   }
 
+  const handleWorkstation = async (value: boolean) => {
+    if (!settings) return
+    setSaving(true)
+    try {
+      const { data } = await api.patch<CenterSettingsData>('/centers/settings', { workstationEnabled: value })
+      setSettings(data)
+      if (user) login({ ...user, workstationEnabled: data.workstationEnabled })
+      toast.success(value
+        ? 'Radiologists will report from the workstation with the DICOM viewer.'
+        : 'Radiologists will use the report editor only, without the DICOM viewer.')
+    } catch {
+      toast.error('Failed to save settings')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   if (!settings) return null
 
   const approvalOn = settings.requireReportApproval
+  const workstationOn = settings.workstationEnabled !== false
 
   return (
     <div className="max-w-2xl">
@@ -128,12 +147,49 @@ export default function CenterSettings() {
         </div>
       </div>
 
+      {/* Reporting mode card */}
+      <div className="bg-white rounded-xl border border-gray-200 p-6 mt-6">
+        <div className="flex items-start gap-4">
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-blue-50">
+            {workstationOn ? <Monitor className="w-5 h-5 text-blue-600" /> : <FileText className="w-5 h-5 text-green-600" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-semibold text-gray-900">Reporting Mode</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Choose how radiologists write reports for your center. Use the report editor only if your
+              center does not send images to the PACS.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3">
+              <WorkflowOption
+                active={workstationOn}
+                icon={<Monitor className="w-4 h-4 text-blue-600" />}
+                title="Workstation (DICOM viewer + report)"
+                description="Images open in the viewer next to the report editor. Studies are linked to PACS images by accession number."
+                onClick={() => !workstationOn && handleWorkstation(true)}
+                disabled={saving || workstationOn}
+                colorActive="blue"
+              />
+              <WorkflowOption
+                active={!workstationOn}
+                icon={<FileText className="w-4 h-4 text-green-600" />}
+                title="Report editor only"
+                description="No viewer and no PACS sync. Radiologists open the case and write the report directly."
+                onClick={() => workstationOn && handleWorkstation(false)}
+                disabled={saving || !workstationOn}
+                colorActive="green"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Info box */}
       <div className="mt-4 flex gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
         <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
         <span>
-          This setting applies to all new report submissions going forward. Reports already
-          in <strong>Submitted</strong> or <strong>Approved</strong> status are not affected.
+          The report verification setting applies to new report submissions only. Reports already
+          in <strong>Submitted</strong> or <strong>Approved</strong> status are not affected. The reporting
+          mode applies as soon as a radiologist opens a case.
         </span>
       </div>
     </div>

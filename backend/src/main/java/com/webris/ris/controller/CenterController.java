@@ -95,6 +95,9 @@ public class CenterController {
         if (request.getRequireReportApproval() != null) {
             center.setRequireReportApproval(request.getRequireReportApproval());
         }
+        if (request.getWorkstationEnabled() != null) {
+            center.setWorkstationEnabled(request.getWorkstationEnabled());
+        }
         centerRepository.save(center);
         return ResponseEntity.ok(toCenterResponse(center));
     }
@@ -120,6 +123,7 @@ public class CenterController {
                 .planEndDate(center.getPlanEndDate())
                 .maxStudiesPerMonth(center.getMaxStudiesPerMonth())
                 .requireReportApproval(center.getRequireReportApproval())
+                .workstationEnabled(center.usesWorkstation())
                 .createdAt(center.getCreatedAt())
                 .build();
     }

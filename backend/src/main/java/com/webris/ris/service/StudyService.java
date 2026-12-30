@@ -171,6 +171,7 @@ public class StudyService {
                 .patientCode(s.getPatient().getPatientCode())
                 .centerId(s.getCenter().getId())
                 .centerName(s.getCenter().getName())
+                .workstationEnabled(s.getCenter().usesWorkstation())
                 .studyDescription(s.getStudyDescription())
                 .modality(s.getModality())
                 .bodyPart(s.getBodyPart())

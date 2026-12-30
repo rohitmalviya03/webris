@@ -17,6 +17,8 @@ public class StudyResponse {
     private String patientCode;
     private Long centerId;
     private String centerName;
+    /** Center setting: false means report editor only (no DICOM viewer). */
+    private Boolean workstationEnabled;
     private String studyDescription;
     private Modality modality;
     private String bodyPart;

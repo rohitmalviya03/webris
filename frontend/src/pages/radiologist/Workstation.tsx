@@ -133,9 +133,12 @@ export default function Workstation() {
     },
   })
 
+  // Center setting: report editor only, no DICOM viewer / PACS
+  const editorOnly = study?.workstationEnabled === false
+
   // Auto-sync on load when studyInstanceUid is missing
   useEffect(() => {
-    if (study && !study.studyInstanceUid) {
+    if (study && !editorOnly && !study.studyInstanceUid) {
       syncMutation.mutate()
     }
   }, [study?.id])
@@ -203,14 +206,17 @@ export default function Workstation() {
             <span className="bg-gray-700 text-gray-300 text-xs px-2 py-0.5 rounded">{study?.modality}</span>
           </div>
         </div>
-        <button onClick={() => setViewerFullscreen(v => !v)} className="text-gray-400 hover:text-white">
-          <Maximize2 className="w-4 h-4" />
-        </button>
+        {!editorOnly && (
+          <button onClick={() => setViewerFullscreen(v => !v)} className="text-gray-400 hover:text-white">
+            <Maximize2 className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Main content */}
       <div className="flex flex-1 min-h-0">
-        {/* LEFT: DICOM Viewer */}
+        {/* LEFT: DICOM Viewer (hidden when the center uses the report editor only) */}
+        {!editorOnly && (
         <div className={`${viewerFullscreen ? 'flex-1' : 'w-3/5'} bg-black relative flex flex-col`}>
           {viewerUrl ? (
             <iframe
@@ -246,9 +252,14 @@ export default function Workstation() {
           )}
         </div>
 
-        {/* RIGHT: Report Editor */}
-        {!viewerFullscreen && (
-          <div className="w-2/5 bg-white flex flex-col border-l border-gray-200">
+        )}
+
+        {/* RIGHT: Report Editor (full width in report-editor-only mode) */}
+        {(editorOnly || !viewerFullscreen) && (
+          <div className={editorOnly
+            ? 'flex-1 bg-gray-100 flex justify-center overflow-hidden'
+            : 'w-2/5 bg-white flex flex-col border-l border-gray-200'}>
+          <div className={editorOnly ? 'w-full max-w-4xl bg-white flex flex-col border-x border-gray-200' : 'contents'}>
             {/* Report header */}
             <div className="px-5 py-3 border-b bg-gray-50 space-y-2">
               <div className="flex items-center justify-between">
@@ -420,6 +431,7 @@ export default function Workstation() {
                 )}
               </div>
             )}
+          </div>
           </div>
         )}
       </div>

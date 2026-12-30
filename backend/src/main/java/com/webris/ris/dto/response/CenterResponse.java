@@ -30,6 +30,7 @@ public class CenterResponse {
     private LocalDateTime planEndDate;
     private Integer maxStudiesPerMonth;
     private Boolean requireReportApproval;
+    private Boolean workstationEnabled;
 
     private LocalDateTime createdAt;
 

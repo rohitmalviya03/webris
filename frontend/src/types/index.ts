@@ -24,6 +24,7 @@ export interface AuthUser {
   centerId: number | null
   centerName: string | null
   requireReportApproval: boolean | null
+  workstationEnabled?: boolean | null
 }
 
 export interface Patient {
@@ -81,6 +82,8 @@ export interface Study {
   assignedAt: string | null
   createdAt: string
   billing: BillingInfo | null
+  /** false = center reports without the DICOM viewer */
+  workstationEnabled?: boolean | null
 }
 
 export interface Doctor {

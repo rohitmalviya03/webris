@@ -17,4 +17,5 @@ public class AuthResponse {
     private Long centerId;
     private String centerName;
     private Boolean requireReportApproval;
+    private Boolean workstationEnabled;
 }

@@ -114,6 +114,7 @@ public class AuthService {
                 .centerId(principal.getCenterId())
                 .centerName(centerName)
                 .requireReportApproval(requireReportApproval)
+                .workstationEnabled(user.getCenter() != null ? user.getCenter().usesWorkstation() : null)
                 .build();
     }
 

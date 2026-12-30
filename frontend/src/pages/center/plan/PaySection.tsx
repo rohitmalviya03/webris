@@ -87,6 +87,7 @@ function InvoicePay({ inv, options, onDone }: { inv: PlanInvoice; options: NonNu
   tabs.push({ key: 'CASH', label: 'Cash', icon: Banknote })
   const [tab, setTab] = useState<Tab>(tabs[0].key)
   const [editing, setEditing] = useState(inv.claimStatus !== 'PENDING')
+  const purchase = inv.source === 'NEW_CENTER' || inv.source === 'PLAN_CHANGE'
 
   const onlineMut = useMutation({
     mutationFn: () => api.post(`/centers/my/invoices/${inv.id}/pay-online`).then(r => r.data as { paid: boolean; url?: string }),
@@ -113,8 +114,9 @@ function InvoicePay({ inv, options, onDone }: { inv: PlanInvoice; options: NonNu
           <div className="text-sm text-gray-500">{inv.invoiceNo} · {inv.planLabel} plan</div>
           <div className="font-display text-[30px] leading-tight font-semibold text-gray-900 tabular-nums">{inr(inv.total)}</div>
         </div>
-        <div className={`text-sm ${inv.overdue ? 'text-red-700 font-semibold' : 'text-gray-600'}`}>
-          {inv.dueDate ? (inv.overdue ? `Overdue since ${fmtDate(inv.dueDate)}` : `Due by ${fmtDate(inv.dueDate)}`) : 'Payment due'}
+        <div className={`text-sm ${inv.overdue || purchase ? 'text-red-700 font-semibold' : 'text-gray-600'}`}>
+          {purchase ? 'Pay now to start your plan'
+            : inv.dueDate ? (inv.overdue ? `Overdue since ${fmtDate(inv.dueDate)}` : `Due by ${fmtDate(inv.dueDate)}`) : 'Payment due'}
         </div>
       </div>
 

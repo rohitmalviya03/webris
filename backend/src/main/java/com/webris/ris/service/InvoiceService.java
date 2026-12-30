@@ -255,7 +255,7 @@ public class InvoiceService {
             t.setAlignment(Element.ALIGN_RIGHT);
             title.addElement(t);
             for (String s : List.of("No. " + inv.getInvoiceNo(), "Date " + inv.getIssueDate().format(DATE),
-                    "Due " + (inv.getDueDate() != null ? inv.getDueDate().format(DATE) : "-"),
+                    "Due " + (PaymentLockCache.isPurchase(inv) ? "on receipt" : inv.getDueDate() != null ? inv.getDueDate().format(DATE) : "-"),
                     "Status " + inv.getStatus())) {
                 Paragraph p = new Paragraph(s, normal);
                 p.setAlignment(Element.ALIGN_RIGHT);

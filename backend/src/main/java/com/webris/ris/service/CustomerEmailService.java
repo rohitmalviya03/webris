@@ -177,7 +177,8 @@ public class CustomerEmailService {
         StringBuilder b = new StringBuilder();
         b.append(p("Hello,"));
         b.append(p("Invoice <b>" + esc(invoice.getInvoiceNo()) + "</b> for <b>" + esc(c.getName()) + "</b> is ready for payment."
-                + (invoice.getDueDate() != null ? " Please pay by <b>" + esc(invoice.getDueDate().format(DATE)) + "</b>." : "")));
+                + (PaymentLockCache.isPurchase(invoice) ? " Your plan starts as soon as it is paid."
+                   : invoice.getDueDate() != null ? " Please pay by <b>" + esc(invoice.getDueDate().format(DATE)) + "</b>." : "")));
         b.append(facts(invoiceFacts(invoice)));
         if (payUrl != null) {
             b.append(button("Pay " + inr(invoice.getTotal()) + " online", payUrl));
@@ -308,7 +309,8 @@ public class CustomerEmailService {
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Invoice number", i.getInvoiceNo()});
         rows.add(new String[]{"Date", i.getIssueDate().format(DATE)});
-        if (i.getDueDate() != null) rows.add(new String[]{"Due by", i.getDueDate().format(DATE)});
+        if (PaymentLockCache.isPurchase(i) && "UNPAID".equals(i.getStatus())) rows.add(new String[]{"Due", "On receipt (prepaid)"});
+        else if (i.getDueDate() != null) rows.add(new String[]{"Due by", i.getDueDate().format(DATE)});
         rows.add(new String[]{"Amount", inr(i.getTotal()) + (i.getTax() != null && i.getTax().signum() > 0 ? " (incl. GST)" : "")});
         rows.add(new String[]{"Status", "PAID".equals(i.getStatus()) ? "Paid" : "Payment due"});
         return rows;

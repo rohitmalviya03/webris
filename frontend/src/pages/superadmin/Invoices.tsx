@@ -170,7 +170,9 @@ export default function Invoices() {
                       <td className="td">{i.centerName}</td>
                       <td className="td text-gray-500 text-xs">
                         {fmtDate(i.issueDate)}
-                        {i.status === 'UNPAID' && i.dueDate && (
+                        {i.status === 'UNPAID' && (i.source === 'NEW_CENTER' || i.source === 'PLAN_CHANGE') ? (
+                          <div className="text-red-600 font-semibold">due now (prepaid)</div>
+                        ) : i.status === 'UNPAID' && i.dueDate && (
                           <div className={i.overdue ? 'text-red-600 font-semibold' : 'text-gray-400'}>due {fmtDate(i.dueDate)}</div>
                         )}
                       </td>
